@@ -5,7 +5,7 @@ import { inspect } from './security-check.mjs'
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const file = process.argv[2] || `dist/${pkg.name}-${pkg.version}.tgz`
 const names = execFileSync('tar', ['-tzf', file]).toString().trim().split('\n').filter(n => !n.endsWith('/'))
-const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/assets\/[^/]+\.png|package\/docs\/(?:API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
+const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/assets\/[^/]+\.png|package\/docs\/(?:DSH_COMPATIBILITY|API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
 const findings = []
 for (const name of names) {
   assert.ok(permitted.test(name), `Unexpected package member: ${name}`)
@@ -20,5 +20,11 @@ for (const id of ['general', 'research', 'code', 'life', 'operations']) for (con
 assert.equal(names.filter(n => n.startsWith('package/profiles/')).length, 23)
 const packed = JSON.parse(execFileSync('tar', ['-xOzf', file, 'package/package.json']))
 assert.equal(packed.version, pkg.version); assert.equal(packed.private, true)
+assert.deepEqual(packed.dependencies ?? {}, {}, 'DSH runtime must be supplied by the host')
+assert.deepEqual(packed.optionalDependencies ?? {}, {})
+assert.equal(packed.bundledDependencies, undefined)
+assert.equal(packed.bundleDependencies, undefined)
+assert.equal(packed.engines.dsh, pkg.engines.dsh)
+assert.deepEqual(packed.peerDependencies, pkg.peerDependencies)
 assert.deepEqual(findings, [], 'Potential credentials in package (locations only): ' + JSON.stringify(findings))
 console.log(JSON.stringify({ package: file, version: packed.version, members: names.length, templates: 23, secretFindings: 0 }))

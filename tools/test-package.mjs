@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, readFile, writeFile, symlink, realpath, rm } from 'node
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
@@ -39,6 +40,10 @@ try {
   add(archive); assert.ok(await count(1))
   const installed = join(profile, 'node_modules', meta.name)
   assert.equal(JSON.parse(await readFile(join(installed, 'package.json'))).version, meta.version)
+  const installedRequire = createRequire(join(installed, 'package.json'))
+  for (const name of ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-llm']) {
+    assert.equal(installedRequire.resolve(name), createRequire(import.meta.url).resolve(name), 'Plugin must use the same runtime instance as the test host')
+  }
   const dump = dsh('--profile', 'web', '--dump-config')
   assert.equal((dump.match(/^\s*- id: magi$/gm) || []).length, 1)
   assert.deepEqual(await readFile(join(profile, 'cordis.patch.yml')), patch)
@@ -77,6 +82,7 @@ try {
   execFileSync('tar', ['-czf', oldArchive, '-C', old, 'package'])
   const incompatible = structuredClone(oldMeta)
   incompatible.version = '0.0.0-incompatible-fixture'
+  incompatible.engines.dsh = '99.0.0'
   incompatible.peerDependencies['@deepseek-ai/dsh'] = '99.0.0'
   await writeFile(join(old, 'package', 'package.json'), JSON.stringify(incompatible))
   const incompatibleArchive = join(home, 'incompatible-fixture.tgz')
@@ -99,7 +105,7 @@ try {
   assert.deepEqual(await readFile(join(profile, 'cordis.patch.yml')), patch)
   assert.deepEqual(await readFile(settings), saved)
   assert.deepEqual(await readFile(neighborPath), neighborBytes)
-  console.log(JSON.stringify({ version: meta.version, dsh: dsh('--version').trim(), isolatedInstall: true, incompatibleVersionRejected: true, composedLoaders: 1, runtimeLoad: true, stubOpinions: 3, webRoutesRegistered: true, repeatedInstall: true, rollbackFixture: true, reinstallUpdate: true, uninstall: true, localSettingsPreserved: true, otherBundlePreserved: true, modelNetworkCalls: 0 }))
+  console.log(JSON.stringify({ version: meta.version, dsh: dsh('--version').trim(), isolatedInstall: true, hostRuntimeIdentity: true, incompatibleVersionRejected: true, composedLoaders: 1, runtimeLoad: true, stubOpinions: 3, webRoutesRegistered: true, repeatedInstall: true, rollbackFixture: true, reinstallUpdate: true, uninstall: true, localSettingsPreserved: true, otherBundlePreserved: true, modelNetworkCalls: 0 }))
 } catch (error) {
   // Child output is kept in the local test log, never printed with authorization data.
   console.error(error.message)

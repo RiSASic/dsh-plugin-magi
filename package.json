@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0-beta.2",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -52,21 +52,21 @@
     "panel"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "0.2.0-rc.2"
+    "@deepseek-ai/dsh": "0.2.0-rc.2 || 0.2.1-rc.2",
+    "@deepseek-ai/dsh-tools": "0.2.0-rc.2 || 0.2.1-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.0-rc.2 || 0.2.1-rc.2"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-user-approval": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-session": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-fs-local": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-tool-fs": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-scope": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-app-boot": "0.2.0-rc.2",
-    "@deepseek-ai/cordis": "4.0.4"
+    "@deepseek-ai/dsh": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-user-approval": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-session": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-fs-local": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-tool-fs": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-scope": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-app-boot": "0.2.1-rc.2",
+    "@deepseek-ai/cordis": "4.0.5"
   },
   "files": [
     "index.js",
@@ -91,7 +91,8 @@
     "profiles/research/*",
     "profiles/code/*",
     "profiles/life/*",
-    "profiles/operations/*"
+    "profiles/operations/*",
+    "docs/DSH_COMPATIBILITY.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -101,10 +102,12 @@
     "security:check": "node tools/security-check.mjs",
     "package:check": "node tools/check-package.mjs",
     "test:package": "node tools/test-package.mjs",
-    "release:private": "node tools/release-private.mjs"
+    "release:private": "node tools/release-private.mjs",
+    "test:web": "node tools/test-web-runtime.mjs"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "dsh": "0.2.0-rc.2 || 0.2.1-rc.2"
   },
   "packageManager": "pnpm@10.32.1"
 }

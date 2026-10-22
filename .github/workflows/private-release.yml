@@ -12,7 +12,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  compatibility:
+    if: github.repository == 'Ritacuk/dsh-plugin-magi-private' && github.event.repository.private == true
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.2.0-rc.2', '0.2.1-rc.2']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/magi-pnpm" pnpm@10.32.1 --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/magi-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Select isolated test runtime
+        env:
+          TEST_DSH: ${{ matrix.dsh }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const version = process.env.TEST_DSH;
+          if (!['0.2.0-rc.2', '0.2.1-rc.2'].includes(version)) throw new Error('Unexpected runtime');
+          const cordis = version === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
+          const p = JSON.parse(fs.readFileSync('package.json'));
+          for (const name of Object.keys(p.devDependencies)) p.devDependencies[name] = name === '@deepseek-ai/cordis' ? cordis : version;
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          fs.writeFileSync('pnpm-workspace.yaml', fs.readFileSync('pnpm-workspace.yaml', 'utf8').replace("'@deepseek-ai/cordis': 4.0.5", "'@deepseek-ai/cordis': " + cordis));
+          JS
+          pnpm install --ignore-scripts --no-frozen-lockfile
+          pnpm test
   validate:
+    needs: compatibility
     if: github.repository == 'Ritacuk/dsh-plugin-magi-private' && github.event.repository.private == true
     runs-on: ubuntu-latest
     permissions:
@@ -46,6 +81,7 @@ jobs:
           pnpm pack --pack-destination dist
           pnpm package:check
           pnpm test:package
+          pnpm test:web
           cd dist
           sha256sum dsh-plugin-magi-*.tgz > SHA256SUMS
       - name: Publish private prerelease or verify existing assets

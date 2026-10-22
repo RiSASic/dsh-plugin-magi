@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Gateway } from '../lib/gateway.js'
 const dir=await mkdtemp(join(tmpdir(),'magi3-benchmark-')),ctx=new Context()
-ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000});const tools=new ToolRuntime(ctx);new LocalFileSystem(ctx,{cwd:dir,diffBasisMaxBytes:1000000});fsTools(ctx,{readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000});await writeFile(join(dir,'input.txt'),'benchmark readonly text')
+ctx.provide('workingDirectory',{ensure:async()=>dir});ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000});const tools=new ToolRuntime(ctx);new LocalFileSystem(ctx,{cwd:dir,diffBasisMaxBytes:1000000});fsTools(ctx,{read:true,write:true,edit:true,readImage:false,readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000});await writeFile(join(dir,'input.txt'),'benchmark readonly text')
 const session=Session.create('benchmark',[],{...Session.create('benchmark').header,cwd:dir}),agent={id:session.id,session,ctx};let calls=0
 const policy={snapshot:()=>({integrationEnabled:true,toolGate:true,gateMode:'enforce',sha256:'benchmark'})}
 const audit={doc:{snapshot:()=>({items:[]})},record:async()=>{}}

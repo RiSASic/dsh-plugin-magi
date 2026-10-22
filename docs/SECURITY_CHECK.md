@@ -10,7 +10,7 @@
 
 `.gitignore` 忽略环境文件、credentials、私钥、运行数据目录、node_modules、包与备份、日志及 Zone.Identifier。旧 docs/evidence、archive-v2、TEST_REPORT、DEPLOYMENT、ROLLBACK 含真实本机路径、调用路由、历史投票与其他项目布局，完整保留本机，排除提交和包。下载 ZIP 和 Zone.Identifier 已移动到源码外的私有备份目录。
 
-安装包采用严格白名单：运行 JS、locale、图像、bundle patch、许可证、README、审定的九份文档和 23 个静态模板文件。不得包含 `.git`、环境／凭据、settings／policy／审批授权、账本、聊天记录或本机验收附件。用户数据不是 `profiles/` 中的出厂模板。
+安装包采用严格白名单：运行 JS、locale、图像、bundle patch、许可证、README、审定的十份文档和 23 个静态模板文件。不得包含 `.git`、环境／凭据、settings／policy／审批授权、账本、聊天记录或本机验收附件。用户数据不是 `profiles/` 中的出厂模板。
 
 ## 扫描与人工判断
 
@@ -33,3 +33,7 @@
 ## 发布门槛
 
 发布脚本及 Actions 要求仓库精确匹配且 Private；拒绝 dirty 工作区、错误版本／origin、失败测试或异常包成员。先校验源，再校验 tgz；不 npm publish、不公共部署、不向 upstream 推送、不覆盖已有 Release 资产。
+
+## beta.2 兼容性修复
+
+源码与.git再次完整备份并恢复校验330项。新版本仍保持运行文件白名单，不带DSH核心；engines/peers只允许两个已测版本。测试专用Web插件、合成Provider、临时Profile数据、Chrome缓存和授权均不进入tgz。未修改DSH主程序和其他插件代码；正式持久化MAGI数据与任务开始时hash一致。依赖安装全部在独立构建目录，不触碰旧共享node_modules。

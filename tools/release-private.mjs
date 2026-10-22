@@ -7,6 +7,9 @@ const run = (cmd, args, options = {}) => execFileSync(cmd, args, { encoding: 'ut
 const gh = process.env.GH_BIN || 'gh', repo = 'Ritacuk/dsh-plugin-magi-private'
 const root = run('git', ['rev-parse', '--show-toplevel']).trim(); process.chdir(root)
 const pkg = JSON.parse(readFileSync('package.json')), tag = `v${pkg.version}`
+// A source checkout can be linked to an old shared host. Never publish on that test evidence.
+const { getDshRuntimeVersion } = await import('@deepseek-ai/dsh-app-boot')
+assert.equal(getDshRuntimeVersion(), pkg.devDependencies['@deepseek-ai/dsh'], 'Use an isolated checkout with matching locked dev dependencies; do not install into a shared host link')
 assert.equal(pkg.private, true)
 assert.ok(pkg.version.includes('-'), 'This workflow currently publishes prereleases only')
 run(gh, ['auth', 'status'])
@@ -26,9 +29,10 @@ process.stdout.write(run('pnpm', ['pack', '--pack-destination', 'dist'], { env: 
 const archive = `dist/${pkg.name}-${pkg.version}.tgz`
 process.stdout.write(run(process.execPath, ['tools/check-package.mjs', archive]))
 process.stdout.write(run(process.execPath, ['tools/test-package.mjs', archive]))
+process.stdout.write(run(process.execPath, ['tools/test-web-runtime.mjs', archive]))
 writeFileSync('dist/SHA256SUMS', `${createHash('sha256').update(readFileSync(archive)).digest('hex')}  ${archive.slice(5)}\n`)
 const sha = run('git', ['rev-parse', 'HEAD']).trim()
-writeFileSync('dist/RELEASE_NOTES.md', `MAGI ${tag} 私有预发布\n\nCommit: ${sha}\n\n包含三模型路由、五场景人格、审议、工具网关、原生一次审批、审计与 Web UI。自动化默认关闭。\n\n已运行源码测试、包内容检查、隔离 DSH 安装/加载/重复安装/模拟旧版回滚/卸载验证；未在本次发布中执行真实模型和浏览器端到端验收。详见 docs/PRIVATE_RELEASE.md。\n\n请下载 tgz 与 SHA256SUMS；模型凭据与本机配置需在目标设备单独设置。\n`)
+writeFileSync('dist/RELEASE_NOTES.md', `MAGI ${tag} 私有预发布\n\nCommit: ${sha}\n\n` + readFileSync('docs/PRIVATE_RELEASE.md', 'utf8'))
 // Verify again immediately before any remote write.
 checkPrivate()
 run('git', ['push', '--set-upstream', 'origin', 'HEAD:refs/heads/magi3-local'])

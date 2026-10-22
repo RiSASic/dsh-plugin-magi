@@ -1,13 +1,13 @@
 # Linux / WSL 跨设备安装
 
-目标设备必须已安装 DeepSeek Harness 0.2.0-rc.2（不是 Debian 的同名分布式 shell）、Node.js >=22.12.0 和 GitHub CLI。本仓库只发布私有 GitHub Release，不通过 npm 安装。当前不承诺其他 DSH 版本兼容性；不要使用 allow-version 豁免。
+目标设备必须已安装 DeepSeek Harness 0.2.0-rc.2 或 0.2.1-rc.2（不是 Debian 的同名分布式 shell）、Node.js >=22.12.0 和 GitHub CLI。本仓库只发布私有 GitHub Release，不通过 npm 安装。engines.dsh 与三个 DSH peer 均限定为 `0.2.0-rc.2 || 0.2.1-rc.2`；不承诺其他 DSH 版本兼容性；不要使用 allow-version 豁免。
 
 ## 下载指定版本
 
 ```bash
 gh auth login --hostname github.com --git-protocol https --web
 gh repo view Ritacuk/dsh-plugin-magi-private --json visibility
-VERSION=3.0.0-beta.1
+VERSION=3.0.0-beta.2
 mkdir -p "$HOME/Downloads/magi/v$VERSION"
 cd "$HOME/Downloads/magi/v$VERSION"
 gh release download "v$VERSION" --repo Ritacuk/dsh-plugin-magi-private \

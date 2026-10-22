@@ -16,7 +16,9 @@ const tick=()=>new Promise(r=>setTimeout(r,10))
 async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='ask',mode='enforce'}={}){
  const f=await profileFixture(t),workspace=join(f.dir,'workspace');await mkdir(workspace)
  const ctx=new Context();ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000});const tools=new ToolRuntime(ctx,{mode:'native'})
- new LocalFileSystem(ctx,{cwd:workspace,diffBasisMaxBytes:1000000});fsTools(ctx,{readLimit:2000,readMaxLineLength:2000,readMaxBytes:100000,readStreamMinSize:100000})
+ // 0.2.1 resolves agent paths through workingDirectory and makes FS tools individually selectable.
+ ctx.provide('workingDirectory',{ensure:async()=>workspace})
+ new LocalFileSystem(ctx,{cwd:workspace,diffBasisMaxBytes:1000000});fsTools(ctx,{read:true,write:true,edit:true,readImage:false,readLimit:2000,readMaxLineLength:2000,readMaxBytes:100000,readStreamMinSize:100000})
  const nativeApproval=new ApprovalService(ctx,{policy:approvalPolicy})
  let bodies=0,votes=0
  for(const name of ['bash','exec','mcp_external_write'])tools.register(defineTool({name,description:name,parameters:{command:{type:'string'}},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({executed:++bodies})}))
@@ -97,7 +99,7 @@ test('Stage D: Agent 作用域内的原生 FS 工具可识别',async t=>{
  const f=await fixture(t,{automatic:true})
  const {createScope}=await import('@deepseek-ai/dsh-scope')
  const scopedAgent={id:'scoped-S',session:f.session},scope=createScope(f.ctx,scopedAgent);scopedAgent.ctx=scope.ctx;t.after(()=>scope.dispose())
- fsTools(scope.ctx,{readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000})
+ fsTools(scope.ctx,{read:true,write:true,edit:true,readImage:false,readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000})
  f.ctx.emit('agent/created',{agent:scopedAgent,source:'startup'})
  const result=await f.execute('write',{file_path:join(f.workspace,'scoped.txt'),content:'scoped'}, {agent:scopedAgent})
  assert.ok(!result.isError,JSON.stringify(result));assert.equal(await readFile(join(f.workspace,'scoped.txt'),'utf8'),'scoped')
