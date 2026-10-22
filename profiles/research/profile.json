@@ -1,0 +1,8 @@
+{
+  "id": "research",
+  "name": "科研决策",
+  "version": "1.0.0",
+  "description": "独立单元核心人格 + 场景增量提示词；须保留公共输出契约",
+  "default_criticality": "normal",
+  "editable": true
+}

@@ -12,20 +12,22 @@
  * 其余不确定之处（消息工厂、模型路由、chunk 字段名）都在运行时探测并降级，见 lib/llm-bridge.js。
  */
 
-import { resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
+import { prepareV3, finishV3 } from './lib/v3.js'
+import { SettingsStore } from './lib/settings-store.js'
 import { createApi, API_PATHS } from './lib/api.js'
 import { normalizeConfig } from './lib/config.js'
 import { Ledger } from './lib/ledger.js'
 import { createBus } from './lib/bus.js'
 import { createVoteRunner } from './lib/vote.js'
-import { describeContract, describePersonas, exportPersonaFiles } from './lib/persona-files.js'
+import { exportPersonaFiles } from './lib/persona-files.js'
 
 export const name = 'magi'
 // agentDefaultModel 必须显式注入：cordis 里访问未注入的服务会直接抛
 // `cannot get property "agentDefaultModel" without inject`，而不是返回 undefined。
-export const inject = ['tools', 'llm', 'webServer', 'agentDefaultModel']
+export const inject = ['tools', 'llm', 'webServer', 'agentDefaultModel', 'connection', 'settings']
 
 const VOTE_DESCRIPTION = [
   '把一件待决事项提交 MAGI（三贤人）表决，返回三台独立单元各自的判断、理由与最终判决。',
@@ -49,14 +51,19 @@ function resolveSessionId(exec) {
   return candidates.find((value) => typeof value === 'string' && value !== '')
 }
 
-export function apply(ctx, rawConfig) {
+export async function apply(ctx, rawConfig) {
   const logger = ctx?.logger ?? console
   const { config, warnings } = normalizeConfig(rawConfig)
   for (const warning of warnings) logger.warn?.(`[magi] 配置提示：${warning}`)
 
+  const dataDir = config.dataDir || join(dirname(ctx.settings.documentPath), '.magi', 'settings')
+  const store = await new SettingsStore({ dir: dataDir, config, ctx, logger }).init()
+  const authorize = (req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
+
   const ledger = new Ledger({ dir: resolve(process.cwd(), config.ledgerDir), historyLimit: config.historyLimit })
-  const bus = createBus()
-  const runner = createVoteRunner({ ctx, config, ledger, bus, logger })
+  const bus = createBus({ retainVotes: true })
+  const prepared = await prepareV3({ ctx, store })
+  const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy })
 
   /* ---------------------------------- 工具 ---------------------------------- */
 
@@ -64,6 +71,7 @@ export function apply(ctx, rawConfig) {
     name: 'magi_vote',
     description: VOTE_DESCRIPTION,
     parameters: {
+      profileId: { type: 'string', description: '本次场景 ID（可选），不改变全局默认。' },
       question: { type: 'string', required: true, description: '待决事项本身，一到三句话。' },
       context: { type: 'string', description: '背景、约束、可选方案、已知数据。' },
       criticality: {
@@ -124,17 +132,14 @@ export function apply(ctx, rawConfig) {
         const result = await exportPersonaFiles(config.personasDir, { force: args?.force === true })
         return { ...result, hint: '编辑这些 .md 文件即可调整人格，下一次表决生效；文件优先于内置默认。' }
       }
-      return {
-        dir: config.personasDir || null,
-        units: await describePersonas(config.personasDir, { logger }),
-        contract: await describeContract(config.personasDir, { logger }),
-      }
+      return store.inputs(store.config())
     },
   }))
 
   /* --------------------------------- 路由 ---------------------------------- */
 
-  const api = createApi({ runner, ledger, bus, config, logger, ctx })
+  const v3 = await finishV3({ ctx, store, runner, authorize, ...prepared })
+  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3 })
   for (const [key, path] of Object.entries(API_PATHS)) {
     const handler = api[key]
     if (typeof handler !== 'function') continue

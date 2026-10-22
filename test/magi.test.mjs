@@ -184,10 +184,10 @@ test('config：非法值回落并记录 warnings（tieBreak 已取消）', () =>
   assert.ok(warnings.length >= 3)
 })
 
-test('config：只给 provider 不给 model 时忽略 provider', () => {
+test('config：保留不完整全局路由供调用层显式校验', () => {
   const { config, warnings } = normalizeConfig({ provider: 'deepseek-account' })
-  assert.equal(config.provider, '')
-  assert.ok(warnings.some((w) => w.includes('model')))
+  assert.equal(config.provider, 'deepseek-account')
+  assert.equal(config.model, '')
 })
 
 /* ------------------------------ 模型输出解析 ------------------------------- */
@@ -408,7 +408,7 @@ test('端到端（桩）：一次 normal 表决产出完整结果并落账', asy
     // 生效人格的来源与哈希要随结果落账（未配置 personasDir 时应全是内置默认）
     assert.equal(result.personaSources.length, 3)
     assert.ok(result.personaSources.every((entry) => entry.source === 'builtin'))
-    assert.ok(result.personaSources.every((entry) => typeof entry.sha256 === 'string' && entry.sha256.length === 12))
+    assert.ok(result.personaSources.every((entry) => typeof entry.sha256 === 'string' && entry.sha256.length === 64))
     assert.ok(result.personaSources.every((entry) => entry.chars > 100))
 
     const kinds = frames.map((frame) => frame.type)

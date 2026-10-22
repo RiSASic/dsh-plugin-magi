@@ -151,7 +151,8 @@ test('buildSystemPrompt：契约可被覆盖，默认拼内置契约', () => {
   assert.ok(withBuiltin.includes('说话方式'), '默认应拼内置契约')
 
   const overridden = buildSystemPrompt(PERSONAS[0], { criticality: 'normal' }, { contract: '覆盖后的契约' })
-  assert.ok(overridden.trim().endsWith('覆盖后的契约'))
+  assert.ok(overridden.includes('覆盖后的契约'))
+  assert.ok(overridden.includes('【不可变的解析要求】'))
   assert.ok(!overridden.includes('说话方式'), '覆盖后不应再拼内置契约')
 })
 

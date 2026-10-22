@@ -18,3 +18,36 @@ install-backup/
 # 这份 React 是从本机 DSH 的 app.asar 里切出来的副本（MIT），不作为源码分发；
 # 需要离线预览时用 tools/extract-host-react.cjs 从本机 app.asar 现场生成。
 preview/vendor/
+
+# Host peer dependency symlink used for local verification.
+node_modules
+
+# Credentials and device-owned data (examples remain allowed).
+.env
+.env.*
+!.env.example
+!.env.sample
+.credentials.yaml
+.credentials.yml
+**/.credentials.yaml
+**/.credentials.yml
+*.pem
+*.key
+*.p12
+*.pfx
+*.tgz
+*.tar.gz
+*.bak
+*.tmp
+*:[Zz]one.Identifier
+.DS_Store
+coverage/
+release-artifacts/
+# Historical local validation reports contain device details and live vote records.
+docs/evidence/
+docs/archive-v2/
+docs/DEPLOYMENT.md
+docs/ROLLBACK.md
+docs/TEST_REPORT.md
+magi3-agent-brief.md
+magi3-profile-kit.zip

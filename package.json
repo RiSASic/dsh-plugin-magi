@@ -1,17 +1,17 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "0.1.1",
+  "version": "3.0.0-beta.1",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MengYuanzhuo/dsh-plugin-magi.git"
+    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi-private.git"
   },
-  "homepage": "https://github.com/MengYuanzhuo/dsh-plugin-magi#readme",
+  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi-private#readme",
   "bugs": {
-    "url": "https://github.com/MengYuanzhuo/dsh-plugin-magi/issues"
+    "url": "https://github.com/Ritacuk/dsh-plugin-magi-private/issues"
   },
   "icon": "./icon.svg",
   "main": "index.js",
@@ -52,14 +52,21 @@
     "panel"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.2"
+    "@deepseek-ai/dsh": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.0-rc.2"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.2"
+    "@deepseek-ai/dsh": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-user-approval": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-session": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-fs-local": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-tool-fs": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-scope": "0.2.0-rc.2",
+    "@deepseek-ai/dsh-app-boot": "0.2.0-rc.2",
+    "@deepseek-ai/cordis": "4.0.4"
   },
   "files": [
     "index.js",
@@ -69,11 +76,35 @@
     "assets/*.png",
     "cordis.patch.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "docs/API_CONTRACT.md",
+    "docs/CONFIGURATION.md",
+    "docs/MAGI_GATEWAY_DESIGN.md",
+    "docs/POLICY_MATRIX.md",
+    "docs/PROFILES.md",
+    "docs/PRIVATE_RELEASE.md",
+    "docs/CROSS_DEVICE_INSTALL.md",
+    "docs/UPDATE_AND_ROLLBACK.md",
+    "docs/SECURITY_CHECK.md",
+    "profiles/_base/*.md",
+    "profiles/general/*",
+    "profiles/research/*",
+    "profiles/code/*",
+    "profiles/life/*",
+    "profiles/operations/*"
   ],
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "check": "node test/magi.test.mjs && node test/api.test.mjs && node test/personas.test.mjs",
-    "dev": "node tools/magi-dev-server.mjs"
-  }
+    "dev": "node tools/magi-dev-server.mjs",
+    "test:v3": "node --test test/host-hooks.test.mjs test/v3-*.test.mjs",
+    "security:check": "node tools/security-check.mjs",
+    "package:check": "node tools/check-package.mjs",
+    "test:package": "node tools/test-package.mjs",
+    "release:private": "node tools/release-private.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@10.32.1"
 }
