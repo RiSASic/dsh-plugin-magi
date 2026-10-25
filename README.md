@@ -1,6 +1,6 @@
 # MAGI 3.0 — 私有测试版
 
-MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元的模型路由、人格、投票和有限轮次审议。当前发布版本：**3.0.0-beta.2**。本仓库与 Release 必须保持 Private；不发布 npm。
+MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元的模型路由、人格、投票和有限轮次审议。当前发布版本：**3.0.0-beta.3**。本仓库与 Release 必须保持 Private；不发布 npm。
 
 基于 [MengYuanzhuo/dsh-plugin-magi](https://github.com/MengYuanzhuo/dsh-plugin-magi)，保留原 MIT 许可证与版权信息。
 
@@ -17,17 +17,17 @@ MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元�
 
 ## 私有安装
 
-要求 Node.js >=22.12.0、DeepSeek Harness **0.2.0-rc.2 或 0.2.1-rc.2** 和 GitHub 私有仓库访问权限。仅支持这两个已经验证的精确版本；不要用版本豁免绕过兼容性检查。
+要求 Node.js >=22.12.0、DeepSeek Harness **0.2.0-rc.2 或 0.2.1 系列（rc.2 起）** 和 GitHub 私有仓库访问权限。已实测 0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3；声明按 0.2.1 系列的有界兼容策略接纳后续候选版／正式版，0.2.2 起需另行验证；不要用版本豁免绕过兼容性检查。
 
 ```bash
 gh auth login --hostname github.com --git-protocol https --web
-mkdir -p "$HOME/Downloads/magi/v3.0.0-beta.2"
-cd "$HOME/Downloads/magi/v3.0.0-beta.2"
-gh release download v3.0.0-beta.2 --repo Ritacuk/dsh-plugin-magi-private \
-  --pattern dsh-plugin-magi-3.0.0-beta.2.tgz --pattern SHA256SUMS
+mkdir -p "$HOME/Downloads/magi/v3.0.0-beta.3"
+cd "$HOME/Downloads/magi/v3.0.0-beta.3"
+gh release download v3.0.0-beta.3 --repo Ritacuk/dsh-plugin-magi-private \
+  --pattern dsh-plugin-magi-3.0.0-beta.3.tgz --pattern SHA256SUMS
 sha256sum --check SHA256SUMS
 dsh --version
-dsh plugin --profile web add "$PWD/dsh-plugin-magi-3.0.0-beta.2.tgz" --ignore-scripts --save-exact
+dsh plugin --profile web add "$PWD/dsh-plugin-magi-3.0.0-beta.3.tgz" --ignore-scripts --save-exact
 dsh --profile web --dump-config
 ```
 
@@ -59,6 +59,7 @@ pnpm test:web  # 需要 google-chrome，或用 MAGI_CHROME 指定 Chromium
 
 ## 发布与文档
 
+- [其他 MAGI 项目功能调研](docs/MAGI_LANDSCAPE.md)
 - [DSH 0.2.1 兼容性报告](docs/DSH_COMPATIBILITY.md)
 - [私有发布与本次验收](docs/PRIVATE_RELEASE.md)
 - [安全检查](docs/SECURITY_CHECK.md)
@@ -70,4 +71,4 @@ pnpm test:web  # 需要 google-chrome，或用 MAGI_CHROME 指定 Chromium
 
 Agent 主动提交方案属于协作式指导，不强制审阅所有自然语言回复。强制保护依赖插件正常挂载，不覆盖 OS 其他进程或恶意同进程插件。不明远程 MCP 执行不能安全自动授权；未知 P1 语义不会自动降级。数据目录仅支持单写入实例；JSON 历史需自行维护。脱敏为启发式，费用缺少可信价格，不承诺货币预算。`ui.bootSequence` 暂无实现。
 
-beta.2 在两个 DSH 版本各通过 108 项测试，并在 0.2.1-rc.2 完整 Web 宿主通过浏览器审批写入验证；模型端使用合成适配器，未验证付费 Provider 服务。跨物理设备验收仍需在目标设备执行。
+beta.3 在三个已测 DSH 版本各通过 110 项测试，并在 0.2.1-rc.3 完整 Web 宿主通过浏览器审批写入验证；模型端使用合成适配器，未验证付费 Provider 服务。跨物理设备验收仍需在目标设备执行。

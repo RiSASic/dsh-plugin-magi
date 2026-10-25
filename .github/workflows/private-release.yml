@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dsh: ['0.2.0-rc.2', '0.2.1-rc.2']
+        dsh: ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,7 +37,7 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const version = process.env.TEST_DSH;
-          if (!['0.2.0-rc.2', '0.2.1-rc.2'].includes(version)) throw new Error('Unexpected runtime');
+          if (!['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3'].includes(version)) throw new Error('Unexpected runtime');
           const cordis = version === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
           const p = JSON.parse(fs.readFileSync('package.json'));
           for (const name of Object.keys(p.devDependencies)) p.devDependencies[name] = name === '@deepseek-ai/cordis' ? cordis : version;

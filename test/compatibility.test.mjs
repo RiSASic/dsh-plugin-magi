@@ -12,8 +12,10 @@ import { createBus } from '../lib/bus.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { assertHostCapabilities, gatewayCapabilities } from '../lib/runtime-compat.js'
+import { Gateway } from '../lib/gateway.js'
 const meta = JSON.parse(await readFile(new URL('../package.json', import.meta.url)))
-const supported = ['0.2.0-rc.2', '0.2.1-rc.2']
+const supported = ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3']
 test('Compatibility: test runtime is the declared dev runtime, never a stale shared host', () => {
   assert.equal(getDshRuntimeVersion(), meta.devDependencies['@deepseek-ai/dsh'], 'Use an isolated build with matching locked dev dependencies')
 })
@@ -24,17 +26,39 @@ test('Compatibility: beta.1 exact peers explain the three 0.2.1 rejections', () 
   assert.deepEqual(issue.requirements ?? issue.peers, old.peerDependencies)
   assert.equal(issue.exempted, false)
 })
-test('Compatibility: engines and every peer accept only the two verified runtimes', () => {
-  assert.equal(meta.engines.dsh, supported.join(' || '))
+test('Compatibility: bounded 0.2.1 policy accepts tested releases and excludes the next patch line', () => {
+  assert.equal(meta.engines.dsh, '0.2.0-rc.2 || >=0.2.1-rc.2 <0.2.2-0')
   for (const range of Object.values(meta.peerDependencies)) assert.equal(range, meta.engines.dsh)
   const peersOnly = structuredClone(meta); delete peersOnly.engines.dsh
   for (const version of supported) {
     assert.equal(evaluatePluginCompatibility(meta, {}, version), undefined)
     assert.equal(evaluatePluginCompatibility(peersOnly, {}, version), undefined)
   }
-  for (const version of ['0.2.0-rc.1', '0.2.1-rc.1', '0.2.1-rc.3', '0.2.1', '0.2.2', '0.3.0']) {
+  // Admitted by policy, not claimed as tested host releases.
+  for (const version of ['0.2.1-rc.4', '0.2.1']) {
+    assert.equal(evaluatePluginCompatibility(meta, {}, version), undefined)
+    assert.equal(evaluatePluginCompatibility(peersOnly, {}, version), undefined)
+  }
+  for (const version of ['0.2.0-rc.1', '0.2.1-rc.1', '0.2.2-alpha.1', '0.2.2', '0.3.0']) {
     assert.ok(evaluatePluginCompatibility(meta, {}, version))
     assert.ok(evaluatePluginCompatibility(peersOnly, {}, version))
+  }
+})
+test('Compatibility: missing essential host APIs fail before touching settings', () => {
+  const ctx={tools:{register(){},get(){}},llm:{stream(){}},webServer:{register(){}},connection:{requestRejection(){}},on(){},effect(){}}
+  assert.doesNotThrow(()=>assertHostCapabilities(ctx))
+  for(const [owner,key] of [[ctx.tools,'register'],[ctx.llm,'stream'],[ctx.connection,'requestRejection']]){
+    const prior=owner[key];delete owner[key];assert.throws(()=>assertHostCapabilities(ctx),/宿主接口不兼容/);owner[key]=prior
+  }
+})
+test('Compatibility: enforcement never silently becomes advisory when native guards or approval disappear', () => {
+  const ctx={tools:{get(){},guard(){}},on(){},get:()=>({request(){}})}
+  assert.equal(gatewayCapabilities(ctx).supported,true)
+  for(const broken of [{...ctx,tools:{get(){}}},{...ctx,get:()=>undefined}]){
+    const gate=new Gateway({ctx:broken,policy:{snapshot:()=>({integrationEnabled:true,toolGate:true,gateMode:'enforce'})},audit:{doc:{snapshot:()=>({items:[]})}}})
+    assert.throws(()=>gate.install(),/强制网关不能启动/)
+    gate.policy={snapshot:()=>({integrationEnabled:false,toolGate:false})}
+    assert.equal(gate.install().mode,'advisory')
   }
 })
 test('Compatibility: runtime packages are host peers, never production or bundled dependencies', () => {

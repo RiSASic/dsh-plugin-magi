@@ -14,6 +14,7 @@
 
 import { dirname, join, resolve } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { assertHostCapabilities } from './lib/runtime-compat.js'
 
 import { prepareV3, finishV3 } from './lib/v3.js'
 import { SettingsStore } from './lib/settings-store.js'
@@ -52,6 +53,7 @@ function resolveSessionId(exec) {
 }
 
 export async function apply(ctx, rawConfig) {
+  assertHostCapabilities(ctx)
   const logger = ctx?.logger ?? console
   const { config, warnings } = normalizeConfig(rawConfig)
   for (const warning of warnings) logger.warn?.(`[magi] 配置提示：${warning}`)

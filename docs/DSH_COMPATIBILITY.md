@@ -1,37 +1,36 @@
-# DSH 0.2.1-rc.2 兼容性报告
+# beta.3：DSH 0.2.1 系列兼容策略
 
-## 版本声明与实际解析
+日期：2026-10-25。beta.2的精确引擎白名单再次拦下0.2.1-rc.3；并不表示实际API已经损坏。实际核对rc.2／rc.3的tools、llm、approval、scope核心实现与声明逐字节相同，再完成真实运行验证。
 
-beta.1 已发布 tgz：3.0.0-beta.1；engines 只有 Node >=22.12.0，没有 engines.dsh；三个 DSH peer 均为 0.2.0-rc.2；dependencies 和 bundledDependencies 不存在。64 个文件中无 runtime 或 node_modules。
+## 声明与实测分开
 
-系统实际 CLI 为 DSH 0.2.1-rc.2，其 tools、llm、approval、app-boot 均为 0.2.1-rc.2，Cordis 4.0.5。目标 web Profile 仍是源码 link 安装。源码 node_modules 链接到旧共享环境，里面为 DSH 0.2.0-rc.2/Cordis 4.0.4。因此“源码原环境103项通过”不能证明新版兼容性。
+engines.dsh与三个DSH peer统一为：
 
-实际 app-boot 的 evaluatePluginCompatibility 优先检查 engines.dsh；未声明才检查所有 @deepseek-ai/dsh 和 @deepseek-ai/dsh-* peers，semver includePrerelease=true。beta.1 被三个精确旧 peer 拒绝，未获得豁免。新版 engines 与 peers 使用同一个有限集合，避免声明之间冲突。
+```text
+0.2.0-rc.2 || >=0.2.1-rc.2 <0.2.2-0
+```
 
-## 实际 API 核对
+已实测：0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3。后续0.2.1候选版与正式版按兼容策略接纳，不声称已测试，也不承诺未来接口永不变。0.2.2（含alpha）和0.3起仍拒绝，不能无上限放开或说全版本兼容。没有使用allow-version。
 
-| 边界 | 核对与验证 |
-| --- | --- |
-| 模型 | 实际 LlmRuntime.registerAdapter、stream、listProviders/listModels、resolveModelInfo 和 createUserMessage；通过真实 LlmRuntime 接入三个合成 Provider，验证 MAGI 独立路由、调用身份、usage 和 critical 判决。不是仅替换 ctx.llm 的对象 mock。 |
-| tools/hooks | 实际 ToolRuntime.execute、get(name, agent)、pre-execute、monotonic guard、result；原拒绝与原生权限不能被 MAGI 覆盖。 |
-| 文件 | 新版 tool-fs 增加 read/write/edit/readImage 开关并使用 workingDirectory.ensure；Loader 正常填默认配置，直接 apply 的测试夹具须显式配置。真实 write/edit、备份、FsVersion、TOCTOU 拒绝均通过。 |
-| approval | 真实 ApprovalService.request 与 asked/decided 事件；认证浏览器批准后原生 write 执行，nonce 重放被拒绝。 |
-| Gateway | 真实 Agent 作用域工具、P0 零模型调用、P2 精确授权、P3 人工审批、native deny/never、取消、过期、重放及并发消费测试均通过。 |
-| Web UI | 完整 DSH Web 宿主与其自带前端实际加载 tgz 中的 client.js；main/sidebar/dock 注册、三卡、人格编辑保存、待决动作批准均验证，浏览器异常为零。 |
-| HTTP/SSE | 宿主 Connection 认证，未登录401、跨站403、SSE三票及历史路径；未使用独立预览垫片替代真实宿主。 |
+这解决同一0.2.1补丁线里每出一个RC就必须重发插件的问题；不能替代对未来版本的测试。版本范围只是准入规则，结构探测也不能证明事件语义完全未变。
 
-没有使用已移除的 runtime invariant 导出；没有重述新版 connection 的 config，保留宿主 WebStartup/WebRuntime 注入。上游版本说明参考 [官方 Releases](https://github.com/deepseek-ai/deepseek-harness/releases)。兼容结论以本机实际包源码与测试为依据，不由版本说明推断。
+## 运行时能力检查
 
-## 测试与发布边界
+新增lib/runtime-compat.js：初始化前检查工具注册／查找、LLM stream、Web路由、宿主认证与上下文生命周期接口，缺失时明确拒绝加载，尚未写设置。Gateway检查monotonic guard和原生ApprovalService；持久化策略要求enforce时如缺少能力则报错，不再静默退回advisory。未启用强制网关时可保留advisory状态，认证策略接口拒绝将其切入enforce。
 
-两个版本各108项通过；0.2.1通过完整Web与原生审批端到端。未来0.2.1-rc.3、正式0.2.1、0.2.2等仍被声明拒绝，必须另行验证。安装后MAGI的tools/llm模块解析与测试宿主为同一实例，防止测试通过在旧共享模块上。
+不初始化／重置用户路由、人格、历史或审批策略，不新增生产依赖或内嵌runtime。默认自动化开关保持关闭。
 
-真实Provider外部服务与另一台物理设备未验证；合成Provider不代表厂商服务可用。所有测试数据和临时授权仅在临时DSH_HOME，测试专用插件／route不打包。
+## 验证
 
-运行代码与beta.1相同，不迁移数据，不重新生成用户人格／路由／审批策略。主程序与其他插件不升级或降级；正式Profile不执行安装或重启。读取帮助时DSH自动刷新了生成入口cordis.yml；任务期间用户overrides另有变化，未覆盖或回退该文件；人格、路由、历史及策略目录通过独立hash核对。
+- 三个已测版本各110/110：含真实LlmRuntime三路合成Provider、原生tools、hooks、作用域、ApprovalService、FsVersion、取消／过期／重放与新增缺接口拒绝测试。
+- rc.3的实际tgz隔离安装、单Loader、模块身份一致、重复安装、兼容性拒绝、模拟旧包回滚、更新、卸载、本地设置与邻居插件保留均通过。
+- rc.3完整Web宿主及自带前端：模型三卡、人格保存、401、403、SSE三票、认证浏览器批准原生write、nonce重放400，浏览器异常0，外部模型调用0。
+- 未测真实付费Provider、其他设备或尚未发布的DSH版本，不给任意未来版本安全保证。
 
-## 升级与回退
+## 后续版本验证
 
-下载beta.2与SHA256SUMS，校验后停止目标Profile，按CROSS_DEVICE_INSTALL先私有备份，再用官方dsh plugin add安装本地tgz。不复制凭据、不重置Profile、不手工添加重复Loader。
+私有Actions发布矩阵覆盖以上三个版本；新增手动Probe a DSH version工作流，填写0.2.1候选版或正式版，在一次性checkout中安装该版运行110项测试、包检查、安装／回滚及完整Web验证。不修改正式Profile，不自动发布，也不发送消息。新版本正式支持应保留该次测试结果。
 
-beta.1在0.2.1上不兼容，不能把它作为该宿主的回滚包。需要停用beta.2时停止宿主并卸载MAGI，保留设备数据，等待已验证的兼容修复；不降级DSH、不使用allow-version。当前宿主仍为0.2.0时，可在确认数据兼容后回装beta.1。
+源码node_modules仍链接旧共享环境，发布脚本拒绝用它冒充新版本测试。所有依赖安装均在独立目录，主程序／其他插件／正式配置不执行升级或降级。
+
+更多新增功能研究见MAGI_LANDSCAPE.md；本次没有把研究建议自动实现进插件。

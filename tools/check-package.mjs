@@ -5,7 +5,7 @@ import { inspect } from './security-check.mjs'
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const file = process.argv[2] || `dist/${pkg.name}-${pkg.version}.tgz`
 const names = execFileSync('tar', ['-tzf', file]).toString().trim().split('\n').filter(n => !n.endsWith('/'))
-const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/assets\/[^/]+\.png|package\/docs\/(?:DSH_COMPATIBILITY|API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
+const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/assets\/[^/]+\.png|package\/docs\/(?:MAGI_LANDSCAPE|DSH_COMPATIBILITY|API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
 const findings = []
 for (const name of names) {
   assert.ok(permitted.test(name), `Unexpected package member: ${name}`)

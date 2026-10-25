@@ -8,7 +8,7 @@
 
 ```bash
 PROFILE=web
-VERSION=3.0.0-beta.2
+VERSION=3.0.0-beta.3
 dsh plugin --profile "$PROFILE" add "$PWD/dsh-plugin-magi-$VERSION.tgz" --ignore-scripts --save-exact
 dsh --profile "$PROFILE" --dump-config
 ```
@@ -17,12 +17,12 @@ DSH 更新同一个包与 bundle。核对单一 `id: magi`，保留 Profile over
 
 ## 回滚
 
-beta.1 只声明兼容 DSH 0.2.0-rc.2，不能在 0.2.1-rc.2 上回装 beta.1，也不能通过 allow-version 绕过。beta.2 的 index.js、lib 和出厂模板与 beta.1 相同，没有迁移数据 schema。若 0.2.1 上需停用本次修复，停止宿主并卸载 MAGI、保留全部本地数据；待已验证兼容的修复包再装回。保持 DSH 主程序不变。下述旧包回滚只适用于声明和数据 schema 都兼容当前宿主的版本。
+beta.1 只声明兼容0.2.0-rc.2；beta.2只声明兼容0.2.0-rc.2及0.2.1-rc.2。在rc.3不能直接回装这两个包，也不能用allow-version绕过。beta.3不迁移数据，新增宿主接口探测与强制网关缺接口拒绝启动保护。rc.3需要停用时，停止宿主并卸载MAGI、保留本地数据，再等待兼容修复；保持DSH主程序不变。旧包回滚须同时兼容宿主和数据schema。
 
 先停止宿主，并另做一份当前状态备份。对于兼容相同数据 schema 的上一版本，在其下载目录执行：
 
 ```bash
-OLD_VERSION=3.0.0-beta.2  # 替换为实际曾安装并验证过的旧版本
+OLD_VERSION=3.0.0-beta.3  # 替换为实际曾安装并验证过的旧版本
 sha256sum --check SHA256SUMS
 dsh plugin --profile "$PROFILE" add "$PWD/dsh-plugin-magi-$OLD_VERSION.tgz" --ignore-scripts --save-exact
 dsh --profile "$PROFILE" --dump-config
