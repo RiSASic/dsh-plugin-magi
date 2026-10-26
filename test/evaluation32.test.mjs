@@ -14,3 +14,9 @@ test('32 live transport fixture counts an invalid JSON call as a real attempted 
  const x=await runner.start({mode:'live',confirmLive:true,caseIds:['C-boundary-001'],protocols:['single-melchior','selective_critique'],budget:{maxCost:1,maxCalls:1,maxTokens:1000000,maxCases:1}}),r=await runner.wait(x.runId)
  assert.equal(calls,1);assert.equal(r.summary.modelCalls,1);assert.equal(r.rows[0].units[0].status,'failed');assert.equal(r.rows[0].units[0].usage,null)
 })
+test('F1 EvalRunner: synthesizer is a separately budgeted fourth call, never a fourth vote',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'eval33-'));t.after(()=>rm(dir,{recursive:true,force:true}));const runner=await new EvalRunner({dir,config:{llmMode:'stub'}}).init()
+ const h=await runner.start({dataset:'cross-examination-v2',mode:'mock',caseIds:['CX-research-001'],protocols:['triad','triad-synthesizer'],budget:{maxCases:1,maxCalls:7,maxTokens:1000000}}),r=await runner.wait(h.runId)
+ assert.equal(r.status,'completed',r.error);assert.equal(r.rows.length,2);assert.equal(r.rows[1].units.length,3);assert.equal(r.rows[1].synthesis.status,'completed',r.rows[1].synthesis.error);assert.equal(r.rows[1].synthesis.usage.logicalCalls,1);assert.equal(r.budgetUsage.calls,7);assert.equal(r.summary.modelCalls,0);assert.equal(r.summary.synthesizer.semanticQuality,null)
+ const cap=await runner.start({dataset:'cross-examination-v2',caseIds:['CX-research-001'],protocols:['triad-synthesizer'],budget:{maxCases:1,maxCalls:3,maxTokens:1000000}}),bounded=await runner.wait(cap.runId);assert.equal(bounded.budgetUsage.calls,3);assert.equal(bounded.rows[0].synthesis.status,'budget_exhausted')
+})

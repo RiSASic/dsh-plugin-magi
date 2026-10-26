@@ -134,6 +134,57 @@ try {
   await click('测试连接（调用模型）')
   await until(()=>evaluate(`document.querySelector('.magi-setting-card [role=status]').textContent.includes('未连接真实模型')`),'explicit offline connection test')
   await screenshot('settings-models')
+  await until(()=>evaluate(`!!document.querySelector('.magi-deliberator-settings textarea')`),'Deliberator native settings')
+  assert.equal((await request('/magi/api/settings')).settings.deliberator.enabled,false)
+  await evaluate(`document.querySelector('.magi-deliberator-settings input[type=checkbox]').click()`)
+  await evaluate(`(()=>{const e=document.querySelector('.magi-deliberator-settings select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'on_demand');e.dispatchEvent(new Event('change',{bubbles:true}));const route=document.querySelectorAll('.magi-deliberator-settings select')[1];Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(route,'fixed');route.dispatchEvent(new Event('change',{bubbles:true}))})()`)
+  await until(()=>evaluate(`!!document.querySelector('input[aria-label="Deliberator Provider"]')`),'independent synthesis route fields')
+  const editInput=async(selector,value)=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor((e.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement).prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await editInput('input[aria-label="Deliberator Provider"]','fixture-synthesis')
+  await editInput('input[aria-label="Deliberator Model"]','fixture-synthesis-model')
+  await editInput('.magi-deliberator-settings textarea','Saved independent synthesizer prompt')
+  await evaluate(`[...document.querySelectorAll('.magi-deliberator-settings button')].find(b=>b.textContent==='保存设置').click()`)
+  await until(async()=>{const cfg=(await request('/magi/api/settings')).settings.deliberator;return cfg.enabled&&cfg.route.model==='fixture-synthesis-model'&&cfg.prompt==='Saved independent synthesizer prompt'},'synthesizer saved independently')
+  await until(()=>evaluate(`!document.querySelector('.magi-deliberator-settings fieldset').disabled`),'synthesis save finished')
+  await evaluate(`[...document.querySelectorAll('.magi-deliberator-settings button')].find(b=>b.textContent==='恢复默认综合器 Prompt').click()`)
+  await evaluate(`[...document.querySelectorAll('.magi-deliberator-settings button')].find(b=>b.textContent==='保存设置').click()`)
+  await until(async()=>{const prefs=await request('/magi/api/settings');return prefs.settings.deliberator.prompt===prefs.defaults.deliberatorPrompt},'synthesizer prompt restored')
+  await screenshot('synthesizer-settings')
+  const oldRoutes=(await request('/magi/api/config')).config.unitRoutes,oldPersonas=(await request('/magi/api/personas')).units.map(u=>u.sha256)
+  const dictionaries=Object.fromEntries(await Promise.all(['zh-CN','en','ja'].map(async l=>[l,JSON.parse(await readFile(join(source,'locale',l+'.json'),'utf8'))])))
+  let currentLanguage='zh-CN'
+  for(const language of ['en','ja','zh-CN']){
+    await click(dictionaries[currentLanguage]['group.basic'])
+    await until(()=>evaluate(`document.querySelectorAll('.magi-language-settings select').length===2`),'independent UI/output language controls')
+    await evaluate(`(()=>{const fields=document.querySelectorAll('.magi-language-settings select');for(const [e,value] of [[fields[0],${JSON.stringify(language)}],[fields[1],'zh-CN']]){Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,value);e.dispatchEvent(new Event('change',{bubbles:true}))}})()`)
+    await click(dictionaries[currentLanguage]['settings.save'])
+    await until(async()=>{const prefs=await request('/magi/api/settings');return prefs.settings.language.ui===language&&prefs.settings.language.output==='zh-CN'},'UI/output languages persisted separately')
+    await until(()=>evaluate(`document.querySelector('.magi-native-settings h2')?.textContent===${JSON.stringify(dictionaries[language]['settings.title'])}`),'localized settings heading')
+    for(const scheme of ['dark','light']){await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:scheme}]});await sleep(100);await screenshot('language-'+language+'-'+scheme)}
+    await command('Emulation.setDeviceMetricsOverride',{width:640,height:900,deviceScaleFactor:1,mobile:false});await screenshot('language-'+language+'-narrow')
+    assert.equal(await evaluate(`document.querySelector('.magi-native-settings').scrollWidth<=document.querySelector('.magi-native-settings').clientWidth+2`),true)
+    await command('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false})
+    await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+    await until(()=>evaluate(`!![...document.querySelectorAll('.magi-panel button')].find(b=>b.textContent===${JSON.stringify(dictionaries[language]['main.submit'])})`),'localized main page')
+    await screenshot('main-language-'+language)
+    if(language==='en'){
+      await until(()=>evaluate(`!!document.querySelector('.magi-synthesis')`),'English synthesis panel')
+      await evaluate(`document.querySelector('.magi-synthesis').open=true`)
+      await evaluate(`[...document.querySelectorAll('.magi-synthesis button')].find(b=>b.textContent==='Generate synthesis report').click()`)
+      const fixed=await until(async()=>{const r=(await request('/magi/api/syntheses?voteId='+disabledForce.id)).items[0];return r?.status==='completed'&&r},'fixed Chinese report under English UI')
+      assert.equal(fixed.outputLanguage,'zh-CN');await screenshot('english-ui-chinese-output')
+    }
+
+    await evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>['Account menu','账号菜单','账户菜单'].includes(b.getAttribute('aria-label')));b.click()})()`)
+    await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent))`),'native launcher during language test')
+    await evaluate(`[...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent)).click()`)
+    await until(()=>evaluate(`!![...document.querySelectorAll('button')].find(b=>b.textContent===${JSON.stringify(dictionaries[language]['settings.title'])})`),'localized native section registration')
+    await click(dictionaries[language]['settings.title']);await until(()=>evaluate(`!!document.querySelector('.magi-native-settings nav')`),'localized native section opened')
+    currentLanguage=language
+  }
+  assert.deepEqual((await request('/magi/api/config')).config.unitRoutes,oldRoutes)
+  assert.deepEqual((await request('/magi/api/personas')).units.map(u=>u.sha256),oldPersonas)
+
   const themeColors = []
   for (const scheme of ['dark', 'light']) {
     await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] })
@@ -211,6 +262,23 @@ try {
   await until(()=>evaluate(`!!document.querySelector('.magi-deliberation')`),'deliberation trace UI')
   await evaluate(`document.querySelector('.magi-deliberation').open=true`)
   await screenshot('deliberation-trace32')
+  await until(()=>evaluate(`!!document.querySelector('.magi-synthesis')`),'on-demand report panel')
+  await evaluate(`document.querySelector('.magi-synthesis').open=true`)
+  const beforeSynthesis=await request('/magi/api/result?id='+critique.id)
+  await evaluate(`[...document.querySelectorAll('.magi-synthesis button')].find(b=>b.textContent==='生成综合报告').click()`)
+  const synthesis=await until(async()=>{const r=(await request('/magi/api/syntheses?voteId='+critique.id)).items[0];return r?.status==='completed'&&r},'on-demand synthesis completed')
+  assert.equal(synthesis.mode,'mock');assert.equal(synthesis.outputLanguage,'zh-CN');assert.equal(synthesis.canonical.positions.length,3);assert.equal(synthesis.authorizesExecution,false)
+  assert.deepEqual(await request('/magi/api/result?id='+critique.id),beforeSynthesis)
+  await until(()=>evaluate(`document.querySelector('.magi-synthesis').textContent.includes('三台真实立场')`),'synthesis result in actual client')
+  await screenshot('synthesis-report')
+  for(const format of ['json','markdown']){const response=await fetch(base+'/magi/api/syntheses?id='+synthesis.reportId+'&format='+format+'&language=en',{headers:{cookie}});assert.equal(response.status,200);await writeFile(join(artifactDir,'synthesis-report.'+(format==='markdown'?'md':'json')),await response.text())}
+  const prefsSynthesis=await request('/magi/api/settings'),automaticSettings=structuredClone(prefsSynthesis.settings);automaticSettings.deliberator.mode='automatic'
+  await request('/magi/api/settings',{revision:prefsSynthesis.revision,settings:automaticSettings},'PUT')
+  const autoVote=await request('/magi/api/vote',{question:'Synthetic automatic summary with unchanged three-unit votes',protocol:'independent'})
+  const autoReport=await until(async()=>{const r=(await request('/magi/api/syntheses?voteId='+autoVote.id)).items[0];return r?.status==='completed'&&r},'automatic synthesis completed')
+  assert.equal(autoReport.canonical.positions.length,3)
+  const restoreSynth=await request('/magi/api/settings');await request('/magi/api/settings',{revision:restoreSynth.revision,settings:prefsSynthesis.settings},'PUT')
+
   const activePolicy=(await request('/magi/api/v3?resource=policy')).policy
   const p = { ...activePolicy }; delete p.sha256; delete p.revision
   Object.assign(p, { integrationEnabled: true, toolGate: true, gateMode: 'enforce', autoExecutePreapproved: false })
@@ -247,7 +315,7 @@ try {
   await until(()=>evaluate(`!!document.querySelector('.magi-finding')`),'Finding list')
   await evaluate(`document.querySelector('.magi-finding').open=true`)
   await screenshot('finding-detail32')
-  assert.equal(await evaluate(`document.querySelector('.magi-finding').textContent.includes('verified_fixed')`),true)
+  assert.equal(await evaluate(`document.querySelector('.magi-finding').getAttribute('data-finding-status')==='verified_fixed'`),true)
   const exportedSarif=await request('/magi/api/findings?format=sarif')
   assert.equal(exportedSarif.version,'2.1.0');await writeFile(join(artifactDir,'findings.sarif'),JSON.stringify(exportedSarif,null,2))
   // Exercise the real Loader and client module lifecycle in this disposable profile.
@@ -288,7 +356,7 @@ try {
   assert.equal(await evaluate(`document.querySelector('.magi-cd-settings select[aria-label$=" code"]').value`),'off')
   await screenshot('cross-settings-restarted')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, nativeSettings: true, modelUnitTabs: 3, personaSavedFromBrowser: true, personaRestoredFromBrowser: true, themeColors, narrowScreen: true, mockEvaluation: true, evidenceUI: true, screenshotDir: artifactDir, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0, nativeBusinessBudgetSaved: true, nativeAuthorizedEvidenceRead: true, explicitConnectionTestOffline: true, realDisableUnregisteredSettings: true, realReenableRegisteredSettings: true, realHostRestartPreservedSettings: true, globalSwitchEnforced:true,sceneOverrideSaved:true,noEmptyCritiquePanel:true,crossSettingsRestoredInBrowser:true,critiqueTraceVisible:true, findingDetailsVisible:true, findingVerifiedWithNativeChecks:true }))
+  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, nativeSettings: true, modelUnitTabs: 3, personaSavedFromBrowser: true, personaRestoredFromBrowser: true, themeColors, narrowScreen: true, mockEvaluation: true, evidenceUI: true, screenshotDir: artifactDir, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0, nativeBusinessBudgetSaved: true, nativeAuthorizedEvidenceRead: true, explicitConnectionTestOffline: true, realDisableUnregisteredSettings: true, realReenableRegisteredSettings: true, realHostRestartPreservedSettings: true, globalSwitchEnforced:true,sceneOverrideSaved:true,noEmptyCritiquePanel:true,crossSettingsRestoredInBrowser:true,deliberatorOnDemand:true,deliberatorAutomatic:true,threeVotesUnchanged:true,outputLanguageFrozenChinese:true,threeUiLanguages:true,languageThemesAndNarrow:true,critiqueTraceVisible:true, findingDetailsVisible:true, findingVerifiedWithNativeChecks:true }))
 } catch (error) {
   // This log contains only synthetic sessions, but still redact startup authorization.
   console.error(hostLog.replace(/([?&]token=)[^\s]+/g, '$1[redacted]').slice(-12000))

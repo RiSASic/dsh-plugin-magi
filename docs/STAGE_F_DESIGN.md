@@ -17,3 +17,7 @@ EvalRunner 预留 protocol 扩展项，后续增加 triad-synthesizer，与同�
 新增 Client 文案使用 key 和 zh-CN/en/ja 资源。UI 默认跟随 DSH locale，可在 MAGI preferences31.language.ui 覆盖；旧主页面已有的 EVA 术语逐步迁移，不在本轮伪称完成全部旧文案国际化。
 
 语言三轴：`ui` 只控制界面；`prompt:'profile'` 表示人格版本自行决定提示词语言；`output:'input'` 表示输出优先用户输入语言。后两者为后续显式语言控制预留，不能通过切换界面语言偷偷翻译人格或历史记录。普通按钮使用静态资源，不调用模型实时翻译。
+
+## 3.3实施状态
+
+以上为3.1/3.2时期的预留设计，3.3.0-beta.1已实现F1/F2。实际契约和测试以STAGE_F_DELIBERATOR.md、STAGE_F_I18N.md、MAGI_33_TEST_REPORT.md为准。独立附件仍不进入计票或权限链，E不在本轮范围。

@@ -1,3 +1,4 @@
+import { DeliberatorService } from './lib/deliberator.js'
 /**
  * MAGI（三贤人）—— DeepSeek Harness 插件 · 宿主半。
  *
@@ -94,11 +95,13 @@ export async function apply(ctx, rawConfig) {
   const evidenceBroker = await new EvidenceBroker({ dir: join(dataDir, 'evidence'), settings: () => preferences.snapshot().settings.evidence, collectors: hostEvidenceCollectors(ctx) }).init()
   const deliberation=await new DeliberationEngine({dir:join(dataDir,'v32'),ctx,bus,usage}).init()
   const findings=await new FindingStore(join(dataDir,'v32')).init()
-  const codeReview=await new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus}).init()
+  const codeReview=await new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}).init()
   ctx.provide('magi32',{deliberation,codeReview,findings})
   ctx.effect(()=>()=>{deliberation.dispose();codeReview.dispose()},'magi32: task lifetime')
-  const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32 })
-  const evaluations = await new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker }).init()
+  const synthesizer=await new DeliberatorService({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}).init()
+  ctx.effect(()=>()=>synthesizer.dispose(),'magi33: synthesis lifetime')
+  const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
+  const evaluations = await new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,presentation:()=>preferences.snapshot().settings }).init()
   ctx.effect(() => () => evaluations.dispose(), 'magi31: cancel evaluations')
 
   /* ---------------------------------- 工具 ---------------------------------- */
@@ -190,7 +193,7 @@ export async function apply(ctx, rawConfig) {
 
   const v3 = await finishV3({ ctx, store, runner, authorize, ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
-  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings })
+  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings, synthesizer })
   for (const [key, path] of Object.entries(API_PATHS)) {
     const handler = api[key]
     if (typeof handler !== 'function') continue

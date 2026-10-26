@@ -34,7 +34,7 @@ test('Evaluation: call, token, count and real-start permission budgets fail clos
  await assert.rejects(r.start({budget:{maxCases:1}}),/maxCases/)
  const x=await r.start({budget:{maxCalls:2,maxTokens:1000000}});const d=await r.wait(x.runId);assert.equal(d.status,'budget-exhausted');assert.equal(d.budgetUsage.calls,2);assert.equal(d.summary.modelCalls,0)
  const y=await r.start({budget:{maxTokens:1}});const e=await r.wait(y.runId);assert.equal(e.status,'budget-exhausted');assert.equal(e.budgetUsage.calls,0)
- await assert.rejects(r.start({mode:'banana'}));await assert.rejects(r.start({protocols:['triad-synthesizer']}));await assert.rejects(r.start({protocols:['triad-evidence']}))
+ await assert.rejects(r.start({mode:'banana'}));await assert.rejects(r.start({protocols:['unsupported-synthesizer']}));await assert.rejects(r.start({protocols:['triad-evidence']}))
 }))
 test('Evaluation: live adapter timeout, cancellation and concurrency cap with explicit fixture provider',async()=>{
  let active=0,peak=0

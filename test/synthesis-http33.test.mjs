@@ -1,0 +1,17 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {createApi} from '../lib/api.js'
+import {DeliberatorService} from '../lib/deliberator.js'
+import {defaultSettings31} from '../lib/settings31.js'
+import {normalizeConfig} from '../lib/config.js'
+import {PERSONAS} from '../lib/personas.js'
+async function fixture(t){const dir=await mkdtemp(join(tmpdir(),'magi33-http-'));t.after(()=>rm(dir,{recursive:true,force:true}));const config=normalizeConfig({}).config,settings=defaultSettings31(config);settings.deliberator.enabled=true;const service=await new DeliberatorService({dir,ctx:{},settings:()=>settings,mock:()=>true}).init(),record={key:'recorded',question:'已保存的中文历史',criticality:'normal',verdict:'APPROVE',tally:{approve:2,reject:1},opinions:PERSONAS.map((p,i)=>({unit:p.unit,stance:i===2?'reject':'approve',reason:'历史原文',key_factors:[],risks:[],caveats:'',confidence:.5}))},ctx={settings:{writable:true}},api=createApi({ctx,synthesizer:service,ledger:{get:async id=>id===record.key?structuredClone(record):null},authorize:req=>req.headers.authorization==='fixture-owner'?undefined:401})
+ const server=createServer((req,res)=>api.syntheses(req,res));await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const base='http://127.0.0.1:'+server.address().port,post=(body,headers={})=>fetch(base,{method:'POST',headers:{authorization:'fixture-owner',origin:base,'content-type':'application/json',...headers},body:JSON.stringify(body)})
+ return{service,record,ctx,base,post,settings}}
+test('F1 HTTP: owner authentication, native write permission and CSRF guard every generation',async t=>{const f=await fixture(t);assert.equal((await fetch(f.base)).status,401);assert.equal((await f.post({action:'generate',voteId:'recorded'},{origin:'https://untrusted.example'})).status,403);f.ctx.settings.writable=false;assert.equal((await f.post({action:'generate',voteId:'recorded'})).status,403);assert.equal(f.service.list().length,0)})
+test('F1 HTTP: generation accepts only a saved record, cannot change settings or rewrite history',async t=>{const f=await fixture(t),before=JSON.stringify(f.record);assert.equal((await f.post({action:'generate',voteId:'missing'})).status,404);assert.equal((await f.post({action:'generate',voteId:'recorded',enabled:true})).status,400);const response=await f.post({action:'generate',voteId:'recorded',uiLanguage:'en'});assert.equal(response.status,202);const h=await response.json(),r=await f.service.wait(h.reportId);assert.equal(r.status,'completed');assert.equal(r.mode,'mock');assert.equal(r.canonical.tally.reject,1);assert.equal(JSON.stringify(f.record),before);assert.equal(f.settings.deliberator.mode,'on_demand')})
+test('F1 HTTP: localized Markdown and stable machine JSON export coexist',async t=>{const f=await fixture(t);f.settings.language.output='zh-CN';const h=await (await f.post({action:'generate',voteId:'recorded',uiLanguage:'en'})).json(),report=await f.service.wait(h.reportId);assert.equal(report.outputLanguage,'zh-CN');const get=format=>fetch(f.base+'?id='+h.reportId+'&format='+format+'&language=ja',{headers:{authorization:'fixture-owner'}});assert.match(await (await get('markdown')).text(),/統合報告/);const json=await (await get('json')).json();assert.equal(json.inputHash,report.inputHash);assert.equal(json.canonical.positions[2].stance,'reject');assert.equal(json.outputLanguage,'zh-CN')})
