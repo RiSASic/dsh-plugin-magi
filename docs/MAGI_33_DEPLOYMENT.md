@@ -22,3 +22,9 @@ node "$DSH_CLI" plugin --profile web add "$MAGI_ARCHIVE" --ignore-scripts --offl
 验证Host诊断版本与DOM data-magi-client-version一致，加载列表仅一份MAGI。检查三路模型、五场景、原Prompt哈希、账本、质询开关保存/重启、证据/Finding服务、独立综合器配置、三种UI语言及原生审批。实际Profile不启用综合器、不扩大Agent权限，不运行真实危险动作或大规模模型实验。
 
 实际执行状态、备份路径、归档SHA、前后版本及配置比较保存在本机受限部署记录和release-artifacts/magi33-final；不能将隔离成功当作实际升级成功。最终中文交付报告说明实际结果。
+
+## 本机验证补充
+
+实际升级与重启验收已完成，Web地址保持不变。私有备份目录的actual-web-smoke与actual-web-restart保存实际截图和机器结果；截图含用户环境信息，不放入Git或公开发布。
+
+该机安装环境保留全局宿主的peer符号链接。常规离线安装曾在解包MAGI后因其他运行时归档缺缓存退出；验证已安装MAGI全部文件后，通过正式CLI的--lockfile-only完成清单/锁对齐，再用记录的原目标恢复peer链接。其余15090个模块内容/链接核对一致。没有用源码覆盖node_modules，没有更新其他插件或宿主。
