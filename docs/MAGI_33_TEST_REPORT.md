@@ -22,7 +22,18 @@
 
 ## 本机部署
 
-用户本轮已明确授权升级和重启。实际安装前版本核实为 beta.2，并非任务书假设的 beta.1。部署与最终验收结果由私有维护目录的 `installation-result.json` / `actual-web-smoke/result.json` 记录；完成后补入交付报告。
+用户本轮已明确授权升级和重启。实际安装前版本核实为 beta.2，并非任务书假设的 beta.1。已成功安装并两次正常重启，实际 Web 当前运行新实现，Host/Client 均为 `3.3.0-beta.2`。运行时代码提交 `182ca36`；包 SHA256 `b28dfec6a38ee4444facfe04406033b19a23af433e2e3564e24f42b4137a4eaf`（3,335,828 字节）。后续交付提交只补充运维核验和文档，运行时代码不变。
+
+- 实际浏览器：五分区、关闭重开自动保存、中英日切换、端末字体及作用域、420 窄屏、深浅主题模拟通过；异常 0。
+- 第二次重启后只读复核：配置文件字节保持、三路路由/人格/五场景/交叉质询设置恢复，历史 10 条可读，证据与代码问题端点可用。
+- 核实并修正了部署前已有的相对账本路径问题：原进程从 Profile 目录启动，`.magi` 未指向原有账本。仅在正式 Profile Cordis patch 中追加 `magi.config.ledgerDir=$HOME/.magi`，未改写任何历史。其余加载配置保持。
+- 原 `settings.json`、三份人格、`preferences32.json`、review/audit 与账本逐字节未变。`preferences31.json` 仅因烟雾测试增加 revision，实际设置值已恢复。
+- Policy SHA256 升级前后均为 `c0d211457a3212c6fc07df66e4d0283fe434160e57f24a50094aee9b4cfbd250`；Gateway/白名单/原生审批权限未变。
+- 第四综合器保留关闭、按需模式；交叉质询保留关闭。Agent 原有开关保留。
+- 其他 15,875 个依赖文件/链接指纹在安装后及第二次重启后完全一致，其他依赖声明不变。
+- 官方离线安装出现一次宿主 peer 重建缺失缓存；已完整解包的 MAGI 先逐文件验证，再用同一官方安装器 `--lockfile-only` 完成登记，退出成功。没有手工覆盖安装源码。
+
+备份：`$HOME/.dsh/backups/magi33-ui-20261026-2320`。120 个旧包文件与原安装逐文件匹配；22 个数据/配置文件通过临时目录恢复演练。结果为 `installation-result.json`、`actual-web-smoke/result.json`、`actual-web-restart/result.json`、`final-integrity.json`；实际截图受限保存在该目录中。未上传或发布。
 
 ## 限制
 
@@ -30,3 +41,7 @@
 - 生僻字依赖系统字体回退；无法确认授权的 FC 字体不启用。
 - 断网或强制退出浏览器无法保证自动保存；正常关闭设置窗口已测试。
 - 本机截图含私人历史，存受限备份目录；隔离截图为合成内容，可直接分享。
+
+## 旧包恢复演练补验
+
+备份的旧 beta.2 tgz 已在全新临时 DSH_HOME 中由正式安装器安装，校验单一 Bundle、运行时依赖身份、Host 路由与三票 stub；重复安装、版本回滚/重装、卸载，以及旁侧合成插件与本地设置保留均通过。环境没有继承 Provider 密钥，模型网络调用为 0。日志：`release-artifacts/magi33-ui-final-followup/old-package-restore-drill.log`。

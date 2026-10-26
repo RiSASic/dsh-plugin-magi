@@ -6,8 +6,10 @@ import {tmpdir} from 'node:os'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {createHash} from 'node:crypto'
+import {createRequire} from 'node:module'
 process.umask(0o077)
-const root=resolve(process.argv[2]||''),backup=JSON.parse(await readFile(join(root,'backup.json'),'utf8')),out=join(root,'actual-web-smoke')
+const readOnly=process.argv.includes('--read-only')
+const root=resolve(process.argv[2]||''),backup=JSON.parse(await readFile(join(root,'backup.json'),'utf8')),out=join(root,readOnly?'actual-web-restart':'actual-web-smoke')
 await mkdir(out,{recursive:true,mode:0o700})
 const log=await readFile(join(root,'web-runtime.log'),'utf8'),url=[...log.matchAll(/http:\/\/127\.0\.0\.1:3080\/\?token=[^\s\u001b]+/g)].at(-1)?.[0]
 assert.ok(url,'Protected Web startup URL required')
@@ -15,6 +17,8 @@ const base=new URL(url).origin,login=await fetch(url,{redirect:'manual'}),cookie
 assert.ok(cookie,'Authenticated owner cookie required')
 async function request(path,body,method=body===undefined?'GET':'PUT'){const response=await fetch(base+'/magi/api/'+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});assert.ok(response.ok,path+' HTTP '+response.status);return response.json()}
 const pref=await request('settings'),config=await request('config'),personas=await request('personas'),scenes=await request('v3?resource=profiles'),cross=await request('settings32'),history=await request('history?limit=100')
+const expectedHistoryRows=(await readFile(join(root,'ledger/ledger.jsonl'),'utf8')).split('\n').filter(Boolean).length
+assert.equal(history.items.length,expectedHistoryRows,'All existing history must be visible')
 assert.equal(pref.diagnostics.version,'3.3.0-beta.2');assert.equal(personas.units.length,3)
 const old=JSON.parse(await readFile(join(root,'profile-magi/settings/settings.json'),'utf8')),oldPref=JSON.parse(await readFile(join(root,'profile-magi/settings/preferences31.json'),'utf8'))
 assert.deepEqual(config.config.unitRoutes,old.unitRoutes);assert.deepEqual(pref.settings,oldPref.settings)
@@ -48,10 +52,12 @@ try{
  await nav(1);await shot('settings-models');assert.ok((await evaluate(`document.querySelector('.magi-native-settings').textContent`)).includes('MELCHIOR-1'))
  await nav(2);assert.ok((await evaluate(`document.querySelector('.magi-native-settings textarea').value`)).length>0);await shot('settings-personas')
  await nav(3);await shot('settings-automation')
+ if(!readOnly){
  await nav(4);const size=pref.settings.appearance.fontSize==='medium'?'large':'medium';await select('appearance.fontSize',size);await close();await until(async()=>(await request('settings')).settings.appearance.fontSize===size,'autosave after close')
  await openSettings();await nav(4);await shot('settings-appearance');await select('appearance.mode','terminal');await until(async()=>(await request('settings')).settings.appearance.mode==='terminal','terminal preference saved')
  await nav(0)
  for(const language of ['en','ja','zh-CN']){await select('language.ui',language);await until(async()=>(await request('settings')).settings.language.ui===language,'UI language saved');await until(()=>evaluate(`document.querySelector('.magi-native-settings h2')?.textContent===${JSON.stringify(dictionaries[language]['settings.common.title'])}`),'localized settings');await shot('settings-'+language)}
+ }
  await close();await evaluate(`window.dispatchEvent(new Event('focus'))`);await until(()=>evaluate(`document.querySelector('.magi-panel')?.getAttribute('data-mode')==='terminal'`),'terminal')
  await until(()=>evaluate(`document.fonts.check('16px "MAGI Terminal Serif"','提訴英国留学進路')`),'terminal font');assert.match(await evaluate(`getComputedStyle(document.querySelector('.magi-term-title')).fontFamily`),/MAGI Terminal Serif/)
  assert.ok(!(await evaluate(`getComputedStyle(document.body).fontFamily`)).includes('MAGI Terminal Serif'));await shot('terminal')
@@ -59,14 +65,17 @@ try{
  await openSettings();await nav(4);assert.ok(!(await evaluate(`getComputedStyle(document.querySelector('.magi-settings-preview')).fontFamily`)).includes('MAGI Terminal Serif'))
  for(const theme of ['dark','light']){await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme}]});await sleep(250);await shot('settings-narrow-'+theme)}
  await close()
- const current=await request('settings');await request('settings',{revision:current.revision,settings:pref.settings});restored=true
+ if(!readOnly){const current=await request('settings');await request('settings',{revision:current.revision,settings:pref.settings})}restored=true
  await command('Page.reload');await openMagus();await sleep(1000);await shot('main-restored')
  const final=await request('settings');assert.deepEqual(final.settings,pref.settings);assert.deepEqual((await request('config')).config.unitRoutes,config.config.unitRoutes);assert.deepEqual((await request('personas')).units.map(u=>u.sha256),personas.units.map(u=>u.sha256));assert.deepEqual((await request('settings32')).settings,cross.settings);assert.deepEqual(await readFile(join(backup.profile,'.magi/settings/v3/policy.json')),policyBefore)
- for(const name of ['cordis.yml','cordis.patch.yml','pnpm-workspace.yaml'])assert.deepEqual(await readFile(join(backup.profile,name)),await readFile(join(root,'profile-config',name)))
+ for(const name of ['cordis.yml','pnpm-workspace.yaml'])assert.deepEqual(await readFile(join(backup.profile,name)),await readFile(join(root,'profile-config',name)))
+ const originalPatch=await readFile(join(root,'profile-config/cordis.patch.yml'),'utf8'),currentPatch=await readFile(join(backup.profile,'cordis.patch.yml'),'utf8')
+ const ledgerFix=JSON.parse(await readFile(join(root,'ledger-path-fix.json'),'utf8').catch(()=>'null'))
+ if(ledgerFix){const plan=JSON.parse(await readFile(join(root,'runtime.json'),'utf8')),yaml=createRequire(plan.cli)('js-yaml'),current=yaml.load(currentPatch),original=yaml.load(originalPatch);assert.deepEqual(current.slice(0,-1),original);assert.deepEqual(current.at(-1),ledgerFix.onlyConfigAddition)}else assert.equal(currentPatch,originalPatch)
  assert.deepEqual(errors,[])
- const result={completedAt:new Date().toISOString(),url:base,version:final.diagnostics.version,actualProfile:true,nativeSettingsSections:5,autosaveCloseReopen:true,languages:['zh-CN','en','ja'],terminalFontLoaded:true,fontScoped:true,narrow420:true,themeSimulation:['dark','light'],routesPreserved:true,personaHashesPreserved:true,settingsValuesRestored:true,crossSettingsPreserved:true,policyBytesUnchanged:true,policySha256:createHash('sha256').update(policyBefore).digest('hex'),historyRows:history.items.length,evidenceAccessible:true,findingsAccessible:true,externalModelCalls:0,browserErrors:errors,screenshotsPrivate:true,restartObserved:true}
+ const result={completedAt:new Date().toISOString(),url:base,version:final.diagnostics.version,actualProfile:true,nativeSettingsSections:5,autosaveCloseReopen:!readOnly,languages:readOnly?[]:['zh-CN','en','ja'],readOnlyPostRestart:readOnly,terminalFontLoaded:true,fontScoped:true,narrow420:true,themeSimulation:['dark','light'],routesPreserved:true,personaHashesPreserved:true,settingsValuesRestored:true,crossSettingsPreserved:true,policyBytesUnchanged:true,policySha256:createHash('sha256').update(policyBefore).digest('hex'),historyRows:history.items.length,historyPathPinned:!!ledgerFix,evidenceAccessible:true,findingsAccessible:true,externalModelCalls:0,browserErrors:errors,screenshotsPrivate:true,restartObserved:true}
  await writeFile(join(out,'result.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result,null,2))
 }finally{
- if(!restored){const current=await request('settings');await request('settings',{revision:current.revision,settings:pref.settings})}
+ if(!restored&&!readOnly){const current=await request('settings');await request('settings',{revision:current.revision,settings:pref.settings})}
  ws?.close();browser.kill('SIGTERM');await sleep(500);await rm(data,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})
 }

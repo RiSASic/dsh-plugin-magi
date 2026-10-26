@@ -17,3 +17,9 @@ dsh plugin --profile web add "$ROOT/old-package/dsh-plugin-magi-3.3.0-beta.2.tgz
 6. 用原 Node、原 cwd、`dsh web --no-open` 和原运行环境重启。确认三路模型、人格、五场景、历史、Gateway/Policy 与白名单恢复。
 
 备份工具实际执行逐文件安装包比对及临时目录恢复，不仅检查目录存在。安装助手如在目标 Web 停止后发生安装失败，会尝试用已验证旧 tgz 自动恢复并重新启动；失败日志留在受限维护目录。
+
+## 本机账本路径
+
+本次另存 `cordis-before-ledger-pin.yml`，并在 `ledger-path-fix.json` 记录唯一追加的 `magi.config.ledgerDir`。回滚 UI 建议保留此路径固定，旧版也支持；恢复原 patch 会重新采用相对路径，在 Profile cwd 下可能再次看不到 `$HOME/.magi` 的原历史，但历史文件本身仍存在。
+
+备份演练实际验证旧安装包 120 个文件、数据/配置 22 个文件。回滚方法未通过中断实际试用做整机降级演练；标准旧包安装与数据恢复已在隔离环境/临时目录验证。
