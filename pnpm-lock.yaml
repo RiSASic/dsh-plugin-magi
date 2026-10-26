@@ -33,6 +33,9 @@ importers:
       '@deepseek-ai/dsh-session':
         specifier: 0.2.1-rc.3
         version: 0.2.1-rc.3(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-scope@0.2.1-rc.3(@deepseek-ai/cordis@4.0.5))
+      '@deepseek-ai/dsh-tool-bash':
+        specifier: 0.2.1-rc.3
+        version: 0.2.1-rc.3(9d4212c635a0e02c657fdd823be355a3)
       '@deepseek-ai/dsh-tool-fs':
         specifier: 0.2.1-rc.3
         version: 0.2.1-rc.3(7cc006692bda19cc904e1e6fd4e24c8a)

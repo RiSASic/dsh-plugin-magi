@@ -101,7 +101,7 @@ try {
   const artifactDir = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'magi31-web'))
   await mkdir(artifactDir, { recursive: true })
   await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
-  const screenshot = async name => { const r = await command('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifactDir, name + '.png'), Buffer.from(r.data, 'base64')) }
+  const screenshot = async name => { await evaluate(`(()=>{for(const b of document.querySelectorAll('button'))if(['关闭','Close'].includes(b.getAttribute('aria-label'))&&!b.closest('[data-shortcut-modal=settings]'))b.click()})()`); const r = await command('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifactDir, name + '.png'), Buffer.from(r.data, 'base64')) }
   await screenshot('main')
   assert.equal(await evaluate(`!![...document.querySelectorAll('.magi-panel button')].find(b=>['单元配置','人格库','Agent 联动'].includes(b.textContent))`), false)
   await evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>['Account menu','账号菜单','账户菜单'].includes(b.getAttribute('aria-label')));if(!b)throw new Error('Native account menu missing');b.click()})()`)
@@ -146,6 +146,19 @@ try {
   await click('保存设置')
   await until(async()=>(await request('/magi/api/settings')).settings.budgets.dailyMaxCalls===1000,'native business budget persisted')
   await screenshot('settings-budgets')
+  await click('审议协议')
+  await until(()=>evaluate(`!!document.querySelector('.magi-cd-settings input')`),'native C protocol settings')
+  await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-cd-settings label')].find(e=>e.textContent.includes('任务Token预留上限')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'2000000');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await click('保存设置')
+  await until(async()=>(await request('/magi/api/settings32')).settings.deliberation.maxTokens===2000000,'protocol budget saved')
+  await screenshot('settings-deliberation32')
+  await click('代码审查')
+  await until(()=>evaluate(`!!document.querySelector('.magi-cd-settings input[type=checkbox]')`),'native D settings')
+  await evaluate(`document.querySelector('.magi-cd-settings input[type=checkbox]').click()`)
+  await evaluate(`(()=>{const e=document.querySelector('.magi-cd-settings textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,JSON.stringify([{id:'fixture-targeted',role:'targeted',command:'node --test sum.test.mjs'},{id:'fixture-regression',role:'regression',command:'node --test sum.test.mjs'}]));e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await click('保存设置')
+  await until(async()=>(await request('/magi/api/settings32')).settings.codeReview.enabled,'Finding setting saved')
+  await screenshot('settings-code-review32')
   await click('Agent 联动与权限')
   await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings label')].find(e=>e.textContent.includes('Agent 联动总开关')).querySelector('input');e.click()})()`)
   await click('保存联动策略')
@@ -171,6 +184,13 @@ try {
   await until(async()=>{const r=await fetch(base+'/magi/api/result?id='+withEvidence.id,{headers:{cookie}});return r.ok},'evidence result persistence')
   await until(()=>evaluate(`document.body.textContent.includes('C001')`),'evidence claim UI')
   await screenshot('evidence-result')
+  const critique=await request('/magi/api/vote',{question:'Synthetic bounded critique discussion?',profileId:'research',protocol:'full_critique'})
+  const critiqueResult=await until(async()=>{const response=await fetch(base+'/magi/api/result?id='+critique.id,{headers:{cookie}});return response.ok&&await response.json()},'full critique result')
+  assert.equal(critiqueResult.deliberationComplete,true,JSON.stringify(critiqueResult.deliberationTrace))
+  assert.equal(critiqueResult.deliberationTrace.initialVotes.length,3)
+  await until(()=>evaluate(`!!document.querySelector('.magi-deliberation')`),'deliberation trace UI')
+  await evaluate(`document.querySelector('.magi-deliberation').open=true`)
+  await screenshot('deliberation-trace32')
   const activePolicy=(await request('/magi/api/v3?resource=policy')).policy
   const p = { ...activePolicy }; delete p.sha256; delete p.revision
   Object.assign(p, { integrationEnabled: true, toolGate: true, gateMode: 'enforce', autoExecutePreapproved: false })
@@ -196,6 +216,20 @@ try {
 
   const replay = await fetch(base + '/magi/api/v3?resource=decision', { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ id: action.id, actionHash: action.actionHash, nonce: action.nonce, sessionId: action.sessionId, policyVersion: action.policyVersion, decision: 'approve' }) })
   assert.equal(replay.status, 400)
+  const beforeCodePolicy=(await request('/magi/api/v3?resource=policy')).policy
+  const codePolicy={...beforeCodePolicy};delete codePolicy.sha256;delete codePolicy.revision;codePolicy.integrationEnabled=false
+  await request('/magi/api/v3?resource=policy',{revision:beforeCodePolicy.revision,policy:codePolicy})
+  const codeOutcome=await request('/magi-compat/code-review',{})
+  assert.equal(codeOutcome.verification.status,'verified_fixed',JSON.stringify(codeOutcome))
+  await click('← 返回三盾审议')
+  await until(()=>evaluate(`!!document.querySelector('.magi-findings')`),'Finding business panel')
+  await evaluate(`document.querySelector('.magi-findings').open=true`)
+  await until(()=>evaluate(`!!document.querySelector('.magi-finding')`),'Finding list')
+  await evaluate(`document.querySelector('.magi-finding').open=true`)
+  await screenshot('finding-detail32')
+  assert.equal(await evaluate(`document.querySelector('.magi-finding').textContent.includes('verified_fixed')`),true)
+  const exportedSarif=await request('/magi/api/findings?format=sarif')
+  assert.equal(exportedSarif.version,'2.1.0');await writeFile(join(artifactDir,'findings.sarif'),JSON.stringify(exportedSarif,null,2))
   // Exercise the real Loader and client module lifecycle in this disposable profile.
   const patchPath=join(profile,'cordis.patch.yml'),patch=yaml.load(await readFile(patchPath,'utf8'))
   patch.find(p=>p.id==='magi').disabled=true
@@ -224,7 +258,7 @@ try {
   await command('Page.navigate',{url:loginUrl})
   await until(()=>evaluate(`!![...document.querySelectorAll('button')].find(b=>b.textContent==='MAGI 三贤人')`),'browser after real restart')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, nativeSettings: true, modelUnitTabs: 3, personaSavedFromBrowser: true, personaRestoredFromBrowser: true, themeColors, narrowScreen: true, mockEvaluation: true, evidenceUI: true, screenshotDir: artifactDir, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0, nativeBusinessBudgetSaved: true, nativeAuthorizedEvidenceRead: true, explicitConnectionTestOffline: true, realDisableUnregisteredSettings: true, realReenableRegisteredSettings: true, realHostRestartPreservedSettings: true }))
+  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, nativeSettings: true, modelUnitTabs: 3, personaSavedFromBrowser: true, personaRestoredFromBrowser: true, themeColors, narrowScreen: true, mockEvaluation: true, evidenceUI: true, screenshotDir: artifactDir, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0, nativeBusinessBudgetSaved: true, nativeAuthorizedEvidenceRead: true, explicitConnectionTestOffline: true, realDisableUnregisteredSettings: true, realReenableRegisteredSettings: true, realHostRestartPreservedSettings: true, critiqueTraceVisible:true, findingDetailsVisible:true, findingVerifiedWithNativeChecks:true }))
 } catch (error) {
   // This log contains only synthetic sessions, but still redact startup authorization.
   console.error(hostLog.replace(/([?&]token=)[^\s]+/g, '$1[redacted]').slice(-12000))

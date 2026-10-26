@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 const source = fileURLToPath(new URL('..', import.meta.url))
-const isolated = await mkdtemp(join(tmpdir(), 'magi31-verify-'))
-const artifacts = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'magi31-verification'))
+const isolated = await mkdtemp(join(tmpdir(), 'magi32-verify-'))
+const artifacts = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'magi32-verification'))
 await mkdir(artifacts, { recursive: true })
 async function run(command, args, label, cwd = isolated) {
   const child = spawn(command, args, { cwd, env: { ...process.env, MAGI_ARTIFACT_DIR: artifacts }, stdio: ['ignore', 'pipe', 'pipe'] })

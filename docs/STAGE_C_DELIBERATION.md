@@ -1,0 +1,17 @@
+# 阶段 C：有限交叉质询
+
+MAGI 3.2 在 3.1 独立投票旁新增 DeliberationEngine。默认 independent 不改变旧用户的调用协议；selective_critique 依据结构化主张及冻结证据决定是否追加；full_critique 是显式的一轮质询加一次独立复判。最大九次模型调用，预算可进一步缩小，不能由单次任务扩大宿主上限。
+
+优先级：单次请求 protocol > preferences32.deliberation.sceneProtocols[场景] > defaultProtocol。场景人格、Provider/Model、原始 System Prompt 来源、证据、政策哈希与预算在开始时冻结。首轮消息没有其他单元意见。后续仅分享公开短主张、Claim/Source ID、具体问题和不确定性，不共享原始 System Prompt、隐藏 reasoning 或会话私有上下文。
+
+分歧分 fact/evidence/reasoning/risk/value/wording。确定性规则只比较共享 issueKey、相反 position、风险等级，以及 EvidenceBroker 的冲突/反证/缺失引用状态。标签来自模型时明确记录 model-reports，不能称为事实正确性证明。默认不为价值偏好和措辞差异追加质询。缺少结构化主张时 selective 标为信息不足，不能把无法检测说成事实一致。
+
+DeliberationTrace schemaVersion=1：独立 ID、voteId、protocol、snapshotHash、profile、routes、sampling、policyHash/version、evidenceHash、预算、initialVotes、critiques、revisions、finalVotes、changedVotes、unresolvedDisagreements、stopReason、时间和用量。first/final 分开保存，复判失败保留原票且标 retainedAfterRevisionFailure；状态不能冒充正常 reject。独立模式保留旧 wire 中带 error/degraded 的保守兜底和旧 tally，另外提供 validVote/status/reportedStance、realTally 和真实失败轨迹，供新 UI 区分。
+
+未传证据包的质询请求，通过已启用的 EvidenceBroker 建立用户输入来源包；不会自行启用证据设置或检索网络。模型自报证据支持不被当作事实已核验。
+
+每阶段最多三次，最多一轮质询，最大调用、Token预留、费用、超时和取消均约束追加讨论。未知价格时，设置货币上限会在模型调用前拒绝；不把预留费用显示为真实成本。Token 使用 UTF-8 保守预留而非 Provider tokenizer。saveDetailedTrace=false 保留原/最终票、变更理由和问题哈希，不保留详细问题正文。
+
+任何不完整质询都令 authorizationEligible=false；Gateway 在进入预授权或人工动作绑定前检查该字段。critical 仍须三票一致。没有新执行权限、白名单或 Approval 替代路径。
+
+独立 3.1 路径保留原有有限重试和业务预算，不因安装 3.2 静默追加质询。新任务预算用于 C/D 协议；它不取代已有日/月预算及 DSH 安全机制。

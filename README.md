@@ -75,6 +75,12 @@ beta.3 在三个已测 DSH 版本各通过 110 项测试，并在 0.2.1-rc.3 完
 
 ## MAGI 3.1 私有实验开发
 
-当前工作分支增量加入 EvidenceBroker、独立决策评测、DSH 原生 MAGI 设置分区，以及业务日/月预算。版本为 `3.1.0-alpha.1`，不代表已经完成真实模型性能或全量跨版本验收。保持原有三路路由、人格场景、复议、审计与原生审批边界。
+3.1 基线增量加入 EvidenceBroker、独立决策评测、DSH 原生 MAGI 设置分区，以及业务日/月预算。版本为 `3.1.0-alpha.1`，不代表已经完成真实模型性能或全量跨版本验收。保持原有三路路由、人格场景、复议、审计与原生审批边界。
 
 详细状态和限制见 [测试报告](docs/TEST_REPORT.md)、[架构](docs/MAGI_31_ARCHITECTURE.md)、[原生设置](docs/DSH_SETTINGS_INTEGRATION.md)、[隔离部署](docs/DEPLOYMENT.md) 和 [回滚](docs/ROLLBACK.md)。共享宿主依赖链接不应原地安装，使用 `MAGI_CHROME="$CHROME_BINARY" npm run verify:isolated` 验证。阶段 F 仅提供 [设计](docs/STAGE_F_DESIGN.md)，不加入第四个执行单元。
+
+## MAGI 3.2 C/D 私有预发布
+
+`3.2.0-alpha.1` 在独立投票旁加入有限交叉质询、观点轨迹，以及带位置核对、稳定ID、生命周期和修复核验的 Finding 系统。默认仍为独立投票，Finding默认关闭；不增加执行权限。C/D配置继续位于DSH原生MAGI设置。
+
+[3.2测试报告](docs/MAGI_32_TEST_REPORT.md)、[质询协议](docs/CRITIQUE_PROTOCOL.md)、[Finding系统](docs/STAGE_D_FINDINGS.md)、[评测](docs/MAGI_32_EVALUATION.md)、[迁移](docs/MAGI_32_MIGRATION.md)、[回滚](docs/MAGI_32_ROLLBACK.md)。旧3.1基线未覆盖。真实模型质量改善尚无实验证据，本轮只有隔离验证和明确标注的Mock对照。

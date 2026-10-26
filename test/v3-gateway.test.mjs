@@ -112,3 +112,10 @@ test('Stage D: 调用者修改参数不改变已冻结动作，审批并发消�
  const results=await Promise.allSettled([g.decide(p),g.decide(p)])
  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.ok(!(await waiting).isError);assert.equal(g.bodies(),1)
 })
+test('MAGI32: incomplete critique cannot consume preauthorization even after unanimous approval',async t=>{
+ const f=await fixture(t,{automatic:true});const previous=f.runner.runVote
+ f.runner.runVote=async()=>({...await previous(),deliberationComplete:false,authorizationEligible:false})
+ const result=await f.execute();assert.equal(result.isError,true);assert.equal(f.gate.list().length,0)
+ assert.ok(!f.audit.doc.snapshot().items.some(x=>x.kind==='preauthorization-consumed'))
+ await assert.rejects(readFile(join(f.workspace,'out.txt')))
+})
