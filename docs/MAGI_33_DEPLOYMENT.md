@@ -25,6 +25,10 @@ node tools/magi33-ui-backup.mjs "$ROOT" "$HOME/.dsh/profiles/web" "$HOME/.magi"
 只复制 MAGI 数据、人格、路由、历史与审批策略、Profile 加载配置/锁文件；从已安装包生成可恢复 tgz 并逐文件验证。执行临时目录恢复演练。记录其他插件文件与链接的指纹；不复制凭据或完整进程环境。目录 700、文件 600。
 
 ## 官方安装与重启
+## 同版本安装注意
+
+上一轮和本轮包版本同为 `3.3.0-beta.2`，只靠版本字符串无法区分。使用带文件内容哈希的归档文件名安装，避免 pnpm 以 “Already up to date” 跳过替换；至少要在安装后逐文件核对 `lib/client.js` 含唯一 `magi-settings` 注册且不再含五个旧 section id。不要把“版本号相同”当成安装成功。
+
 
 ```bash
 MAGI_PNPM_BIN=/path/to/pnpm-10.32.1/bin \
