@@ -369,7 +369,7 @@
   "main.failedVote": "呼び出し失敗・従来の保守的処理であり実際の反対票ではありません",
   "main.pendingVote": "── 判断待ち ──",
   "main.pendingLabel": "判断待ち",
-  "main.criticalRule": "重要・全員一致かつ宿主の許可が必要",
+  "main.criticalRule": "重要事項 · 全員一致",
   "main.shortPlaceholder": "審議事項…（Enterで投票）",
   "main.questionLabel": "議題",
   "main.normal": "通常",
@@ -427,7 +427,7 @@
   "appearance.crt": "端末アニメーション",
   "appearance.crtHelp": "走査線と明滅。オフでも静的な端末表示は残ります。",
   "appearance.detail": "詳細モード",
-  "appearance.fcNote": "本機の FC 明朝体は検出されませんでした。同梱せず、他の端末への導入も要求しません。",
+  "appearance.fcNote": "FC 明朝体は利用許諾を確認できないため無効です。",
   "appearance.fontAuto": "自動（推奨）",
   "appearance.fontHelp": "MAGI 端末モードだけに適用。欠字はシステムの明朝体へフォールバックします。",
   "appearance.fontSize": "文字サイズ",
@@ -567,6 +567,8 @@
   "detail.confidence": "確信度",
   "personas.templates": "シナリオテンプレート",
   "appearance.fontFc": "本機の FC 明朝体",
-  "appearance.fontFcMissing": "本機の FC 明朝体（未検出）",
-  "automation.codeReviewProtocol": "コード審査方式"
+  "appearance.fontFcMissing": "ローカル FC 明朝体（利用許諾未確認・既定を使用）",
+  "automation.codeReviewProtocol": "コード審査方式",
+  "main.modelDetails": "モデルと使用量",
+  "main.reportNotes": "審議の補足"
 }

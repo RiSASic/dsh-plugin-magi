@@ -70,7 +70,14 @@ try {
   await symlink(modules, join(home, 'node_modules'), 'dir')
   initProfile(profile, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
   dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
+  // Catalog-only offline provider: no credentials, model HTTP, or live calls.
+  await writeFile(join(home, 'catalog-fixture.mjs'), `import {LlmAdapter} from '@deepseek-ai/dsh-llm';
+export const name='magi-ui-catalog-fixture'; export const inject=['llm'];
+class Fixture extends LlmAdapter {async listModels(){return [{provider:'magi-ui-fixture',id:'magi-ui-stub',name:'Synthetic UI model'}]} async *stream(){throw new Error('UI fixture must never call a model')}}
+export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixture'],new Fixture()))}
+`)
   await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
+    { insert: [{ id: 'magi-ui-catalog', name: join(home, 'catalog-fixture.mjs') }] },
     { id: 'locale', config: { preference: 'zh' } },
     { id: 'magi', config: { llmMode: 'stub', stubDelayMs: 0, dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
   ]), { mode: 0o600 })
@@ -139,7 +146,7 @@ try {
   const clickMagiNav = async index => {
     const labels = await magiNavs(); assert.ok(labels[index], 'MAGI nav index ' + index)
     await click(`[...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].find(b=>b.textContent.trim()===${JSON.stringify(labels[index])})`)
-    await wait(700)
+    await until(() => evaluate(`document.querySelector('.magi-native-settings')?.getAttribute('data-magi-settings-group')===${JSON.stringify(['common','models','personas','automation','appearance'][index])}`), 'settings group rendered')
   }
   const setSelect = async (label, value) => {
     const ok = await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings select')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(label)});if(!e)return false;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
@@ -196,13 +203,45 @@ try {
   assert.equal(await evaluate(`document.querySelector('select[aria-label="默认审议级别"]').value`), 'critical')
   await setSelect('默认审议级别', 'normal'); await wait(1100)
 
+  // Delay a real save and switch sections immediately. The next section must
+  // load after the unmount flush and retain the preceding section's edit.
+  await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;window.fetch=async(...args)=>{if(String(args[0]).endsWith('/magi/api/settings')&&args[1]?.method==='PUT')await new Promise(r=>setTimeout(r,700));return original(...args)}})()`)
+  await setSelect('默认审议级别', 'critical'); await clickMagiNav(4)
+  await setSelect('字体大小', 'large'); await wait(1700)
+  assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality, 'critical', 'section switch preserves common edit')
+  assert.equal((await request('/magi/api/settings')).settings.appearance.fontSize, 'large', 'section switch has current revision')
+  await evaluate(`(()=>{window.fetch=window.__magiOriginalFetch;delete window.__magiOriginalFetch})()`)
+  await clickMagiNav(0); await setSelect('默认审议级别', 'normal'); await wait(1000)
+  // A server validation failure must be visible and must not change settings.
+  await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;let rejected=false;window.fetch=(...args)=>{if(!rejected&&String(args[0]).endsWith('/magi/api/settings')&&args[1]?.method==='PUT'){rejected=true;return Promise.resolve(new Response(JSON.stringify({errorKey:'error.invalid',error:'synthetic validation rejection'}),{status:400,headers:{'content-type':'application/json'}}))}return original(...args)}})()`)
+  await setSelect('默认审议级别', 'critical'); await wait(1100)
+  assert.ok((await evaluate(`document.querySelector('.magi-native-settings').textContent`)).includes('保存失败'))
+  assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality,'normal')
+  await evaluate(`(()=>{window.fetch=window.__magiOriginalFetch;delete window.__magiOriginalFetch})()`)
+  await setSelect('默认审议级别','normal'); await setSelect('默认审议级别','critical'); await wait(1100)
+  assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality,'critical')
+  await setSelect('默认审议级别','normal'); await wait(1100)
+
+  const uiCatalog = await request('/magi/api/models')
+  assert.ok(uiCatalog.providers.some(p=>p.id==='magi-ui-fixture'&&p.models.length), 'offline fixture catalog: '+JSON.stringify(uiCatalog))
   await clickMagiNav(1)
   await setSelect('模型来源', 'fixed'); await wait(250)
-  await setSelect('服务商', 'deepseek-official'); await wait(250)
-  await setSelect('模型', 'deepseek-flash'); await wait(1400)
-  assert.equal((await request('/magi/api/config')).config.unitRoutes.melchior.mode, 'fixed')
+  await setSelect('服务商', 'magi-ui-fixture'); await wait(250)
+  await setSelect('模型', 'magi-ui-stub'); await wait(1400)
+  const savedModel = await request('/magi/api/config')
+  assert.equal(savedModel.config.unitRoutes.melchior?.mode, 'fixed', await evaluate(`document.querySelector('.magi-native-settings').innerText`))
   await setSelect('模型来源', 'default'); await wait(1100)
   await shot('settings-models-zh')
+  // Host catalog can be temporarily unavailable. Manual IDs still autosave.
+  await closeSettings()
+  await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;window.fetch=async(...args)=>{const response=await original(...args);if(String(args[0]).endsWith('/magi/api/models')&&(!args[1]?.method||args[1].method==='GET')){const data=await response.clone().json();data.providers=data.providers.map(p=>({...p,models:[]}));return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}})}return response}})()`)
+  await openSettings(); await clickMagiNav(1)
+  await setSelect('模型来源','fixed'); await setSelect('服务商','magi-ui-fixture')
+  await evaluate(`(()=>{const e=document.querySelector('input[aria-label="模型"]');if(!e)throw new Error('Manual model fallback missing');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'magi-ui-stub');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await wait(80); await closeSettings(); await wait(1200)
+  assert.equal((await request('/magi/api/config')).config.unitRoutes.melchior.model,'magi-ui-stub','manual ID flushed on close')
+  await evaluate(`(()=>{window.fetch=window.__magiOriginalFetch;delete window.__magiOriginalFetch})()`)
+  await openSettings(); await clickMagiNav(1); await setSelect('模型来源','default'); await wait(1100)
 
   await clickMagiNav(2)
   await evaluate(`(()=>{const e=document.querySelector('.magi-native-settings textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,e.value+'\\n\\n[[3.3-CLOSE-FLUSH]]');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
@@ -210,6 +249,12 @@ try {
   assert.ok((await request('/magi/api/personas')).units[0].prompt.includes('[[3.3-CLOSE-FLUSH]]'), 'prompt flushed on close')
   await openSettings(); await clickMagiNav(2)
   assert.ok((await evaluate(`document.querySelector('.magi-native-settings textarea').value`)).includes('[[3.3-CLOSE-FLUSH]]'), 'prompt persisted after reopen')
+  // More than the browser keepalive quota: closing the settings dialog must
+  // still save the complete valid Prompt with a normal in-page request.
+  await evaluate(`(()=>{const e=document.querySelector('.magi-native-settings textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'界'.repeat(22000));e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await wait(80); await closeSettings(); await wait(1500)
+  assert.equal((await request('/magi/api/personas')).units[0].prompt.trim().length,22000,'large Prompt not lost on close')
+  await openSettings(); await clickMagiNav(2)
   await click(`[...document.querySelectorAll('.magi-native-settings button')].find(b=>/Restore default|恢复默认|既定プロンプトを復元/.test(b.textContent))`)
   await wait(1300)
   assert.equal((await request('/magi/api/personas')).units[0].source, 'builtin')
@@ -230,6 +275,7 @@ try {
   await openSettings(); await clickMagiNav(4)
   await setSelect('字体大小', 'large'); await wait(900)
   await setSelect('默认显示模式', 'detail'); await wait(1100)
+  assert.ok(!(await evaluate(`getComputedStyle(document.querySelector('.magi-settings-preview')).fontFamily`)).includes('MAGI Terminal Serif'))
   await shot('settings-appearance-zh')
   await closeSettings(); await evaluate(`window.dispatchEvent(new Event('focus'))`); await wait(900)
   await until(() => evaluate(`!!document.querySelector('.magi-panel .magi-header')`), 'saved detail mode')
@@ -293,7 +339,7 @@ try {
   await closeSettings()
   await writeFile(join(artifacts, 'result.json'), JSON.stringify({
     version: meta.version, realWebBoot: true, authenticated: true, csrf: true, settingsSections: 5,
-    autosaveCommon: true, autosaveModel: true, promptFlushOnClose: true, appearancePersisted: true,
+    autosaveCommon: true, autosaveSectionSwitch: true, autosaveFailureVisible: true, autosaveModel: true, manualModelFallback: true, promptFlushOnClose: true, largePromptFlushOnClose: true, appearancePersisted: true,
     recordsDrawer: true, caseTitle: true, terminalFontLoaded: true, terminalFontScoped: true,
     languages: ['zh-CN', 'en', 'ja'], responsive: true, restartPersisted: true, disableReenabled: true,
     externalModelCalls: 0, browserErrors,

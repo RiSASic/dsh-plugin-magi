@@ -1,59 +1,32 @@
-# MAGI 3.3.0-beta.2 测试报告
+# MAGI 3.3.0-beta.2 UI/UX 收尾验证
 
-基线：`c8d6757` / 3.3.0-beta.1。锁定的开发运行时为 DSH 0.2.1-rc.3（共享 `node_modules` 若链到旧宿主，需用 `MAGI_DEV_MODULES` 或隔离安装）。
+检查发现任务书之后已有 `eaa9ab8` 的 UI/UX 实现，两个源码路径指向同一 Git 工作树；未覆盖已有成果。在 `magi33-uiux-followup` 上补齐自动保存、目录回退、字体隔离与中文文案。
 
-## 单元/集成回归
+## 测试
 
-- `npm test`：**222/222 passed**。
-  - 原 212 项基线全部保留。
-  - 新增案件标题：英国留学短标题、label 优先、无标题回退、长度/字符约束、标题不进入 prompt、只落账一次。
-  - 新增外观：默认值、旧 preferences31 原子迁移、非法值拒绝、重启保持。
-  - 新增外观 HTTP：部分合并、revision 冲突、presentation 投影、字体资源 `wOF2` 内容类型。
-  - 新增五组原生设置注册、评测/诊断不进入普通设置、i18n 键完整性、英文无中文回退、端末字体作用域与窄屏 CSS。
-- `node tools/sync-client-locales.mjs --check`：通过。
-- `node tools/security-check.mjs`：通过；仅保留既有 fixture 例外。
-- `node tools/check-package.mjs`：通过；120 个包成员，0 个 secret finding。
-- 真实 DSH Web 隔离测试（`npm run test:web`）：通过，正文见下。
+- 原 `c8d6757` 基线单独检出复跑：212/212。
+- 当前完整回归：**227/227 通过**（既有 222 项及 5 项自动保存生命周期/失败/冲突/顺序测试）。日志见 `release-artifacts/magi33-ui-final-followup/regression.log`。
+- 本地精确版本开发依赖 DSH 0.2.1-rc.3，未写共享宿主依赖。
+- 字典同步、包内容审查、标准包生命周期与静态敏感信息检查。
+- 实际 DSH 隔离 Profile 的浏览器脚本：**通过，浏览器异常 0**。五组原生设置、常用与模型自动保存、目录缺失手填回退、保存失败反馈、跨分区快速修改、Prompt 关闭提交（含超过 64 KB 的有效中文正文）、外观持久化、三语、深浅主题、420/640 窄屏、详细/端末、重启、停用与恢复。结果和截图见 `release-artifacts/magi33-ui-final-followup/`。
 
-## 真实 DSH Web 隔离验证
+## 字体
 
-`tools/test-web-runtime33.mjs` 在临时 `DSH_HOME` 中用官方 `dsh plugin add` 安装打包产物，DSH 0.2.1-rc.3 + 合成 stub，不调用外部模型。
+源文件为 `SourceHanSerif-Heavy.ttc`，版本 1.001、SC Heavy 为 face 2；内嵌 SIL OFL 1.1。包内改名后的 WOFF2 为 2,885,912 字节、8,376 个码点；中/英/日/数字/提訴等样本文字覆盖通过。版权与 OFL 随包保留。
 
-覆盖：
+`FC明朝体-H.ttf` 内部版本 001.20，未发现可确认的分发或本机使用许可。不打包、不转换分发、不启用；旧枚举兼容读取并回退默认字体。
 
-- 启动、登录 cookie、未认证 401、CSRF 拒绝。
-- 主页面无顶部配置条、无永久技术声明；记录抽屉、案件标题、端末真实字段。
-- 五个原生设置分区；常用/模型/Prompt/外观自动保存；快速修改最终值正确；关闭设置 flush Prompt。
-- 三语切换；中英日设置导航与页面；英文无中文场景回退。
-- 端末字体加载、字体作用域；设置/正文不继承端末字体。
-- 深色、浅色、420/640 窄屏、详细/端末；无横向溢出。
-- 重启后设置、路由、历史保持；停用后路由 404 与设置入口消失，恢复后重新出现。
-- 浏览器异常 0。
+## Mock 与 Live
 
-截图与机器结果：`release-artifacts/magi33-ui-final/`（`result.json`、`main-*`、`terminal-*`、`settings-*`、`records-drawer.png` 等）。
+本轮模型调用为 0。隔离环境使用合成 stub，目录由测试专用宿主 Adapter 提供；不证明真实模型质量。本机烟雾测试只读路由、人格、历史与策略，临时改变的语言/外观会恢复。未执行危险工具操作。
 
-## 字体核验
+## 本机部署
 
-- `SourceHanSerif-Heavy.ttc` face 2：Source Han Serif SC Heavy，SIL OFL 1.1，源文件 SHA256 `80d20734b2ec02a7c804145ff7bd8dca3c2294db38e5b2b215c1dbe4c7e8a66f`。
-- 子集为 `assets/fonts/MAGI-Terminal-Serif-Heavy.subset.woff2`，内部 family 已改为 `MAGI Terminal Serif`；OFL 与来源/修改说明随包。
-- `FC明朝体-H.ttf` 仅见 `Copyright Fujitsu 1998`，无授权字段；未打包、未转换分发，也未上传 Release。
-
-## 最终包
-
-最终 tgz 为 120 个包成员，字体/OFL/第三方声明在内，不含 FC 字体；确切 SHA256 见交付时的 `dist/SHA256SUMS`。
-
-## 实际 Web Profile
-
-实际运行环境仍为 3.3.0-beta.1；按用户最高指令，本轮禁止停止或重启 DSH，因此没有替换运行中的 Profile。备份根目录：`$HOME/projects/ai/magi-private-backups/magi33-beta2-20261026T211606`。已完成：
-
-- 合规备份与逐字节恢复校验（仅 MAGI 配置/人格/路由/历史/审批策略/旧包，不含凭据、完整进程环境或无关 state/storages）。
-- 最终候选 tgz 与隔离真实 DSH Web 验证。
-
-待用户在允许的维护窗口自行安装/重启后，才能宣称实际 Profile 升级完成。
+用户本轮已明确授权升级和重启。实际安装前版本核实为 beta.2，并非任务书假设的 beta.1。部署与最终验收结果由私有维护目录的 `installation-result.json` / `actual-web-smoke/result.json` 记录；完成后补入交付报告。
 
 ## 限制
 
-- 自然语言标题采用确定性词表，不保证覆盖所有主题；无法生成时回退案件编号。
-- 字体子集约 7,700 个常用 CJK 字形，极生僻字回退系统字体。
-- 真实模型、真实审批和真实账号费用本轮未触发；隔离 stub 不证明外部 Provider 质量。
-- dsh-codex-subscription 的 ChatGPT HTTP 403 来自账号前的网络防护层，不是 MAGI 3.3 改动；本轮未改该第三方插件。
+- 短标题使用确定性主题词，不覆盖所有语言/主题；无法生成时回退案件编号，不收费。
+- 生僻字依赖系统字体回退；无法确认授权的 FC 字体不启用。
+- 断网或强制退出浏览器无法保证自动保存；正常关闭设置窗口已测试。
+- 本机截图含私人历史，存受限备份目录；隔离截图为合成内容，可直接分享。

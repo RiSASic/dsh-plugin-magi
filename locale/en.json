@@ -369,7 +369,7 @@
   "main.failedVote": "Failed call; legacy conservative fallback, not a real rejection",
   "main.pendingVote": "── PENDING ──",
   "main.pendingLabel": "Pending",
-  "main.criticalRule": "CRITICAL · unanimous votes; native permission still required",
+  "main.criticalRule": "Important · unanimous approval required",
   "main.shortPlaceholder": "Decision question… (Enter to vote)",
   "main.questionLabel": "Question",
   "main.normal": "Normal",
@@ -427,7 +427,7 @@
   "appearance.crt": "Terminal animation",
   "appearance.crtHelp": "Scanlines and flicker; static terminal styling remains when off.",
   "appearance.detail": "Detail mode",
-  "appearance.fcNote": "The local FC Mincho font was not detected. It is not bundled and other devices do not need it.",
+  "appearance.fcNote": "FC Mincho licensing is unverified, so it is not enabled.",
   "appearance.fontAuto": "Auto (recommended)",
   "appearance.fontHelp": "Applies only to MAGI terminal mode; missing glyphs fall back to the system serif.",
   "appearance.fontSize": "Font size",
@@ -567,6 +567,8 @@
   "detail.confidence": "Confidence",
   "personas.templates": "Scenario templates",
   "appearance.fontFc": "Local FC Mincho",
-  "appearance.fontFcMissing": "Local FC Mincho (not detected)",
-  "automation.codeReviewProtocol": "Code review protocol"
+  "appearance.fontFcMissing": "Local FC Mincho (license unverified; using default)",
+  "automation.codeReviewProtocol": "Code review protocol",
+  "main.modelDetails": "Model and usage",
+  "main.reportNotes": "Review notes"
 }

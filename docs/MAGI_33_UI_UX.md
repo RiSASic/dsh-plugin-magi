@@ -58,15 +58,24 @@
 - `FC明朝体-H.ttf` 内嵌元数据只有 `Copyright Fujitsu 1998`，没有可确认的再分发许可；不进入 Git、tgz 或 Release，也不转换后分发。
 - 默认可分发字体为 Source Han Serif SC Heavy（SIL OFL 1.1）的子集：
   - 源文件 `SourceHanSerif-Heavy.ttc` face 2，源 SHA256 `80d20734b2ec02a7c804145ff7bd8dca3c2294db38e5b2b215c1dbe4c7e8a66f`。
-  - 子集覆盖约 7,700 个 CJK 汉字、假名、拉丁与标点；WOFF2 约 2.8 MB。
+  - 子集覆盖8,376 个 Unicode 码点，含常用汉字、假名、拉丁与标点；WOFF2 约 2.8 MB。
   - 子集化属于 OFL 修改，因此字体内部名称改为 `MAGI Terminal Serif`，不使用保留名称 `Source`。
   - `assets/fonts/OFL.txt` 与 `THIRD_PARTY_NOTICES.md` 随包保留，构建脚本为 `tools/build-terminal-font.py`。
 - `@font-face` 只由端末根容器使用；DSH、设置页、詳細模式、其他插件和普通对话不改变字体。
 - 缺字回退到 `Noto Serif CJK SC` / `Songti SC` / 系统宋体。端末字体不可用时不会阻塞功能。
-- 本机已安装 FC 明朝体时，外观页可检测并显示本机选项；插件不要求其他设备安装该字体。
+- 检测到字体不等于具有使用许可。FC 明朝体暂不启用；旧 `local-fc` 值兼容保留并回退 OFL 字体，不改写用户配置。
 
 ## 验证
 
-- `npm test`：222 项。
+- `npm test`：227 项。
 - `npm run test:web`（真实 DSH Web + 合成 stub）：五组设置、自动保存、关闭 flush、抽屉、标题、字体加载/作用域、三语、深/浅色、窄屏、重启、停用/恢复。
 - 产物：`release-artifacts/magi33-ui-final/`。
+
+## 收尾核验修正
+
+- 保存中的最后一次编辑在关闭时仍带保活标记；pagehide 不依赖 visibilityState 的事件顺序。
+- 跨设置分区切换等待先前保存结束，再读取 revision，避免本页面旧值覆盖。其他浏览器的冲突仍返回 409，提示重新加载。
+- 大于 60 KB 的有效提示词在关闭设置窗口时使用普通页面请求，避免 Fetch keepalive 64 KiB 配额导致失败；尚未保存时关闭浏览器标签页会请求原生离开确认。网络中断或强制结束浏览器不能保证提交。
+- 模型目录暂不可用时可填写模型 ID；第四综合器同样复用宿主目录。连接测试等待保存结束，不自动调用模型。
+- 详细模式正文为 14px，模型/用量/哈希折叠显示；原始审议说明保留在折叠区。
+- 所有设置内容（含外观示意文字）使用 DSH 字体。端末橙色大标题、蓝红三盾与原动画保留。

@@ -1,36 +1,39 @@
-# 本机升级部署（3.3.0-beta.2）
+# MAGI 3.3 UI/UX 本机部署
 
-> 本机维护窗口执行。严禁在用户禁止重启时停止/重启 DSH。
+用户本轮已明确授权备份后升级、重启 Web。仅升级 MAGI，不升级 DSH、其他插件，不推送仓库或创建 Release。
 
-## 前置
-
-1. 确认当前运行版本与包/数据源。
-2. 备份仅授权范围：MAGI `settings/`、人格、路由、五场景、账本、审批 policy、审计、旧 tgz；不复制凭据、完整进程环境或无关 `state/storages`。
-3. 逐字节恢复校验；旧 tgz 与已安装插件逐文件一致。
-4. 通过隔离 Profile 安装候选包并跑 `npm run test:web`。
-
-## 正式安装
-
-停止目标 Web Host 必须在用户明确允许的维护窗口进行，且失败不得 SIGKILL。然后用官方安装器：
+## 验证候选
 
 ```bash
-dsh --version
-dsh plugin --profile web add "$PWD/dist/dsh-plugin-magi-3.3.0-beta.2.tgz" \
-  --ignore-scripts --offline --save-exact
-dsh --profile web --dump-config
+MAGI_DEV_MODULES=/path/to/pinned/node_modules \
+MAGI_CHROME=/path/to/chrome \
+MAGI_ARTIFACT_DIR=release-artifacts/magi33-ui-final-followup \
+node tools/verify-isolated.mjs
 ```
 
-用原 Node、cwd、`web --no-open` 参数和环境重启；登录 URL 只写入受限日志。不要直接覆盖 `node_modules`，不要修改 DSH 核心或其他插件。
+缓存模式会逐一核对 package.json 中全部开发依赖的精确版本。默认模式在独立临时目录执行 frozen install，避免写入共享宿主依赖。
 
-## 验证
+## 选择性备份
 
-- Host 诊断与 Client `data-magi-client-version` 均为 `3.3.0-beta.2`。
-- 五个 MAGI 设置分区、主页面顶部清理、记录抽屉、自动保存。
-- 三路模型路由、三份人格哈希、五场景、账本行数、Policy/白名单与审批策略保持不变。
-- 端末字体加载且不污染 DSH/设置/详细模式；案件标题正确。
-- 深/浅色、宽/窄屏、三语、关闭重开、重启、停用/恢复。
-- 浏览器异常 0；外部模型调用 0。
+```bash
+ROOT="$HOME/.dsh/backups/magi33-ui-20261026-2320"
+node tools/magi33-ui-backup.mjs "$ROOT" "$HOME/.dsh/profiles/web" "$HOME/.magi"
+```
 
-## 本轮状态
+只复制 MAGI 数据、人格、路由、历史与审批策略、Profile 加载配置/锁文件；从已安装包生成可恢复 tgz 并逐文件验证。执行临时目录恢复演练。记录其他插件文件与链接的指纹；不复制凭据或完整进程环境。目录 700、文件 600。
 
-实际 Profile 仍为 3.3.0-beta.1；用户已明确禁止停止/重启 DSH，因此本轮没有替换运行中的 Profile。备份与隔离验证已完成，待维护窗口执行安装和重启。
+## 官方安装与重启
+
+```bash
+MAGI_PNPM_BIN=/path/to/pnpm-10.32.1/bin \
+node tools/magi33-ui-install.mjs "$ROOT" "$PWD/dist/dsh-plugin-magi-3.3.0-beta.2.tgz" WEB_PID
+MAGI_CHROME=/path/to/chrome node tools/magi33-ui-live-smoke.mjs "$ROOT"
+```
+
+安装器只向核实的目标 Web PID 发送 SIGTERM，不强杀；运行环境仅保留在内存后用于原命令重启。安装走 `dsh plugin --profile web add … --ignore-scripts --offline --save-exact`，不复制源码到 node_modules。
+
+特殊 Profile 的离线安装若在已完整解包 MAGI 后因其他依赖重建失败，先逐文件验证包，再通过同一官方安装器的 `--lockfile-only` 完成登记；仅恢复备份中原有 peer 链接，检查所有其他依赖指纹。未完成或有差异即视为失败，恢复旧包。
+
+## 验收
+
+Host/Client beta.2、五组设置、关闭重开自动保存、三语、端末字体及作用域、窄屏、历史、证据与代码问题可访问。三路模型、人格哈希、策略/白名单与原始账本保持。网页保持可访问：`http://127.0.0.1:3080`。安装结果与私人截图留在维护目录，最终状态见中文交付报告。

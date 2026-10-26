@@ -1,5 +1,5 @@
 /** Never install through this repository's shared host node_modules link. */
-import { mkdtemp, mkdir, cp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, cp, rm, writeFile, readFile, symlink, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,8 +18,20 @@ async function run(command, args, label, cwd = isolated) {
   console.log(label + ': PASS')
 }
 try {
-  for (const name of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'index.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'lib', 'locale', 'profiles', 'evals', 'test', 'tools', 'docs', 'assets']) await cp(join(source, name), join(isolated, name), { recursive: true })
-  await run('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], 'dependencies')
+  for (const name of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'index.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'lib', 'locale', 'profiles', 'evals', 'test', 'tools', 'docs', 'assets']) await cp(join(source, name), join(isolated, name), { recursive: true })
+  if (process.env.MAGI_DEV_MODULES) {
+    const modules = await realpath(process.env.MAGI_DEV_MODULES)
+    const metadata = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'))
+    for (const [name, version] of Object.entries(metadata.devDependencies)) {
+      const installed = JSON.parse(await readFile(join(modules, name, 'package.json'), 'utf8'))
+      if (installed.version !== version) throw new Error('Cached dev dependency mismatch: ' + name)
+    }
+    await symlink(modules, join(isolated, 'node_modules'), 'dir')
+    await writeFile(join(artifacts, 'dependencies.log'), 'Reused verified exact-version dev dependencies; no host dependency writes.\n')
+    console.log('dependencies: PASS (verified local cache)')
+  } else {
+    await run('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], 'dependencies')
+  }
   await run(process.execPath, ['tools/sync-client-locales.mjs', '--check'], 'locales')
   await run('npm', ['test'], 'regression')
   await mkdir(join(isolated, 'dist'))

@@ -62,7 +62,7 @@ test('3.3 i18n: Chinese labels use the requested plain terms and no raw technica
   assert.equal(zh['protocol.short.independent'], '独立')
   assert.equal(zh['synthesis.on_demand'], '按需（用户点击才调用）')
   assert.equal(zh['synthesis.automatic'], '自动（审议结束后调用）')
-  assert.equal(zh['cd.findings'], '代码 Finding')
+  assert.equal(zh['cd.findings'], '代码问题')
   for (const key of ['settings.nav.common', 'settings.nav.models', 'settings.nav.personas', 'settings.nav.automation', 'settings.nav.appearance']) assert.ok(zh[key].startsWith('MAGI '), key)
   for (const key of ['models.provider', 'models.model', 'settings.common.title', 'settings.appearance.title']) assert.ok(!/\b(Provider|Model|Prompt|Enabled|On-demand|Automatic|Gateway)\b/.test(zh[key]), key)
 })

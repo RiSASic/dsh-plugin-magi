@@ -1,39 +1,19 @@
-# 3.3.0-beta.2 回滚
+# MAGI 3.3 UI/UX 回滚
 
-备份根目录（本机，权限 700，文件 600）：
+本次升级前已安装版本也是 `3.3.0-beta.2`；以归档 SHA256 区分旧实现与收尾实现，不能只看版本字符串。备份根目录：`$HOME/.dsh/backups/magi33-ui-20261026-2320`。旧包为 `old-package/dsh-plugin-magi-3.3.0-beta.2.tgz`。`backup.json` 记录每份快照、安装包校验值及恢复演练结果。
 
-`$HOME/projects/ai/magi-private-backups/magi33-beta2-20261026T211606`
-
-内容仅包括：`profile-magi/`（MAGI 设置、人格、审计、评审）、`ledger/`、`profile-config/`、`old-package/dsh-plugin-magi-3.3.0-beta.1.tgz`、最小 `runtime/`、`manifest/`。不含凭据、完整进程环境、host state/storages。
-
-## 校验
+1. 先另外保存试用后的 `.magi` 与账本，不删除新历史。
+2. 核实 Web PID，正常停止目标 Web（SIGTERM，不强杀）。
+3. 使用官方安装器恢复备份包：
 
 ```bash
-ROOT="$HOME/projects/ai/magi-private-backups/magi33-beta2-20261026T211606"
-python3 - "$ROOT" <<'PY'
-import json,hashlib,sys
-from pathlib import Path
-r=Path(sys.argv[1]); m=json.loads((r/'manifest/files.json').read_text()); bad=[]
-for rel,v in m.items():
-    if rel.startswith('manifest/'): continue
-    p=r/rel
-    if v['kind']=='file' and (not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=v['sha256']): bad.append(rel)
-print('ok' if not bad else bad)
-PY
-```
-
-## 回滚（需用户明确允许停止/重启）
-
-1. 另存试用后的 `.magi` 与账本，不能删除新数据。
-2. 停止目标 Web Host（不得 SIGKILL）。
-3. 用旧 tgz 走官方安装器：
-
-```bash
-dsh plugin --profile web add "$ROOT/old-package/dsh-plugin-magi-3.3.0-beta.1.tgz" \
+ROOT="$HOME/.dsh/backups/magi33-ui-20261026-2320"
+dsh plugin --profile web add "$ROOT/old-package/dsh-plugin-magi-3.3.0-beta.2.tgz" \
   --ignore-scripts --offline --save-exact
 ```
 
-4. 恢复 `profile-magi` 到 `$HOME/.dsh/profiles/web/.magi`，恢复 `ledger` 到 `$HOME/.magi`；不要把整个目录 rm。
-5. 用最小环境重启原 Web；确认版本、三路模型、三份 Prompt 哈希、五场景、账本与 Policy 恢复。
+4. 如遇已知离线 peer 重建问题，按部署文档完成锁文件登记及原链接恢复，不手工覆盖安装源码。
+5. UI 回滚通常无需恢复数据；此版本仅新增可选外观与标题字段。只有需要撤销设置变化时，从 `profile-magi/` 恢复 MAGI 数据、从 `ledger/` 恢复账本，并保留试用后的副本。恢复前用 manifest 逐文件核对，切勿删除整个目录。
+6. 用原 Node、原 cwd、`dsh web --no-open` 和原运行环境重启。确认三路模型、人格、五场景、历史、Gateway/Policy 与白名单恢复。
 
-旧版会忽略新增 `appearance` 与 `caseTitle`；保留试用后副本以便审计。
+备份工具实际执行逐文件安装包比对及临时目录恢复，不仅检查目录存在。安装助手如在目标 Web 停止后发生安装失败，会尝试用已验证旧 tgz 自动恢复并重新启动；失败日志留在受限维护目录。
