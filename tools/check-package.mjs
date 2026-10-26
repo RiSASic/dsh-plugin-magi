@@ -5,17 +5,17 @@ import { inspect } from './security-check.mjs'
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const file = process.argv[2] || `dist/${pkg.name}-${pkg.version}.tgz`
 const names = execFileSync('tar', ['-tzf', file]).toString().trim().split('\n').filter(n => !n.endsWith('/'))
-const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/evals\/cases\.json|package\/assets\/[^/]+\.png|package\/docs\/(?:STAGE_F_DELIBERATOR|STAGE_F_I18N|MAGI_33_TEST_REPORT|MAGI_33_MIGRATION|MAGI_33_DEPLOYMENT|MAGI_33_ROLLBACK|MAGI_33_USER_GUIDE|STAGE_C_DELIBERATION|CRITIQUE_PROTOCOL|STAGE_D_FINDINGS|FINDING_SCHEMA|SARIF_EXPORT|MAGI_32_EVALUATION|MAGI_32_TEST_REPORT|MAGI_32_MIGRATION|MAGI_32_ROLLBACK|MAGI_31_ARCHITECTURE|EVIDENCE_BROKER|EVALUATION_PROTOCOL|DSH_SETTINGS_INTEGRATION|PROFILE_MIGRATION|STAGE_F_DESIGN|TEST_REPORT|DEPLOYMENT|ROLLBACK|MAGI_LANDSCAPE|DSH_COMPATIBILITY|API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
+const permitted = /^(?:package\/(?:package\.json|index\.js|README\.md|LICENSE|icon\.svg|cordis\.patch\.yml)|package\/lib\/[^/]+\.js|package\/locale\/[^/]+\.json|package\/evals\/cases\.json|package\/assets\/(?:[^/]+\.png|fonts\/[^/]+\.(?:woff2|txt))|package\/THIRD_PARTY_NOTICES\.md|package\/docs\/(?:STAGE_F_DELIBERATOR|STAGE_F_I18N|MAGI_33_TEST_REPORT|MAGI_33_MIGRATION|MAGI_33_DEPLOYMENT|MAGI_33_ROLLBACK|MAGI_33_USER_GUIDE|MAGI_33_UI_UX|STAGE_C_DELIBERATION|CRITIQUE_PROTOCOL|STAGE_D_FINDINGS|FINDING_SCHEMA|SARIF_EXPORT|MAGI_32_EVALUATION|MAGI_32_TEST_REPORT|MAGI_32_MIGRATION|MAGI_32_ROLLBACK|MAGI_31_ARCHITECTURE|EVIDENCE_BROKER|EVALUATION_PROTOCOL|DSH_SETTINGS_INTEGRATION|PROFILE_MIGRATION|STAGE_F_DESIGN|TEST_REPORT|DEPLOYMENT|ROLLBACK|MAGI_LANDSCAPE|DSH_COMPATIBILITY|API_CONTRACT|CONFIGURATION|MAGI_GATEWAY_DESIGN|POLICY_MATRIX|PROFILES|PRIVATE_RELEASE|CROSS_DEVICE_INSTALL|UPDATE_AND_ROLLBACK|SECURITY_CHECK)\.md|package\/profiles\/(?:_base\/(?:melchior|balthasar|casper)\.md|(?:general|research|code|life|operations)\/(?:profile\.json|(?:melchior|balthasar|casper)\.md)))$/
 const findings = []
 for (const name of names) {
   assert.ok(permitted.test(name), `Unexpected package member: ${name}`)
   const data = execFileSync('tar', ['-xOzf', file, name], { maxBuffer: 16 * 1024 * 1024 })
-  if (!/\.png$/.test(name)) {
+  if (!/\.(?:png|woff2)$/.test(name) && !/\/assets\/fonts\/OFL\.txt$/.test(name)) {
     inspect(name, data, findings)
     assert.ok(!/\/home\/ritacuk\//.test(data.toString()), `Device-specific path: ${name}`)
   }
 }
-for (const name of ['package.json', 'index.js', 'lib/client.js', 'lib/gateway.js', 'lib/policy.js', 'lib/review.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE']) assert.ok(names.includes('package/' + name), `Missing ${name}`)
+for (const name of ['package.json', 'index.js', 'lib/client.js', 'lib/gateway.js', 'lib/policy.js', 'lib/review.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'assets/fonts/MAGI-Terminal-Serif-Heavy.subset.woff2', 'assets/fonts/OFL.txt']) assert.ok(names.includes('package/' + name), `Missing ${name}`)
 for (const id of ['general', 'research', 'code', 'life', 'operations']) for (const name of ['profile.json', 'melchior.md', 'balthasar.md', 'casper.md']) assert.ok(names.includes(`package/profiles/${id}/${name}`))
 assert.equal(names.filter(n => n.startsWith('package/profiles/')).length, 23)
 const packed = JSON.parse(execFileSync('tar', ['-xOzf', file, 'package/package.json']))

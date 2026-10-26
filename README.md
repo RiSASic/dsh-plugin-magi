@@ -1,8 +1,17 @@
-# MAGI 3.0 — 私有测试版
+# MAGI 3.3 — 私有测试版
 
-MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元的模型路由、人格、投票和有限轮次审议。当前发布版本：**3.0.0-beta.3**。本仓库与 Release 必须保持 Private；不发布 npm。
+MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元的模型路由、人格、投票和有限轮次审议。当前版本：**3.3.0-beta.2**。本仓库与 Release 必须保持 Private；不发布 npm。
 
 基于 [MengYuanzhuo/dsh-plugin-magi](https://github.com/MengYuanzhuo/dsh-plugin-magi)，保留原 MIT 许可证与版权信息。
+
+## MAGI 3.3 UI/UX 收尾
+
+- 主页面移除顶部配置/技术声明；记录与待决改为抽屉，场景/协议/证据收进输入区折叠入口。
+- 设置拆成五个 DSH 原生分区：MAGI 常用、模型、人格、自动化、外观；普通设置不显示评测、Mock、Schema、原始诊断。
+- 开关、下拉、模型、Prompt 全部自动保存；按域 revision CAS、串行队列、防抖与关闭 flush，冲突保留草稿。
+- 端末显示真实案件编号、短标题、协议、等级和三票；标题为本地确定性元数据，不调用额外模型。
+- 端末字体使用 OFL 1.1 的 Source Han Serif SC Heavy 子集，仅作用于端末根容器；FC 明朝体因无再分发许可不随包。
+- 详细设计、字体授权与验证见 [3.3 UI/UX 文档](docs/MAGI_33_UI_UX.md)。
 
 ## 已实现
 
@@ -19,15 +28,13 @@ MAGI（三贤人）决策插件，为 DeepSeek Harness 提供三台独立单元�
 
 要求 Node.js >=22.12.0、DeepSeek Harness **0.2.0-rc.2 或 0.2.1 系列（rc.2 起）** 和 GitHub 私有仓库访问权限。已实测 0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3；声明按 0.2.1 系列的有界兼容策略接纳后续候选版／正式版，0.2.2 起需另行验证；不要用版本豁免绕过兼容性检查。
 
+本机构建/安装（不经 GitHub Release）：
+
 ```bash
-gh auth login --hostname github.com --git-protocol https --web
-mkdir -p "$HOME/Downloads/magi/v3.0.0-beta.3"
-cd "$HOME/Downloads/magi/v3.0.0-beta.3"
-gh release download v3.0.0-beta.3 --repo Ritacuk/dsh-plugin-magi-private \
-  --pattern dsh-plugin-magi-3.0.0-beta.3.tgz --pattern SHA256SUMS
-sha256sum --check SHA256SUMS
 dsh --version
-dsh plugin --profile web add "$PWD/dsh-plugin-magi-3.0.0-beta.3.tgz" --ignore-scripts --save-exact
+pnpm pack --pack-destination dist --ignore-scripts
+node tools/check-package.mjs dist/dsh-plugin-magi-3.3.0-beta.2.tgz
+dsh plugin --profile web add "$PWD/dist/dsh-plugin-magi-3.3.0-beta.2.tgz" --ignore-scripts --offline --save-exact
 dsh --profile web --dump-config
 ```
 
@@ -52,7 +59,9 @@ pnpm security:check
 pnpm pack --pack-destination dist
 pnpm package:check
 pnpm test:package
-pnpm test:web  # 需要 google-chrome，或用 MAGI_CHROME 指定 Chromium
+pnpm test:web  # 真实 DSH Web；需要 MAGI_CHROME，或让脚本自动查找 Chromium
+# 本机共享 node_modules 版本不匹配时：
+MAGI_DEV_MODULES=~/.dsh/profiles/web/node_modules pnpm test:web
 ```
 
 开发包管理器固定 pnpm 10.32.1；锁文件固定依赖。运行时由宿主提供 DSH peers，安装包自身无生产 dependencies。`files` 使用运行文件、五场景模板和审定文档白名单。

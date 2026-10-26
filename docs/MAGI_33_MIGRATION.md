@@ -1,13 +1,25 @@
-# 3.1 → 3.3 迁移
+# MAGI 3.3.0-beta.2 迁移
 
-正式Web原先为3.1.0-alpha.1，本轮不能假设已部署3.2。迁移无需运行中间版本。
+## 数据结构
 
-SettingsStore的settings.json、三路路由、人格文件、v3/profiles.json、v3/policy.json、历史账本和EvidencePacket结构不改。现有偏好和场景不覆盖；没有旧值时质询总开关关闭，综合器enabled=false/mode=on_demand，UI继承DSH。
+- `settings.json`、`preferences32.json`、`v3/profiles.json`、`v3/policy.json`、人格文件、账本和 Evidence/Finding/综合报告结构不变。
+- `preferences31.json` 追加 `appearance`（`mode`、`terminalFont`、`fontSize`、`crtEffects`）。旧文件缺失时在首次启动原子补默认值并递增一次 revision；再次启动幂等。
+- 新表决记录追加只读元数据：`caseTitle`、`caseTitleSource`、`caseTitleVersion`、`caseTitle` 同时进入轻量索引。
+- 旧历史没有 `caseTitle` 时界面回退 `CODE : 0009`，不补写、不改写旧记录，也不据此重新调用模型。
+- 无 schemaVersion 升级；旧版读取新版 preferences 仍需按原回退文档处理。
 
-preferences31 schemaVersion=1追加deliberator。旧文件缺字段时原子追加并将revision增加一次；再次启动不重复迁移。language.output扩展枚举，旧input原样保留。preferences32沿用alpha.2迁移，只补缺失开关。3.1不存在preferences32时使用关闭的缺省配置。
+## 界面/设置
 
-新数据仅在v32（Finding/质询）与v33（综合报告）及已有evaluations目录；没有长期记忆数据库。旧历史缺少profile/trace/evidence等字段仍可显示，综合器只总结实际可用资料，不能补造历史。
+- 原单分区 `MAGI 设置` 的十组横向标签迁移为五个 DSH 原生分区：`MAGI 常用`、`MAGI 模型`、`MAGI 人格`、`MAGI 自动化`、`MAGI 外观`。
+- 评测、Mock、原始诊断、Schema/Hash 和调试导出从普通设置移除，但 API/CLI/底层服务保留。
+- 自动保存按域使用各自 revision，不引入第二套 localStorage 配置。
 
-部署前将实际MAGI数据复制到隔离恢复目录，验证档案SHA256与还原字节一致；对复制的Settings31/32运行迁移两次，检查幂等且不修改原路由、人格与策略。升级后将原有文件逐项与备份比较，新文件/明确迁移字段单独记录。与升级前不一致的Policy/白名单不能自动接受。
+## 字体
 
-回退3.1时恢复升级前preferences31（若原先不存在，应将新文件移入备份而非让旧严格schema读取新增字段）。preferences32/v32/v33旧版不读取，可保留只读审计副本。所有恢复先保留升级后数据，不删除用户新成果。
+- 包新增 `assets/fonts/MAGI-Terminal-Serif-Heavy.subset.woff2`、`assets/fonts/OFL.txt`、`THIRD_PARTY_NOTICES.md`。
+- `FC明朝体-H.ttf` 不迁移、不打包。
+- 字体端点 `/magi/api/font` 仍受宿主认证；仅端末根容器使用该字体。
+
+## 回退
+
+回退到 3.3.0-beta.1 或更旧版本时，先保留升级后的 `preferences31.json` 与账本副本；旧版严格 schema 可能不认识 `appearance`，不能直接用旧版覆盖读取新文件而不做隔离。旧版会忽略 `caseTitle` 元数据。

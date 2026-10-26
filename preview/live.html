@@ -79,8 +79,10 @@
       register: function (opts, Comp) {
         registrations.push({ opts: opts, Comp: Comp });
         return function () {};
-      }
-    }
+      },
+      inject: function (name, fn) { return fn(); }
+    },
+    effect: function (fn) { var off = fn(); return typeof off === "function" ? off : function () {}; }
   };
 
   try {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "3.3.0-beta.1",
+  "version": "3.3.0-beta.2",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -78,6 +78,9 @@
     "locale/*.json",
     "icon.svg",
     "assets/*.png",
+    "assets/fonts/MAGI-Terminal-Serif-Heavy.subset.woff2",
+    "assets/fonts/OFL.txt",
+    "THIRD_PARTY_NOTICES.md",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
@@ -123,7 +126,8 @@
     "docs/MAGI_33_MIGRATION.md",
     "docs/MAGI_33_DEPLOYMENT.md",
     "docs/MAGI_33_ROLLBACK.md",
-    "docs/MAGI_33_USER_GUIDE.md"
+    "docs/MAGI_33_USER_GUIDE.md",
+    "docs/MAGI_33_UI_UX.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -134,13 +138,14 @@
     "package:check": "node tools/check-package.mjs",
     "test:package": "node tools/test-package.mjs",
     "release:private": "node tools/release-private.mjs",
-    "test:web": "node tools/test-web-runtime.mjs",
+    "test:web": "node tools/test-web-runtime33.mjs",
     "eval:baseline": "node tools/eval-baseline.mjs",
     "eval:mock": "node tools/eval-run.mjs",
     "locale:check": "node tools/sync-client-locales.mjs --check",
     "verify:isolated": "node tools/verify-isolated.mjs",
     "eval:32": "node tools/eval32-run.mjs",
-    "eval:cross:mock": "node tools/eval-cross-run.mjs"
+    "eval:cross:mock": "node tools/eval-cross-run.mjs",
+    "test:web:legacy": "node tools/test-web-runtime.mjs"
   },
   "engines": {
     "node": ">=22.12.0",

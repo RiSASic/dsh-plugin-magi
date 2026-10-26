@@ -1,30 +1,36 @@
-# 本机升级部署
+# 本机升级部署（3.3.0-beta.2）
 
-使用标准DSH插件归档3.3.0-beta.1，禁止复制源码覆盖node_modules，不升级宿主/其他插件，不推送GitHub或发布Release。
+> 本机维护窗口执行。严禁在用户禁止重启时停止/重启 DSH。
 
-隔离验证：
+## 前置
 
-```sh
-MAGI_CHROME="$CHROME_BINARY" MAGI_ARTIFACT_DIR=release-artifacts/magi33-final node tools/verify-isolated.mjs
-node tools/security-check.mjs
+1. 确认当前运行版本与包/数据源。
+2. 备份仅授权范围：MAGI `settings/`、人格、路由、五场景、账本、审批 policy、审计、旧 tgz；不复制凭据、完整进程环境或无关 `state/storages`。
+3. 逐字节恢复校验；旧 tgz 与已安装插件逐文件一致。
+4. 通过隔离 Profile 安装候选包并跑 `npm run test:web`。
+
+## 正式安装
+
+停止目标 Web Host 必须在用户明确允许的维护窗口进行，且失败不得 SIGKILL。然后用官方安装器：
+
+```bash
+dsh --version
+dsh plugin --profile web add "$PWD/dist/dsh-plugin-magi-3.3.0-beta.2.tgz" \
+  --ignore-scripts --offline --save-exact
+dsh --profile web --dump-config
 ```
 
-本机实际执行次序：确认运行Host、Profile与模块解析 → 验证旧3.1可安装归档 → 停止目标Web Host → 备份加载配置、MAGI设置/人格/账本/证据/Finding/轨迹/Policy及相关宿主审批配置 → SHA256验证并隔离还原 → 迁移幂等检查 → 正式安装 → 重启原Web → 浏览器有限烟雾和策略差异检查。严重错误立即使用回滚流程。
+用原 Node、cwd、`web --no-open` 参数和环境重启；登录 URL 只写入受限日志。不要直接覆盖 `node_modules`，不要修改 DSH 核心或其他插件。
 
-正式安装必须通过当前宿主CLI：
+## 验证
 
-```sh
-node "$DSH_CLI" plugin --profile web add "$MAGI_ARCHIVE" --ignore-scripts --offline --save-exact
-```
+- Host 诊断与 Client `data-magi-client-version` 均为 `3.3.0-beta.2`。
+- 五个 MAGI 设置分区、主页面顶部清理、记录抽屉、自动保存。
+- 三路模型路由、三份人格哈希、五场景、账本行数、Policy/白名单与审批策略保持不变。
+- 端末字体加载且不污染 DSH/设置/详细模式；案件标题正确。
+- 深/浅色、宽/窄屏、三语、关闭重开、重启、停用/恢复。
+- 浏览器异常 0；外部模型调用 0。
 
-只允许MAGI依赖声明/锁记录变更，其他插件版本和文件保持不变。重启使用原Node、工作目录和环境，启动日志和认证URL仅保存在受限本地备份目录，不公开令牌。最终对外地址沿用原Web，不打印登录token。
+## 本轮状态
 
-验证Host诊断版本与DOM data-magi-client-version一致，加载列表仅一份MAGI。检查三路模型、五场景、原Prompt哈希、账本、质询开关保存/重启、证据/Finding服务、独立综合器配置、三种UI语言及原生审批。实际Profile不启用综合器、不扩大Agent权限，不运行真实危险动作或大规模模型实验。
-
-实际执行状态、备份路径、归档SHA、前后版本及配置比较保存在本机受限部署记录和release-artifacts/magi33-final；不能将隔离成功当作实际升级成功。最终中文交付报告说明实际结果。
-
-## 本机验证补充
-
-实际升级与重启验收已完成，Web地址保持不变。私有备份目录的actual-web-smoke与actual-web-restart保存实际截图和机器结果；截图含用户环境信息，不放入Git或公开发布。
-
-该机安装环境保留全局宿主的peer符号链接。常规离线安装曾在解包MAGI后因其他运行时归档缺缓存退出；验证已安装MAGI全部文件后，通过正式CLI的--lockfile-only完成清单/锁对齐，再用记录的原目标恢复peer链接。其余15090个模块内容/链接核对一致。没有用源码覆盖node_modules，没有更新其他插件或宿主。
+实际 Profile 仍为 3.3.0-beta.1；用户已明确禁止停止/重启 DSH，因此本轮没有替换运行中的 Profile。备份与隔离验证已完成，待维护窗口执行安装和重启。

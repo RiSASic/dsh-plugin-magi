@@ -56,3 +56,7 @@ magi3-profile-kit.zip
 !docs/DEPLOYMENT.md
 !docs/ROLLBACK.md
 !docs/TEST_REPORT.md
+
+# User-provided source fonts: not distributed. Only the OFL subset under assets/fonts is tracked.
+/FC明朝体-H.ttf
+/SourceHanSerif-Heavy.ttc

@@ -12,20 +12,19 @@ function load(options = {}) {
   plugin.testUpdates = updates
   return plugin
 }
-test('MAGI native settings registers through settings.section and disposes with plugin context', () => {
+test('MAGI native settings registers five sections through settings.section and disposes with plugin context', () => {
   const plugin = load(), registrations = [], cleanups = []
   const slots = { inject: (_name, fn) => fn(), register: (options, Component) => { const record = { options, Component, disposed: false }; registrations.push(record); return () => { record.disposed = true } } }
   const ctx = { slots, locale: { getSnapshot: () => ({ active: 'zh' }) }, effect: fn => { const off = fn(); if (off) cleanups.push(off); return off } }
   plugin.apply(ctx)
-  const section = registrations.find(r => r.options.name === 'settings.section')
-  assert.equal(section.options.id, 'magi-settings')
-  assert.equal(section.options.label(), 'MAGI 设置')
-  assert.equal(section.Component, plugin.MagiNativeSettings)
-  const initial = section.Component()
-  assert.equal(initial.props.className, 'magi-native-settings')
-  assert.ok(!initial.props.className.includes('magi-panel'))
+  const sections = registrations.filter(r => r.options.name === 'settings.section')
+  assert.deepEqual(sections.map(r => r.options.id), ['magi-settings-common', 'magi-settings-models', 'magi-settings-personas', 'magi-settings-automation', 'magi-settings-appearance'])
+  assert.deepEqual(sections.map(r => r.options.label()), ['MAGI 常用', 'MAGI 模型', 'MAGI 人格', 'MAGI 自动化', 'MAGI 外观'])
+  assert.deepEqual(sections.map(r => r.Component), [plugin.MagiCommonSettingsPage, plugin.MagiModelSettingsPage, plugin.MagiPersonaSettingsPage, plugin.MagiAutomationSettingsPage, plugin.MagiAppearanceSettingsPage])
+  assert.equal(typeof sections[0].Component, 'function')
+  assert.equal(typeof plugin.MagiNativeSettings, 'function')
   for (const cleanup of cleanups) cleanup()
-  assert.equal(section.disposed, true)
+  assert.ok(sections.every(section => section.disposed === true))
 })
 test('Evidence view renders claims as data and does not create links for executable locators', () => {
   const plugin = load(), malicious = '<img src=x onerror=alert(1)>'
