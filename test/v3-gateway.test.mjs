@@ -13,7 +13,7 @@ import { profileFixture } from './v3-fixture.mjs'
 import { Gateway } from '../lib/gateway.js'
 import { AuditStore } from '../lib/audit.js'
 const tick=()=>new Promise(r=>setTimeout(r,10))
-async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='ask',mode='enforce'}={}){
+async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='ask',mode='enforce',autoMode=false,autoOutcome='allow'}={}){
  const f=await profileFixture(t),workspace=join(f.dir,'workspace');await mkdir(workspace)
  const ctx=new Context();ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000});const tools=new ToolRuntime(ctx,{mode:'native'})
  // 0.2.1 resolves agent paths through workingDirectory and makes FS tools individually selectable.
@@ -24,6 +24,18 @@ async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='
  for(const name of ['bash','exec','mcp_external_write'])tools.register(defineTool({name,description:name,parameters:{command:{type:'string'}},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({executed:++bodies})}))
  const session=Session.create('S',[],{...Session.create('S').header,cwd:workspace});session.append('turn/start',{})
  const agent={id:'S',session,ctx}
+ const autoState={mode:autoMode?'auto':'custom',outcome:autoOutcome,calls:0}
+ if(autoMode!==undefined){
+   ctx.provide('permissionPresets',{current:s=>s===session?autoState.mode:'custom'})
+   ctx.on('tools/pre-execute',async(exec,next)=>{
+     if(autoState.mode!=='auto')return next()
+     autoState.calls+=1
+     if(autoState.outcome==='deny')return{kind:'deny',reason:'Auto review denied this call'}
+     if(autoState.outcome==='error')return{kind:'deny',reason:'Auto review failed'}
+     if(autoState.outcome==='cancel')return{kind:'cancel'}
+     return next()
+   },{prepend:true})
+ }
  const audit=await new AuditStore(join(f.dir,'v3')).init()
  const runner={async runVote(){votes++;return{key:'v-'+votes,tally:{approve,reject:3-approve},opinions:[0,1,2].map(i=>({unit:['MELCHIOR-1','BALTHASAR-2','CASPER-3'][i],stance:i<approve?'approve':'reject',reason:'独立判断',confidence:.8,key_factors:[],risks:[],caveats:'',tokens:{totalTokens:10}}))}}}
  const policy={...f.policy.snapshot()};delete policy.revision;delete policy.sha256
@@ -35,7 +47,7 @@ async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='
  const execute=(name='write',args={file_path:join(workspace,'out.txt'),content:'new'},extra={})=>tools.execute({name,arguments:args,callId:'call-'+Math.random(),agent,signal:new AbortController().signal,...extra})
  const waitPending=async()=>{for(let i=0;i<100;i++){const p=gate.list().find(p=>p.status==='pending');if(p)return p;await tick()}throw new Error('no pending approval')}
  const decide=(p,decision='approve',overrides={})=>gate.decide({id:p.id,actionHash:p.actionHash,nonce:p.nonce,sessionId:p.sessionId,policyVersion:p.policyVersion,decision,...overrides})
- return{...f,ctx,tools,workspace,session,agent,audit,gate,execute,waitPending,decide,bodies:()=>bodies,votes:()=>votes,nativeApproval,runner}
+ return{...f,ctx,tools,workspace,session,agent,audit,gate,execute,waitPending,decide,bodies:()=>bodies,votes:()=>votes,nativeApproval,runner,autoState}
 }
 test('Stage D: 关闭开关保留原生工具/审批，P0 零额外模型调用',async t=>{
  const f=await fixture(t,{enable:false});const r=await f.execute('bash',{command:'safe sentinel'});assert.ok(!r.isError,JSON.stringify(r));assert.equal(f.votes(),0);assert.equal(f.bodies(),1)
@@ -118,4 +130,73 @@ test('MAGI32: incomplete critique cannot consume preauthorization even after una
  const result=await f.execute();assert.equal(result.isError,true);assert.equal(f.gate.list().length,0)
  assert.ok(!f.audit.doc.snapshot().items.some(x=>x.kind==='preauthorization-consumed'))
  await assert.rejects(readFile(join(f.workspace,'out.txt')))
+})
+
+/* ------------------------- MAGI × official Auto review ------------------------- */
+
+test('Coexistence: official Auto only reviews once and executes once', async t => {
+  const f = await fixture(t, { enable: false, autoMode: true })
+  const result = await f.execute('bash', { command: 'auto-only sentinel' })
+  assert.ok(!result.isError, JSON.stringify(result))
+  assert.equal(f.autoState.calls, 1)
+  assert.equal(f.bodies(), 1)
+  assert.equal(f.votes(), 0)
+})
+
+test('Coexistence: Auto selected delegates the per-tool model vote to the official reviewer, hard checks stay', async t => {
+  const f = await fixture(t, { autoMode: true, automatic: false })
+  const target = join(f.workspace, 'auto-delegated.txt')
+  await writeFile(target, 'before')
+  const result = await f.execute('write', { file_path: target, content: 'after' })
+  assert.ok(!result.isError, JSON.stringify(result))
+  assert.equal(await readFile(target, 'utf8'), 'after')
+  assert.equal(f.autoState.calls, 1)
+  assert.equal(f.votes(), 0)
+  assert.equal(f.audit.doc.snapshot().items.filter(x => x.kind === 'gate-auto-delegated').length, 1)
+})
+
+test('Coexistence: both installed but session not Auto keeps MAGI review, then follows live mode changes', async t => {
+  const f = await fixture(t, { autoMode: false, automatic: true })
+  assert.ok(!(await f.execute('write', { file_path: join(f.workspace, 'one.txt'), content: 'one' })).isError)
+  assert.equal(f.votes(), 1)
+  f.autoState.mode = 'auto'
+  assert.ok(!(await f.execute('write', { file_path: join(f.workspace, 'two.txt'), content: 'two' })).isError)
+  assert.equal(f.votes(), 1)
+  assert.equal(await readFile(join(f.workspace, 'two.txt'), 'utf8'), 'two')
+})
+
+test('Coexistence: Auto allow cannot override MAGI opaque or sensitive-path hard denials', async t => {
+  const opaque = await fixture(t, { autoMode: true, automatic: false })
+  const opaqueResult = await opaque.execute('mcp_external_write', { value: 'x' })
+  assert.equal(opaqueResult.isError, true)
+  assert.equal(opaque.bodies(), 0)
+  assert.equal(opaque.votes(), 0)
+  assert.equal(opaque.autoState.calls, 1)
+
+  const sensitive = await fixture(t, { autoMode: true, automatic: false })
+  const path = join(sensitive.workspace, 'credentials', 'token.txt')
+  const sensitiveResult = await sensitive.execute('write', { file_path: path, content: 'x' })
+  assert.equal(sensitiveResult.isError, true)
+  assert.equal(sensitive.bodies(), 0)
+  assert.equal(sensitive.votes(), 0)
+})
+
+test('Coexistence: Auto denial/cancel/error stops before execution and before MAGI duplication', async t => {
+  for (const outcome of ['deny', 'cancel', 'error']) {
+    const f = await fixture(t, { autoMode: true, automatic: false, autoOutcome: outcome })
+    const result = await f.execute('write', { file_path: join(f.workspace, outcome + '.txt'), content: 'x' })
+    assert.equal(result.isError, true, outcome)
+    assert.equal(f.bodies(), 0, outcome)
+    assert.equal(f.votes(), 0, outcome)
+    assert.equal(f.autoState.calls, 1, outcome)
+  }
+})
+
+test('Coexistence: a native final guard still denies after Auto and MAGI allow', async t => {
+  const f = await fixture(t, { autoMode: true, automatic: false })
+  f.tools.guard(() => 'native final deny after Auto')
+  const result = await f.execute('write', { file_path: join(f.workspace, 'guarded.txt'), content: 'x' })
+  assert.equal(result.isError, true)
+  assert.equal(f.bodies(), 0)
+  assert.equal(f.votes(), 0)
 })

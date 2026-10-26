@@ -6,6 +6,15 @@ const client = await readFile(new URL('../lib/client.js', import.meta.url), 'utf
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const locales = Object.fromEntries(await Promise.all(['zh-CN', 'en', 'ja'].map(async language => [language, JSON.parse(await readFile(new URL('../locale/' + language + '.json', import.meta.url), 'utf8'))])))
 
+test('3.3 UI: one settings.section and no residual five-section ids', () => {
+  assert.ok(client.includes("id:'magi-settings'"))
+  for (const id of ['magi-settings-common', 'magi-settings-models', 'magi-settings-personas', 'magi-settings-automation', 'magi-settings-appearance']) {
+    assert.ok(!client.includes(id), 'residual section id: ' + id)
+  }
+  assert.ok(client.includes('function MagiSettingsShell'))
+  assert.ok(client.includes(".magi-settings-tabs"))
+})
+
 test('3.3 UI: terminal font is an OFL subset scoped to terminal mode only', () => {
   assert.ok(client.includes('@font-face{font-family:"MAGI Terminal Serif";src:url("/magi/api/font")'))
   assert.ok(client.includes('.magi-panel[data-mode="terminal"]'))

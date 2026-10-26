@@ -12,19 +12,29 @@ function load(options = {}) {
   plugin.testUpdates = updates
   return plugin
 }
-test('MAGI native settings registers five sections through settings.section and disposes with plugin context', () => {
+test('MAGI native settings registers one settings.section with five internal tabs', () => {
   const plugin = load(), registrations = [], cleanups = []
   const slots = { inject: (_name, fn) => fn(), register: (options, Component) => { const record = { options, Component, disposed: false }; registrations.push(record); return () => { record.disposed = true } } }
   const ctx = { slots, locale: { getSnapshot: () => ({ active: 'zh' }) }, effect: fn => { const off = fn(); if (off) cleanups.push(off); return off } }
   plugin.apply(ctx)
   const sections = registrations.filter(r => r.options.name === 'settings.section')
-  assert.deepEqual(sections.map(r => r.options.id), ['magi-settings-common', 'magi-settings-models', 'magi-settings-personas', 'magi-settings-automation', 'magi-settings-appearance'])
-  assert.deepEqual(sections.map(r => r.options.label()), ['MAGI 常用', 'MAGI 模型', 'MAGI 人格', 'MAGI 自动化', 'MAGI 外观'])
-  assert.deepEqual(sections.map(r => r.Component), [plugin.MagiCommonSettingsPage, plugin.MagiModelSettingsPage, plugin.MagiPersonaSettingsPage, plugin.MagiAutomationSettingsPage, plugin.MagiAppearanceSettingsPage])
-  assert.equal(typeof sections[0].Component, 'function')
-  assert.equal(typeof plugin.MagiNativeSettings, 'function')
+  assert.equal(sections.length, 1)
+  assert.equal(sections[0].options.id, 'magi-settings')
+  assert.equal(sections[0].options.label(), 'MAGI 设置')
+  assert.equal(sections[0].Component, plugin.MagiSettingsShell)
+  const tree = plugin.MagiSettingsShell()
+  assert.equal(tree.props.className.includes('magi-native-settings'), true)
+  const nav = tree.children[0], panel = tree.children[1]
+  const tabs = nodes(nav.children).filter(child => child && child.props && child.props.role === 'tab')
+  assert.equal(tabs.length, 5)
+  assert.deepEqual(tabs.map(tab => tab.children[0]), ['常用', '模型', '人格', '自动化', '外观'])
+  assert.deepEqual(tabs.map(tab => tab.props['aria-selected']), ['true', 'false', 'false', 'false', 'false'])
+  assert.equal(panel.props.role, 'tabpanel')
+  assert.equal(panel.children[0].type, plugin.MagiCommonSettingsPage)
+  nav.props.onKeyDown({ key: 'ArrowRight', preventDefault() {}, currentTarget: { querySelector: () => ({ focus() {} }) } })
+  assert.ok(plugin.testUpdates.includes('models'))
   for (const cleanup of cleanups) cleanup()
-  assert.ok(sections.every(section => section.disposed === true))
+  assert.equal(sections[0].disposed, true)
 })
 test('Evidence view renders claims as data and does not create links for executable locators', () => {
   const plugin = load(), malicious = '<img src=x onerror=alert(1)>'

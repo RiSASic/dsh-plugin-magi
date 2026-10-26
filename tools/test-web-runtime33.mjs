@@ -135,7 +135,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
       await wait(clicked ? 350 : 180)
     }
   }
-  const openSettings = async () => {
+  const openSettingsShell = async () => {
     const opened = await evaluate(`(()=>{const labelled=[...document.querySelectorAll('button')].find(b=>/Account|账户|账号/.test(b.getAttribute('aria-label')||''));const corner=[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.x<220&&r.y>innerHeight-180}).at(-1);const b=labelled||corner;if(!b)return false;b.click();return true})()`)
     assert.ok(opened, 'account menu')
     await until(() => evaluate(`!![...document.querySelectorAll('button,[role=menuitem]')].find(b=>/^(设置|Settings)$/.test(b.textContent.trim()))`), 'settings menu')
@@ -143,10 +143,20 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
     await until(() => evaluate(`!!document.querySelector('[data-shortcut-modal=settings]')`), 'settings shell')
   }
   const magiNavs = () => evaluate(`[...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].filter(b=>b.textContent.includes('MAGI')).map(b=>b.textContent.trim())`)
-  const clickMagiNav = async index => {
-    const labels = await magiNavs(); assert.ok(labels[index], 'MAGI nav index ' + index)
-    await click(`[...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].find(b=>b.textContent.trim()===${JSON.stringify(labels[index])})`)
-    await until(() => evaluate(`document.querySelector('.magi-native-settings')?.getAttribute('data-magi-settings-group')===${JSON.stringify(['common','models','personas','automation','appearance'][index])}`), 'settings group rendered')
+  const magiTabs = () => evaluate(`[...document.querySelectorAll('.magi-settings-tabs [role=tab]')].map(b=>b.textContent.trim())`)
+  const openMagiSettings = async () => {
+    await openSettingsShell()
+    const labels = await magiNavs(); assert.equal(labels.length, 1, JSON.stringify(labels))
+    await click(`[...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].find(b=>b.textContent.includes('MAGI'))`)
+    await until(async () => (await magiTabs()).length === 5, 'five internal MAGI tabs')
+    await wait(400)
+  }
+  const clickMagiTab = async index => {
+    const labels = await magiTabs(); assert.ok(labels[index], 'MAGI tab index ' + index)
+    const expected = ['common', 'models', 'personas', 'automation', 'appearance'][index]
+    await click(`[...document.querySelectorAll('.magi-settings-tabs [role=tab]')].find(b=>b.textContent.trim()===${JSON.stringify(labels[index])})`)
+    await until(() => evaluate(`document.querySelector('.magi-settings-tabpanel [data-magi-settings-group]')?.getAttribute('data-magi-settings-group')===${JSON.stringify(expected)}`), 'tab content ' + expected)
+    await wait(300)
   }
   const setSelect = async (label, value) => {
     const ok = await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings select')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(label)});if(!e)return false;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
@@ -191,27 +201,28 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   await shot('records-drawer')
   await closeSettings()
 
-  await openSettings()
+  await openMagiSettings()
   let sections = await magiNavs()
-  assert.equal(sections.length, 5, JSON.stringify(sections))
-  await clickMagiNav(0)
+  assert.equal(sections.length, 1, JSON.stringify(sections))
+  assert.equal((await magiTabs()).length, 5)
+  await clickMagiTab(0)
   assert.ok((await evaluate(`document.querySelector('.magi-native-settings').textContent`)).includes('常用'))
   await shot('settings-common-zh')
   await setSelect('默认审议级别', 'critical'); await wait(1400)
   assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality, 'critical')
-  await closeSettings(); await openSettings(); await clickMagiNav(0)
+  await closeSettings(); await openMagiSettings(); await clickMagiTab(0)
   assert.equal(await evaluate(`document.querySelector('select[aria-label="默认审议级别"]').value`), 'critical')
   await setSelect('默认审议级别', 'normal'); await wait(1100)
 
   // Delay a real save and switch sections immediately. The next section must
   // load after the unmount flush and retain the preceding section's edit.
   await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;window.fetch=async(...args)=>{if(String(args[0]).endsWith('/magi/api/settings')&&args[1]?.method==='PUT')await new Promise(r=>setTimeout(r,700));return original(...args)}})()`)
-  await setSelect('默认审议级别', 'critical'); await clickMagiNav(4)
+  await setSelect('默认审议级别', 'critical'); await clickMagiTab(4)
   await setSelect('字体大小', 'large'); await wait(1700)
   assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality, 'critical', 'section switch preserves common edit')
   assert.equal((await request('/magi/api/settings')).settings.appearance.fontSize, 'large', 'section switch has current revision')
   await evaluate(`(()=>{window.fetch=window.__magiOriginalFetch;delete window.__magiOriginalFetch})()`)
-  await clickMagiNav(0); await setSelect('默认审议级别', 'normal'); await wait(1000)
+  await clickMagiTab(0); await setSelect('默认审议级别', 'normal'); await wait(1000)
   // A server validation failure must be visible and must not change settings.
   await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;let rejected=false;window.fetch=(...args)=>{if(!rejected&&String(args[0]).endsWith('/magi/api/settings')&&args[1]?.method==='PUT'){rejected=true;return Promise.resolve(new Response(JSON.stringify({errorKey:'error.invalid',error:'synthetic validation rejection'}),{status:400,headers:{'content-type':'application/json'}}))}return original(...args)}})()`)
   await setSelect('默认审议级别', 'critical'); await wait(1100)
@@ -224,7 +235,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
 
   const uiCatalog = await request('/magi/api/models')
   assert.ok(uiCatalog.providers.some(p=>p.id==='magi-ui-fixture'&&p.models.length), 'offline fixture catalog: '+JSON.stringify(uiCatalog))
-  await clickMagiNav(1)
+  await clickMagiTab(1)
   await setSelect('模型来源', 'fixed'); await wait(250)
   await setSelect('服务商', 'magi-ui-fixture'); await wait(250)
   await setSelect('模型', 'magi-ui-stub'); await wait(1400)
@@ -235,44 +246,44 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   // Host catalog can be temporarily unavailable. Manual IDs still autosave.
   await closeSettings()
   await evaluate(`(()=>{const original=window.fetch;window.__magiOriginalFetch=original;window.fetch=async(...args)=>{const response=await original(...args);if(String(args[0]).endsWith('/magi/api/models')&&(!args[1]?.method||args[1].method==='GET')){const data=await response.clone().json();data.providers=data.providers.map(p=>({...p,models:[]}));return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}})}return response}})()`)
-  await openSettings(); await clickMagiNav(1)
+  await openMagiSettings(); await clickMagiTab(1)
   await setSelect('模型来源','fixed'); await setSelect('服务商','magi-ui-fixture')
   await evaluate(`(()=>{const e=document.querySelector('input[aria-label="模型"]');if(!e)throw new Error('Manual model fallback missing');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'magi-ui-stub');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await wait(80); await closeSettings(); await wait(1200)
   assert.equal((await request('/magi/api/config')).config.unitRoutes.melchior.model,'magi-ui-stub','manual ID flushed on close')
   await evaluate(`(()=>{window.fetch=window.__magiOriginalFetch;delete window.__magiOriginalFetch})()`)
-  await openSettings(); await clickMagiNav(1); await setSelect('模型来源','default'); await wait(1100)
+  await openMagiSettings(); await clickMagiTab(1); await setSelect('模型来源','default'); await wait(1100)
 
-  await clickMagiNav(2)
+  await clickMagiTab(2)
   await evaluate(`(()=>{const e=document.querySelector('.magi-native-settings textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,e.value+'\\n\\n[[3.3-CLOSE-FLUSH]]');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await wait(60); await closeSettings(); await wait(1400)
   assert.ok((await request('/magi/api/personas')).units[0].prompt.includes('[[3.3-CLOSE-FLUSH]]'), 'prompt flushed on close')
-  await openSettings(); await clickMagiNav(2)
+  await openMagiSettings(); await clickMagiTab(2)
   assert.ok((await evaluate(`document.querySelector('.magi-native-settings textarea').value`)).includes('[[3.3-CLOSE-FLUSH]]'), 'prompt persisted after reopen')
   // More than the browser keepalive quota: closing the settings dialog must
   // still save the complete valid Prompt with a normal in-page request.
   await evaluate(`(()=>{const e=document.querySelector('.magi-native-settings textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'界'.repeat(22000));e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await wait(80); await closeSettings(); await wait(1500)
   assert.equal((await request('/magi/api/personas')).units[0].prompt.trim().length,22000,'large Prompt not lost on close')
-  await openSettings(); await clickMagiNav(2)
+  await openMagiSettings(); await clickMagiTab(2)
   await click(`[...document.querySelectorAll('.magi-native-settings button')].find(b=>/Restore default|恢复默认|既定プロンプトを復元/.test(b.textContent))`)
   await wait(1300)
   assert.equal((await request('/magi/api/personas')).units[0].source, 'builtin')
   await shot('settings-personas-zh')
 
-  await clickMagiNav(3)
+  await clickMagiTab(3)
   const cross = await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings input[type=checkbox]')].find(e=>/cross|交叉|相互/.test(e.getAttribute('aria-label')||''));if(!e)return false;e.click();return true})()`)
   assert.ok(cross, 'cross checkbox'); await wait(1200)
   assert.equal((await request('/magi/api/settings32')).settings.deliberation.enabled, true)
   await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings input[type=checkbox]')].find(e=>/cross|交叉|相互/.test(e.getAttribute('aria-label')||''));e.click()})()`); await wait(1000)
   await shot('settings-automation-zh')
 
-  await clickMagiNav(4)
+  await clickMagiTab(4)
   await setSelect('默认显示模式', 'terminal'); await wait(1300)
   await closeSettings(); await evaluate(`window.dispatchEvent(new Event('focus'))`); await wait(900)
   await until(() => evaluate(`document.querySelector('.magi-panel').getAttribute('data-mode')==='terminal'`), 'saved terminal mode')
   assert.equal(await evaluate(`document.querySelector('.magi-panel').getAttribute('data-terminal-font')`), 'auto')
-  await openSettings(); await clickMagiNav(4)
+  await openMagiSettings(); await clickMagiTab(4)
   await setSelect('字体大小', 'large'); await wait(900)
   await setSelect('默认显示模式', 'detail'); await wait(1100)
   assert.ok(!(await evaluate(`getComputedStyle(document.querySelector('.magi-settings-preview')).fontFamily`)).includes('MAGI Terminal Serif'))
@@ -280,12 +291,12 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   await closeSettings(); await evaluate(`window.dispatchEvent(new Event('focus'))`); await wait(900)
   await until(() => evaluate(`!!document.querySelector('.magi-panel .magi-header')`), 'saved detail mode')
 
-  await openSettings(); await clickMagiNav(0)
+  await openMagiSettings(); await clickMagiTab(0)
   await setSelect('MAGI 界面语言', 'en'); await wait(1600)
-  sections = await magiNavs(); assert.ok(sections.every(label => !/[\u3400-\u9fff]/.test(label)), JSON.stringify(sections))
+  assert.ok((await magiTabs()).every(label => !/[\u3400-\u9fff]/.test(label)), JSON.stringify(await magiTabs()))
   await shot('settings-en')
   await setSelect('MAGI interface language', 'ja'); await wait(1600)
-  sections = await magiNavs(); assert.ok(sections.some(label => label.includes('外観')), JSON.stringify(sections))
+  assert.ok((await magiTabs()).some(label => label.includes('外観')), JSON.stringify(await magiTabs()))
   await shot('settings-ja')
   await setSelect('MAGI の表示言語', 'inherit'); await wait(1400)
   await closeSettings()
@@ -322,23 +333,24 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   patch.find(item => item.id === 'magi').disabled = true
   await writeFile(patchPath, JSON.stringify(patch), { mode: 0o600 })
   await until(async () => (await fetch(session.base + '/magi/api/config', { headers: { cookie: session.cookie } })).status === 404, 'disabled routes')
-  await openSettings()
+  await openSettingsShell()
   assert.equal((await magiNavs()).length, 0)
   await shot('settings-disabled')
   await closeSettings()
   patch.find(item => item.id === 'magi').disabled = false
   await writeFile(patchPath, JSON.stringify(patch), { mode: 0o600 })
   await until(async () => (await fetch(session.base + '/magi/api/config', { headers: { cookie: session.cookie } })).ok, 're-enabled routes')
-  await openSettings()
-  assert.equal((await magiNavs()).length, 5)
-  await clickMagiNav(0)
+  await openMagiSettings()
+  assert.equal((await magiNavs()).length, 1)
+  assert.equal((await magiTabs()).length, 5)
+  await clickMagiTab(0)
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await wait(200); await shot('settings-dark')
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await wait(200); await shot('settings-light')
   await command('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: false }); await wait(300); await shot('settings-narrow-420')
   await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
   await closeSettings()
   await writeFile(join(artifacts, 'result.json'), JSON.stringify({
-    version: meta.version, realWebBoot: true, authenticated: true, csrf: true, settingsSections: 5,
+    version: meta.version, realWebBoot: true, authenticated: true, csrf: true, settingsSections: 1, settingsTabs: 5,
     autosaveCommon: true, autosaveSectionSwitch: true, autosaveFailureVisible: true, autosaveModel: true, manualModelFallback: true, promptFlushOnClose: true, largePromptFlushOnClose: true, appearancePersisted: true,
     recordsDrawer: true, caseTitle: true, terminalFontLoaded: true, terminalFontScoped: true,
     languages: ['zh-CN', 'en', 'ja'], responsive: true, restartPersisted: true, disableReenabled: true,

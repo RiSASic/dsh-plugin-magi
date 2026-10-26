@@ -127,7 +127,8 @@
     "docs/MAGI_33_DEPLOYMENT.md",
     "docs/MAGI_33_ROLLBACK.md",
     "docs/MAGI_33_USER_GUIDE.md",
-    "docs/MAGI_33_UI_UX.md"
+    "docs/MAGI_33_UI_UX.md",
+    "docs/MAGI_33_AUTO_REVIEW_COEXISTENCE.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
