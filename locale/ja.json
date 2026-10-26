@@ -236,7 +236,7 @@
   "cd.progress": "质询进度",
   "cd.protocol": "本次协议",
   "cd.defaultProtocol": "全局默认协议",
-  "cd.sceneProtocols": "各场景默认协议（JSON）",
+  "cd.sceneProtocols": "シーンの上書き規則",
   "cd.triggers": "实质分歧触发类型（逗号分隔）",
   "cd.maxRounds": "最大质询轮数（0–1）",
   "cd.maxCallsPerRound": "每阶段最大调用数",
@@ -255,5 +255,17 @@
   "cd.maxFindings": "每单元Finding上限",
   "cd.maxStoredReviews": "审查快照保留数量上限（达限停止，不自动删除）",
   "cd.checks": "用户授权检查器（JSON：id、role、command；仅node --test明确文件）",
-  "cd.nonVoting": "コード主張（投票なし）"
+  "cd.nonVoting": "コード主張（投票なし）",
+  "cd.crossEnabled": "自動相互質疑を有効にする",
+  "cd.checkCriticalEvidenceConflict": "全員一致でも重要な証拠の矛盾を確認",
+  "cd.scene.inherit": "継承",
+  "cd.scene.on": "有効（既定の方式）",
+  "cd.scene.off": "自動質疑を無効",
+  "cd.crossOn": "質疑：有効",
+  "cd.crossOff": "質疑：全体設定で無効",
+  "cd.noMaterial": "独立投票が完了しました。質疑が必要な実質的相違はありませんでした。",
+  "cd.crossSceneOff": "質疑：このシーンでは自動質疑が無効",
+  "eval.crossDataset": "有限質疑の対照評価 v2 · 研究 / コード / 一般 / 安全",
+  "cd.noVerifiableEvidence": "独立投票が完了しました。争点を検証できる資料がないため質疑を追加しませんでした。",
+  "cd.triggerDisabled": "独立投票が完了しました。この相違の種類は設定された質疑の対象外です。"
 }

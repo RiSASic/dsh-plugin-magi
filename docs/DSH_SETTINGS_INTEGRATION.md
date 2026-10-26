@@ -71,3 +71,13 @@ npm run test:web
 五个 Client 契约测试覆盖注册/上下文清理、证据文本与不安全定位链接、语言资源 key 对齐、显式连接测试的离线标识及宿主拒绝反馈。它们不能代替真实宿主浏览器验证；实际 Web 烟雾、截图、版本与尚未验证项目以 `docs/TEST_REPORT.md` 为准。
 
 浏览器选择器：设置分区 `.magi-native-settings`；模型组 `.magi-setting-card` 每次一个，按钮 MELCHIOR/BALTHASAR/CASPER 切换；人格编辑框 `.magi-setting-card textarea`；证据区域 `.magi-evidence`；宿主设置窗口 `[data-shortcut-modal=settings]`。关闭设置使用宿主关闭按钮或 Escape。
+
+## 3.2.0-alpha.2 审议协议设置
+
+在原有 settings.section / magi-settings 分区中增补 enabled 总开关、默认协议、逐场景 inherit/on/off（兼容旧协议覆盖）、关键证据检查、触发类型、轮次、调用/Token/费用/超时预算及详细轨迹保存。使用原生主题、字体、导航和正常滚动，不注入宿主DOM或新增弹窗。
+
+后端仍为 Settings32 + DocumentStore：preferences32.json，schemaVersion=1，revision CAS、校验、原子保存；HTTP保持认证、严格同源和 ctx.settings.writable 校验。没有 Agent 写设置工具。旧文件只补缺失字段且总开关关闭；首次迁移原子保存并递增revision，不改路由/人格/政策。保存后新任务立即生效；前端紧凑状态定期刷新，后端任务开始时读取权威配置，不依赖前端轮询是否完成。
+
+主页面总开关关闭时禁用质询选项。服务端也强制独立模式，不能通过构造HTTP/工具协议参数绕过。场景覆盖只影响自动选择，开启总开关后仍可明确选单次协议。业务页保留状态、协议和实际执行轨迹；未触发质询仅一句说明。
+
+隔离Web验证包含浏览器勾选/保存、场景code关闭、重启后控件恢复、深浅主题、640px窄屏、停用卸载、重新启用、原生审批与重放拒绝。截图见 release-artifacts/alpha2-final/cross-settings-{dark,light,narrow,restarted}.png 和 cross-skipped.png。每个Host独占自己的数据目录；本轮未验证多Host同时写同一目录。

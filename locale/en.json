@@ -236,7 +236,7 @@
   "cd.progress": "质询进度",
   "cd.protocol": "本次协议",
   "cd.defaultProtocol": "全局默认协议",
-  "cd.sceneProtocols": "各场景默认协议（JSON）",
+  "cd.sceneProtocols": "Scene override rules",
   "cd.triggers": "实质分歧触发类型（逗号分隔）",
   "cd.maxRounds": "最大质询轮数（0–1）",
   "cd.maxCallsPerRound": "每阶段最大调用数",
@@ -255,5 +255,17 @@
   "cd.maxFindings": "每单元Finding上限",
   "cd.maxStoredReviews": "审查快照保留数量上限（达限停止，不自动删除）",
   "cd.checks": "用户授权检查器（JSON：id、role、command；仅node --test明确文件）",
-  "cd.nonVoting": "Finding assessment (not a vote)"
+  "cd.nonVoting": "Finding assessment (not a vote)",
+  "cd.crossEnabled": "Enable automatic cross examination",
+  "cd.checkCriticalEvidenceConflict": "Check critical evidence conflicts, including unanimous votes",
+  "cd.scene.inherit": "Inherit",
+  "cd.scene.on": "On (default protocol)",
+  "cd.scene.off": "Off for automatic critique",
+  "cd.crossOn": "Critique: enabled",
+  "cd.crossOff": "Critique: master switch off",
+  "cd.noMaterial": "Independent voting completed. No material disagreement required critique.",
+  "cd.crossSceneOff": "Critique: automatic critique off for this scene",
+  "eval.crossDataset": "Bounded critique paired evaluation v2 · research / code / general / operations",
+  "cd.noVerifiableEvidence": "Independent voting completed. Disputes lack inspectable material, so no critique was added.",
+  "cd.triggerDisabled": "Independent voting completed. The disagreement type is disabled in the trigger settings."
 }
