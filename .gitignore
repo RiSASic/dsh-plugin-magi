@@ -51,3 +51,8 @@ docs/ROLLBACK.md
 docs/TEST_REPORT.md
 magi3-agent-brief.md
 magi3-profile-kit.zip
+
+# Versioned 3.1 guides contain no device-owned state.
+!docs/DEPLOYMENT.md
+!docs/ROLLBACK.md
+!docs/TEST_REPORT.md

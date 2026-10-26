@@ -72,3 +72,9 @@ pnpm test:web  # 需要 google-chrome，或用 MAGI_CHROME 指定 Chromium
 Agent 主动提交方案属于协作式指导，不强制审阅所有自然语言回复。强制保护依赖插件正常挂载，不覆盖 OS 其他进程或恶意同进程插件。不明远程 MCP 执行不能安全自动授权；未知 P1 语义不会自动降级。数据目录仅支持单写入实例；JSON 历史需自行维护。脱敏为启发式，费用缺少可信价格，不承诺货币预算。`ui.bootSequence` 暂无实现。
 
 beta.3 在三个已测 DSH 版本各通过 110 项测试，并在 0.2.1-rc.3 完整 Web 宿主通过浏览器审批写入验证；模型端使用合成适配器，未验证付费 Provider 服务。跨物理设备验收仍需在目标设备执行。
+
+## MAGI 3.1 私有实验开发
+
+当前工作分支增量加入 EvidenceBroker、独立决策评测、DSH 原生 MAGI 设置分区，以及业务日/月预算。版本为 `3.1.0-alpha.1`，不代表已经完成真实模型性能或全量跨版本验收。保持原有三路路由、人格场景、复议、审计与原生审批边界。
+
+详细状态和限制见 [测试报告](docs/TEST_REPORT.md)、[架构](docs/MAGI_31_ARCHITECTURE.md)、[原生设置](docs/DSH_SETTINGS_INTEGRATION.md)、[隔离部署](docs/DEPLOYMENT.md) 和 [回滚](docs/ROLLBACK.md)。共享宿主依赖链接不应原地安装，使用 `MAGI_CHROME="$CHROME_BINARY" npm run verify:isolated` 验证。阶段 F 仅提供 [设计](docs/STAGE_F_DESIGN.md)，不加入第四个执行单元。

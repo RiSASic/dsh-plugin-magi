@@ -3,8 +3,6 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, existsSync, lstatSync } from 'node:fs'
 import { resolve } from 'node:path'
 const git = (...args) => execFileSync('git', args, { maxBuffer: 64 * 1024 * 1024 })
-const root = git('rev-parse', '--show-toplevel').toString().trim()
-process.chdir(root)
 const patterns = [
   ['github-token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/g],
   ['provider-key', /\b(?:sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{30,}|AKIA[A-Z0-9]{16})\b/g],
@@ -30,6 +28,8 @@ export function inspect(name, bytes, report = findings) {
   return report
 }
 if (process.argv[1] === resolve(import.meta.filename)) {
+  const root = git('rev-parse', '--show-toplevel').toString().trim()
+  process.chdir(root)
   const files = new Set(git('ls-files', '-z', '--cached', '--others').toString().split('\0').filter(Boolean))
   const localOnly = /^(?:node_modules\/|\.git\/|dist\/|release-artifacts\/|docs\/(?:evidence\/|archive-v2\/|TEST_REPORT\.md$|DEPLOYMENT\.md$|ROLLBACK\.md$)|magi3-(?:agent-brief\.md|profile-kit\.zip))|(?:\.tgz|\.log|:Zone\.Identifier)$/
   let checked = 0

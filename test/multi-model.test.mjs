@@ -19,6 +19,7 @@ const logger = { info() {}, warn() {} }
 async function fixture(t, raw = {}, stream) {
   const dir = await mkdtemp(join(tmpdir(), 'magi-multi-')); t.after(() => rm(dir, { recursive: true, force: true }))
   const calls = [], ctx = {
+    settings: { writable: true },
     agentDefaultModel: { currentSelection: () => ({ provider: 'p0', model: 'm0' }) },
     llm: {
       listProviders: () => [0, 1, 2].map((i) => ({ id: 'p' + i, name: 'P' + i, credentials: 'DO-NOT-EXPOSE' })),

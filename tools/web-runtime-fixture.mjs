@@ -8,6 +8,13 @@ export async function apply(ctx, { workspace }) {
   await mkdir(workspace, { recursive: true })
   let state = { status: 'idle' }, owned
   ctx.effect(() => () => owned?.dispose())
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-compat/evidence', handler: async (req, res) => {
+    const rejection = ctx.connection.requestRejection(req)
+    if (rejection !== undefined) { res.writeHead(rejection); return res.end() }
+    if (req.method !== 'POST' || !owned) { res.writeHead(405); return res.end() }
+    const result = await ctx.tools.execute({ name: 'magi_evidence_create', arguments: { packet: { profileId: 'code', sourceRequests: [{ sourceType: 'workspace', filePath: join(workspace, 'approved.txt'), offset: 1, limit: 10 }] } }, agent: owned.agent, signal: new AbortController().signal, callId: 'magi-compat-host-evidence' })
+    res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(result))
+  } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-compat/action', handler: async (req, res) => {
     const rejection = ctx.connection.requestRejection(req)
     if (rejection !== undefined) { res.writeHead(rejection); return res.end() }

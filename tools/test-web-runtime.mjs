@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve, delimiter } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
+import { createRequire } from 'node:module'
+const yaml = createRequire(import.meta.resolve('@deepseek-ai/dsh-app-boot'))('js-yaml')
 import assert from 'node:assert/strict'
 import { initProfile } from '@deepseek-ai/dsh-app-boot'
 const source = fileURLToPath(new URL('..', import.meta.url)), meta = JSON.parse(await readFile(join(source, 'package.json')))
@@ -37,18 +39,18 @@ try {
   dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
   await copyFile(new URL('./web-runtime-fixture.mjs', import.meta.url), join(home, 'fixture.mjs'))
   const config = { llmMode: 'stub', stubDelayMs: 0, dataDir: join(home, 'settings'), ledgerDir: join(home, 'ledger') }
-  await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([{ id: 'magi', config }, { insert: [{ id: 'magi-compat-fixture', name: join(home, 'fixture.mjs'), config: { workspace: join(home, 'workspace') } }] }]), { mode: 0o600 })
+  await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([{ id: 'locale', config: { preference: 'zh' } }, { id: 'magi', config }, { insert: [{ id: 'magi-compat-fixture', name: join(home, 'fixture.mjs'), config: { workspace: join(home, 'workspace') } }] }]), { mode: 0o600 })
   host = spawn(process.execPath, [cli, '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], { cwd: home, env, stdio: ['ignore', 'pipe', 'pipe'] })
   host.stdout.on('data', d => { hostLog += d }); host.stderr.on('data', d => { hostLog += d })
-  const loginUrl = await until(() => {
+  let loginUrl = await until(() => {
     if (host.exitCode !== null) throw new Error('DSH exited before ready: ' + host.exitCode)
     return hostLog.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=[^\s\u001b]+/)?.[0]
   }, 'real DSH Web startup')
-  const base = new URL(loginUrl).origin
-  const login = await fetch(loginUrl, { redirect: 'manual' }), cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+  let base = new URL(loginUrl).origin
+  let login = await fetch(loginUrl, { redirect: 'manual' }), cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
   assert.ok(cookie)
-  const request = async (path, body) => {
-    const response = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { cookie, origin: base, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  const request = async (path, body, method) => {
+    const response = await fetch(base + path, { method: method || (body ? 'POST' : 'GET'), headers: { cookie, origin: base, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })
     const data = await response.json(); assert.ok(response.ok, JSON.stringify(data)); return data
   }
   assert.equal((await fetch(base + '/magi/api/config')).status, 401)
@@ -95,15 +97,84 @@ try {
   await until(() => evaluate(`!![...document.querySelectorAll('button,[role=button]')].find(b=>(b.textContent+' '+b.title+' '+b.getAttribute('aria-label')).includes('MAGI'))`), 'actual DSH sidebar registration')
   await evaluate(`[...document.querySelectorAll('button,[role=button]')].find(b=>(b.textContent+' '+b.title+' '+b.getAttribute('aria-label')).includes('MAGI')).click()`)
   await until(() => evaluate(`!!document.querySelector('.magi-panel')`), 'actual MAGI client rendered by DSH')
-  await click('单元配置'); await until(() => evaluate(`document.querySelectorAll('.magi-setting-card').length===3`), 'three model cards')
+  await evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^(继续|Continue)$/.test(b.textContent.trim()));if(b)b.click()})()`)
+  const artifactDir = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'magi31-web'))
+  await mkdir(artifactDir, { recursive: true })
+  await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+  const screenshot = async name => { const r = await command('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifactDir, name + '.png'), Buffer.from(r.data, 'base64')) }
+  await screenshot('main')
+  assert.equal(await evaluate(`!![...document.querySelectorAll('.magi-panel button')].find(b=>['单元配置','人格库','Agent 联动'].includes(b.textContent))`), false)
+  await evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>['Account menu','账号菜单','账户菜单'].includes(b.getAttribute('aria-label')));if(!b)throw new Error('Native account menu missing');b.click()})()`)
+  await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent))`),'native settings launcher')
+  await evaluate(`[...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent)).click()`)
+
+  await until(() => evaluate(`!!document.querySelector('[data-shortcut-modal=settings]')`), 'native DSH settings shell')
+  assert.ok(await evaluate(`[...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].length>=4`))
+  await click('MAGI 设置')
+  await until(() => evaluate(`!!document.querySelector('.magi-native-settings fieldset')`), 'native MAGI settings section')
+  await screenshot('settings-basic')
+  await click('模型与三贤人'); await until(() => evaluate(`document.querySelectorAll('.magi-setting-card').length===1`), 'wide single unit editor')
   const prompt = 'MAGI compatibility synthetic persona'
   await evaluate(`(()=>{const e=document.querySelector('.magi-setting-card textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(prompt)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await click('保存本单元')
   await until(async () => (await request('/magi/api/personas')).units[0].prompt === prompt, 'browser persona persistence')
-  await click('← 返回表决')
-  const p = { ...policy }; delete p.sha256; delete p.revision
+  await until(()=>evaluate(`!document.querySelector('.magi-setting-card fieldset').disabled`),'first save finished')
+  await click('恢复默认人格')
+  await until(async () => (await request('/magi/api/personas')).units[0].prompt !== prompt, 'browser persona restore')
+  await until(()=>evaluate(`!document.querySelector('.magi-setting-card fieldset').disabled`),'restore finished')
+  await click('BALTHASAR'); await until(() => evaluate(`document.querySelector('.magi-setting-card').textContent.includes('BALTHASAR')`), 'second independent unit')
+  await click('CASPER'); await until(() => evaluate(`document.querySelector('.magi-setting-card').textContent.includes('CASPER')`), 'third independent unit')
+  for(const name of ['MELCHIOR','BALTHASAR','CASPER']) { await click(name); await until(()=>evaluate(`document.querySelector('.magi-setting-card h3').textContent.includes(${JSON.stringify(name)})`),'unit editor selected'); await until(()=>evaluate(`!document.querySelector('.magi-setting-card fieldset').disabled`),'unit editor writable'); await click('保存本单元'); await until(async()=>{const status=await evaluate(`document.querySelector('.magi-setting-card [role=status]').textContent`);if(status.includes('失败'))throw new Error(status);return status==='已保存 · 下次投票生效'},'independent unit save') }
+  assert.equal(Object.keys((await request('/magi/api/config')).config.unitRoutes).length,3)
+  await click('测试连接（调用模型）')
+  await until(()=>evaluate(`document.querySelector('.magi-setting-card [role=status]').textContent.includes('未连接真实模型')`),'explicit offline connection test')
+  await screenshot('settings-models')
+  const themeColors = []
+  for (const scheme of ['dark', 'light']) {
+    await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] })
+    await sleep(100)
+    themeColors.push(await evaluate(`getComputedStyle(document.querySelector('[data-shortcut-modal=settings]')).backgroundColor`))
+    await screenshot('settings-' + scheme)
+  }
+  await command('Emulation.setDeviceMetricsOverride', { width: 640, height: 800, deviceScaleFactor: 1, mobile: false })
+  await screenshot('settings-narrow')
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=window.innerWidth`), true)
+  await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+  await click('费用与诊断')
+  await until(()=>evaluate(`!![...document.querySelectorAll('.magi-native-settings label')].find(e=>e.textContent.includes('每日模型调用上限'))`),'native daily budget form')
+  await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings label')].find(e=>e.textContent.includes('每日模型调用上限')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'1000');e.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await click('保存设置')
+  await until(async()=>(await request('/magi/api/settings')).settings.budgets.dailyMaxCalls===1000,'native business budget persisted')
+  await screenshot('settings-budgets')
+  await click('Agent 联动与权限')
+  await evaluate(`(()=>{const e=[...document.querySelectorAll('.magi-native-settings label')].find(e=>e.textContent.includes('Agent 联动总开关')).querySelector('input');e.click()})()`)
+  await click('保存联动策略')
+  await until(async()=> (await request('/magi/api/v3?resource=policy')).policy.integrationEnabled===true,'browser Agent switch affects runtime')
+  await click('基础')
+  const prefs = await request('/magi/api/settings')
+  const changedSettings = structuredClone(prefs.settings); changedSettings.evidence.enabled = true; changedSettings.evidence.allowedSourceTypes.push('workspace')
+  await request('/magi/api/settings', { revision: prefs.revision, settings: changedSettings }, 'PUT')
+  const packet = await request('/magi/api/evidence', { profileId:'code', sources:[{sourceId:'S001',sourceType:'document',title:'Synthetic test report',locator:'fixture://test-report',content:'The synthetic test passed.'}], claims:[{claimId:'C001',statement:'The submitted report says the synthetic test passed.',sourceIds:['S001'],citations:[{sourceId:'S001',quote:'The synthetic test passed.'}]}] })
+  assert.equal(packet.claims[0].supportStatus,'unverified')
+  const evaluation = await request('/magi/api/evaluations', { action:'start', options:{mode:'mock',protocols:['triad','triad-evidence'],budget:{maxTokens:1000000}} })
+  await until(async()=>{const r=await request('/magi/api/evaluations?id='+evaluation.runId);if(['failed','budget-exhausted','cancelled'].includes(r.status))throw new Error(JSON.stringify({status:r.status,error:r.error,budget:r.budgetUsage}));return r.status==='completed'},'isolated mock evaluation')
+  for(const format of ['json','csv','markdown']){
+    const exported=await fetch(base+'/magi/api/evaluations?id='+evaluation.runId+'&format='+format,{headers:{cookie}})
+    assert.equal(exported.status,200);await writeFile(join(artifactDir,'eval-report.'+(format==='markdown'?'md':format)),await exported.text())
+  }
+  await click('评测'); await until(()=>evaluate(`document.querySelector('.magi-native-settings').textContent.includes(${JSON.stringify(evaluation.runId)})`),'native evaluation summary')
+  await screenshot('settings-evaluation')
+  await command('Input.dispatchKeyEvent', { type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27 })
+  await command('Input.dispatchKeyEvent', { type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27 })
+  await until(()=>evaluate(`!document.querySelector('[data-shortcut-modal=settings]')`),'native keyboard close')
+  const withEvidence=await request('/magi/api/vote',{question:'Synthetic evidence integration?',evidencePacketId:packet.packetId,profileId:'code'})
+  await until(async()=>{const r=await fetch(base+'/magi/api/result?id='+withEvidence.id,{headers:{cookie}});return r.ok},'evidence result persistence')
+  await until(()=>evaluate(`document.body.textContent.includes('C001')`),'evidence claim UI')
+  await screenshot('evidence-result')
+  const activePolicy=(await request('/magi/api/v3?resource=policy')).policy
+  const p = { ...activePolicy }; delete p.sha256; delete p.revision
   Object.assign(p, { integrationEnabled: true, toolGate: true, gateMode: 'enforce', autoExecutePreapproved: false })
-  await request('/magi/api/v3?resource=policy', { revision: policy.revision, policy: p })
+  await request('/magi/api/v3?resource=policy', { revision: activePolicy.revision, policy: p })
   await request('/magi-compat/action', {})
   const action = await until(async () => {
     const item = (await request('/magi/api/v3?resource=pending')).items.find(x => x.status === 'pending')
@@ -116,10 +187,44 @@ try {
   const outcome = await until(async () => { const s = await request('/magi-compat/action'); return s.status !== 'running' && s }, 'native approved file write')
   assert.equal(outcome.status, 'executed', JSON.stringify(outcome)); assert.equal(outcome.file, 'MAGI native approval compatibility')
   assert.ok(outcome.approvalEvents.some(e => e.type === 'approval/decided' && e.data.outcome === 'allowed-once'))
+  const nativeEvidenceResult = await request('/magi-compat/evidence', {})
+  assert.equal(nativeEvidenceResult.isError, false, JSON.stringify(nativeEvidenceResult))
+  const nativeEvidencePacket=JSON.parse(nativeEvidenceResult.content[0].text)
+  assert.equal(nativeEvidencePacket.sources[0].provenance,'host-authorized-adapter')
+  assert.equal(nativeEvidencePacket.sources[0].content,'MAGI native approval compatibility')
+  assert.equal(nativeEvidencePacket.sources[0].lineStart,1)
+
   const replay = await fetch(base + '/magi/api/v3?resource=decision', { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ id: action.id, actionHash: action.actionHash, nonce: action.nonce, sessionId: action.sessionId, policyVersion: action.policyVersion, decision: 'approve' }) })
   assert.equal(replay.status, 400)
+  // Exercise the real Loader and client module lifecycle in this disposable profile.
+  const patchPath=join(profile,'cordis.patch.yml'),patch=yaml.load(await readFile(patchPath,'utf8'))
+  patch.find(p=>p.id==='magi').disabled=true
+  await writeFile(patchPath,JSON.stringify(patch),{mode:0o600})
+  await until(async()=> (await fetch(base+'/magi/api/config',{headers:{cookie}})).status===404,'real plugin disabled routes')
+  await until(()=>evaluate(`![...document.querySelectorAll('button')].find(b=>b.textContent==='MAGI 三贤人')`),'client registration removed')
+  await evaluate(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>['Account menu','账号菜单','账户菜单'].includes(b.getAttribute('aria-label')));b.click()})()`)
+  await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent))`),'settings menu after disable')
+  await evaluate(`[...document.querySelectorAll('button,[role=menuitem]')].find(b=>/设置|Settings/.test(b.textContent)).click()`)
+  await until(()=>evaluate(`!!document.querySelector('[data-shortcut-modal=settings]')`),'settings after disable')
+  assert.equal(await evaluate(`!![...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].find(b=>/MAGI/.test(b.textContent))`),false)
+  await screenshot('settings-disabled')
+  patch.find(p=>p.id==='magi').disabled=false
+  await writeFile(patchPath,JSON.stringify(patch),{mode:0o600})
+  await until(async()=> (await fetch(base+'/magi/api/config',{headers:{cookie}})).ok,'real plugin reenabled')
+  await until(()=>evaluate(`!![...document.querySelectorAll('[data-shortcut-modal=settings] nav button')].find(b=>/MAGI/.test(b.textContent))`),'settings registration restored')
+  const persistedSettings=await request('/magi/api/settings'),persistedRoutes=(await request('/magi/api/config')).config.unitRoutes
+  await stop(host);hostLog=''
+  host=spawn(process.execPath,[cli,'--profile','web','--host','127.0.0.1','--port','0','--no-open'],{cwd:home,env,stdio:['ignore','pipe','pipe']})
+  host.stdout.on('data',d=>{hostLog+=d});host.stderr.on('data',d=>{hostLog+=d})
+  loginUrl=await until(()=>hostLog.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=[^\s\u001b]+/)?.[0],'real host restart')
+  base=new URL(loginUrl).origin;login=await fetch(loginUrl,{redirect:'manual'});cookie=login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ')
+  assert.deepEqual((await request('/magi/api/settings')).settings,persistedSettings.settings)
+  assert.deepEqual((await request('/magi/api/config')).config.unitRoutes,persistedRoutes)
+  assert.equal((await request('/magi/api/evaluations?id='+evaluation.runId)).status,'completed')
+  await command('Page.navigate',{url:loginUrl})
+  await until(()=>evaluate(`!![...document.querySelectorAll('button')].find(b=>b.textContent==='MAGI 三贤人')`),'browser after real restart')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, modelCards: 3, personaSavedFromBrowser: true, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0 }))
+  console.log(JSON.stringify({ dsh: dsh('--version').trim(), plugin: meta.version, realWebBoot: true, authenticatedHttp: true, csrfRejected: true, sseThreeVotes: true, realHostClient: true, nativeSettings: true, modelUnitTabs: 3, personaSavedFromBrowser: true, personaRestoredFromBrowser: true, themeColors, narrowScreen: true, mockEvaluation: true, evidenceUI: true, screenshotDir: artifactDir, nativeApprovalFromBrowser: true, replayRejected: true, browserExceptions: 0, externalModelCalls: 0, nativeBusinessBudgetSaved: true, nativeAuthorizedEvidenceRead: true, explicitConnectionTestOffline: true, realDisableUnregisteredSettings: true, realReenableRegisteredSettings: true, realHostRestartPreservedSettings: true }))
 } catch (error) {
   // This log contains only synthetic sessions, but still redact startup authorization.
   console.error(hostLog.replace(/([?&]token=)[^\s]+/g, '$1[redacted]').slice(-12000))
