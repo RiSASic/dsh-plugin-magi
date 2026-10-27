@@ -63,3 +63,5 @@ SSE 继续原事件名；vote 增加 profile/policyHash。已认证 operator 的
 仅当请求显式指定 `evidencePacketId` 时，服务关闭返回 409 `EVIDENCE_DISABLED`，服务缺失返回 503 `EVIDENCE_UNAVAILABLE`，非法 ID 返回 400 `INVALID_EVIDENCE_PACKET`，包不存在返回 404，未通过完整性、访问或有效期检查返回 422 `EVIDENCE_PACKET_UNAVAILABLE`。这些错误都发生在模型调用前，不会静默忽略指定数据。单个模型失败保留空 stance 与 failed 状态，独立投票同样返回 `INCOMPLETE` 且 `authorizationEligible:false`，不制造反对票。
 
 异常响应包含 `code`、`requestId`，已知时附带 `voteId` 与 `stage`；响应头提供 `x-request-id`。服务端记录关联编号和栈位置，不记录请求正文、Cookie 或凭据；未预期异常不会把原始提供方错误文本发给浏览器。非法 JSON 返回 400。前端展示后端诊断，提交新议题时撤下历史回填结果；响应丢失后仅通过 GET 恢复已落账结果，不自动重新提交模型调用。
+
+质询预算耗尽、取消或复判不完整时，即使保留的真实首轮票数为 3:0，最终状态仍为 `INCOMPLETE`，不会显示承認或赋予自动放行资格。客户端对旧记录中 `deliberationComplete:false` 或 `authorizationEligible:false` 的数据也按未完成显示，不修改历史账本。
