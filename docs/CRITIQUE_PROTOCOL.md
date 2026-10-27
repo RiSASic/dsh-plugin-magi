@@ -21,3 +21,8 @@ triggerDecision.reason：independent_protocol、explicit_full_critique、materia
 公开 claims 新增 omission 类别与可选 evidenceClaimIds。相同 issueKey 只帮助对齐，不验证真假。selective 只向相关单元提供涉及具体争议的对方公开主张；不共享票数、其他人格或私有上下文。质询优先请求新的可定位证据或确定性检查结果。引用和查验输出始终在 DATA_BOUNDARY 约束下的 JSON 数据层。
 
 未启动质询的完整任务只显示一句状态，不创建空轨迹面板；实际质询仍可展开首轮/最终立场、改票依据、未决争议与用量。超时、取消、格式错误分别保存状态，不能生成虚假正常拒绝票或完整审议。
+
+
+## 无外部证据的有限质询
+
+自 `3.3.0-beta.2.critique.2` 起，选择性和完整质询可在 EvidenceBroker 关闭或不存在时运行。初始三路仍独立，后续仅使用公开论点；论证冲突可以触发选择性质询，不把讨论等同外部核验。记录标注 `evidenceMode:arguments-only`、空 evidenceHash、`externalFactsVerified:false` 与核验局限。没有冻结包时不调用外部核验适配器。显式提供证据包 ID 仍必须可访问且通过校验，否则在模型调用前明确报错。预算不足、取消、失败或复判不完整均不能自动放行；不改变既有用户审批权限。

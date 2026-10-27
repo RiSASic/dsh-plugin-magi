@@ -570,5 +570,6 @@
   "appearance.fontFcMissing": "ローカル FC 明朝体（利用許諾未確認・既定を使用）",
   "automation.codeReviewProtocol": "コード審査方式",
   "main.modelDetails": "モデルと使用量",
-  "main.reportNotes": "審議の補足"
+  "main.reportNotes": "審議の補足",
+  "main.responseRecovered": "送信応答に失敗しました。モデルを再実行せず voteId で記録済みの結果を復元しました"
 }

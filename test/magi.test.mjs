@@ -66,8 +66,8 @@ function makeFakeLlm({ failUnits = [], stanceFor, includeReasoning = true } = {}
 
 /* ------------------------- 判决只有三种，且没有弃权 ------------------------- */
 
-test('判决集合里没有「保留 / HOLD」', () => {
-  assert.deepEqual(Object.keys(VERDICT_LABEL).sort(), ['APPROVE', 'REJECT', 'VETO'])
+test('有效表决保留三种判决，模型故障有独立 INCOMPLETE 状态', () => {
+  assert.deepEqual(Object.keys(VERDICT_LABEL).sort(), ['APPROVE', 'INCOMPLETE', 'REJECT', 'VETO'])
   assert.equal(VERDICT_LABEL.HOLD, undefined)
 })
 
@@ -458,17 +458,19 @@ async function runFakeVote(ctx, request, configOverrides = {}) {
   return { run: () => runner.runVote(request), dir }
 }
 
-test('端到端（假 LLM）：单台失败按保守默认记拒否，判决仍然确定', async () => {
+test('端到端（假 LLM）：单台失败保持空立场与未完成，不冒充反对票', async () => {
   const { run, dir } = await runFakeVote(makeFakeLlm({ failUnits: ['MELCHIOR-1'] }), { question: '要不要调整默认超时' })
   try {
     const result = await run()
     const failed = result.opinions.find((o) => o.unit === 'MELCHIOR-1')
-    assert.equal(failed.stance, 'reject')
+    assert.equal(failed.stance, null)
     assert.equal(failed.degraded, true)
-    assert.ok(failed.reason.includes('拒否'))
+    assert.ok(failed.reason.includes('未产生有效投票'))
     assert.ok(result.notes.some((note) => note.includes('MELCHIOR-1')))
-    assert.equal(result.verdict, 'APPROVE', '另外两票赞成 → 多数决通过')
-    assert.equal(result.tally.reject, 1)
+    assert.equal(result.verdict, 'INCOMPLETE')
+    assert.equal(result.authorizationEligible, false)
+    assert.equal(result.tally.reject, 0)
+    assert.equal(result.tally.failed, 1)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

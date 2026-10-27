@@ -113,8 +113,8 @@ for (const failure of ['error', 'json', 'timeout', 'terminal']) test(`单模型 
   })())
   const r = await f.runner.runVote({ question: '失败注入', criticality: 'normal' })
   assert.equal(r.opinions[1].degraded, true); assert.equal(r.opinions[1].model, 'm1')
-  assert.equal(r.opinions[1].stance, 'reject'); assert.match(r.opinions[1].reason, /保守默认/)
-  assert.equal(r.opinions[1].personaSha256.length, 64); assert.equal(r.verdict, 'APPROVE')
+  assert.equal(r.opinions[1].stance, null); assert.match(r.opinions[1].reason, /未产生有效投票/)
+  assert.equal(r.opinions[1].personaSha256.length, 64); assert.equal(r.verdict, 'INCOMPLETE'); assert.equal(r.authorizationEligible, false)
   assert.ok(!JSON.stringify(r).includes('HIDDEN-SECRET'))
 })
 test('全部失败返回错误、不落账、不发布 verdict', async (t) => {

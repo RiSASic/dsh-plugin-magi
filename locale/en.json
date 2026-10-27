@@ -570,5 +570,6 @@
   "appearance.fontFcMissing": "Local FC Mincho (license unverified; using default)",
   "automation.codeReviewProtocol": "Code review protocol",
   "main.modelDetails": "Model and usage",
-  "main.reportNotes": "Review notes"
+  "main.reportNotes": "Review notes",
+  "main.responseRecovered": "Submission response failed; recovered the recorded result by voteId without calling models again"
 }

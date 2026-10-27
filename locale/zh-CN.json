@@ -570,5 +570,6 @@
   "appearance.fontFcMissing": "本机 FC 明朝体（授权未确认，使用默认字体）",
   "automation.codeReviewProtocol": "代码审查协议",
   "main.modelDetails": "模型与用量",
-  "main.reportNotes": "审议说明"
+  "main.reportNotes": "审议说明",
+  "main.responseRecovered": "提交响应异常；已按 voteId 恢复账本结果，未重复调用模型"
 }

@@ -177,12 +177,12 @@ test('vote：同源带 Origin 的 POST 放行', async () => {
   assert.equal(res.status, 202)
 })
 
-test('vote：非法 JSON 请求体返回 500 且带错误信息', async () => {
+test('vote：非法 JSON 请求体返回 400 且带错误信息', async () => {
   const { api } = makeApi()
   const res = makeRes()
   api.vote(makeReq({ method: 'POST', url: API_PATHS.vote, body: '{oops' }), res)
   await tick()
-  assert.equal(res.status, 500)
+  assert.equal(res.status, 400)
   assert.match(JSON.parse(res.body).error, /JSON/)
 })
 
