@@ -14,7 +14,7 @@ import { DeliberatorService } from './lib/deliberator.js'
  */
 
 import { dirname, join, resolve } from 'node:path'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineJsonTool as defineTool } from './lib/tool-json.js'
 import { assertHostCapabilities } from './lib/runtime-compat.js'
 
 import { prepareV3, finishV3 } from './lib/v3.js'

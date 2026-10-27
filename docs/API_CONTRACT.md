@@ -65,3 +65,7 @@ SSE 继续原事件名；vote 增加 profile/policyHash。已认证 operator 的
 异常响应包含 `code`、`requestId`，已知时附带 `voteId` 与 `stage`；响应头提供 `x-request-id`。服务端记录关联编号和栈位置，不记录请求正文、Cookie 或凭据；未预期异常不会把原始提供方错误文本发给浏览器。非法 JSON 返回 400。前端展示后端诊断，提交新议题时撤下历史回填结果；响应丢失后仅通过 GET 恢复已落账结果，不自动重新提交模型调用。
 
 质询预算耗尽、取消或复判不完整时，即使保留的真实首轮票数为 3:0，最终状态仍为 `INCOMPLETE`，不会显示承認或赋予自动放行资格。客户端对旧记录中 `deliberationComplete:false` 或 `authorizationEligible:false` 的数据也按未完成显示，不修改历史账本。
+
+## 原生工具的无损 JSON 输出边界
+
+`3.3.0-beta.2.json.4` 修复了 DSH 0.2.1-rc.3 严格校验下的 `value is not lossless JSON`。所有 MAGI 原生工具返回前，会省略对象中值为 undefined 的可选字段，递归保留显式 null、真实错误、票数和审批标记；NaN、无穷值、BigInt、稀疏数组、循环及非普通对象仍会报错，不静默编造替代值。提案正常返回、闭合任务缓存、重复候选及失败/预算未完成路径都符合原生契约。缓存复用仍不重新调用模型；不完整质询始终返回 INCOMPLETE 和 executionAuthorized:false。

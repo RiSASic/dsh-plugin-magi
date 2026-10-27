@@ -37,7 +37,7 @@ const stop = async child => {
   const exited = once(child, 'exit')
   child.kill('SIGTERM')
   await Promise.race([exited, sleep(5000)])
-  if (child.exitCode === null) { child.kill('SIGKILL'); await exited }
+  if (child.exitCode === null) throw new Error('Child did not stop normally; forced termination prohibited')
 }
 async function chromeBinary() {
   if (process.env.MAGI_CHROME) return process.env.MAGI_CHROME
@@ -121,7 +121,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
     if (message.id) { const entry = pending.get(message.id); pending.delete(message.id); message.error ? entry?.reject(new Error(message.error.message)) : entry?.resolve(message.result) }
     else if (message.method === 'Runtime.exceptionThrown') browserErrors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text)
   }
-  const command = (method, params = {}) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })) })
+  const command = (method, params = {}) => new Promise((resolve, reject) => { const id = ++seq; const timer=setTimeout(()=>{pending.delete(id);reject(new Error('CDP timeout: '+method))},30000); pending.set(id, { resolve:value=>{clearTimeout(timer);resolve(value)}, reject:error=>{clearTimeout(timer);reject(error)} }); ws.send(JSON.stringify({ id, method, params })) })
   const evaluate = async expression => {
     const result = await command('Runtime.evaluate', { expression: '(async()=>(' + expression + '))()', awaitPromise: true, returnByValue: true })
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text)

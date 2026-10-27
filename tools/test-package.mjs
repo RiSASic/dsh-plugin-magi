@@ -66,6 +66,14 @@ try {
   for (const name of ['magi_vote', 'magi_history', 'magi_review_proposal', 'magi_review_action', 'magi_policy_status']) assert.ok(context.tools.get(name))
   const vote = await context.tools.get('magi_vote').execute({ question: '合成测试数据是否适合离线验证？', criticality: 'critical' }, {})
   assert.equal(vote.opinions.length, 3)
+  for (const [name, args] of [
+    ['magi_vote', { question: 'Synthetic native JSON verification', voteId: 'magi-package-json' }],
+    ['magi_history', {}], ['magi_personas', {}], ['magi_policy_status', {}],
+  ]) {
+    const native = await context.tools.execute({ name, arguments: args, callId: 'package-json-' + name, signal: new AbortController().signal })
+    assert.equal(native.isError, false, 'Actual native output validation: ' + name)
+    assert.ok(native.value)
+  }
   const policy = await context.tools.get('magi_policy_status').execute({})
   assert.equal(policy.policy.integrationEnabled, false)
   assert.equal(policy.policy.autoExecutePreapproved, false)
