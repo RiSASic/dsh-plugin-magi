@@ -15,7 +15,7 @@ export function apply(ctx){
    const user=o.messages.find(m=>m.role==='user')?.content?.filter(b=>b.type==='text').map(b=>b.text).join('')??''
    const mode=user.includes('proposal')?'proposal':user.includes('vote')?'vote':'ordinary'
    if(mode!=='ordinary'&&!o.messages.some(m=>m.role==='tool'||m.role==='tool-result')){
-    const args=mode==='proposal'?{title:'公开测试笔记归档方案',goal:'验证三模型接口和真实工具结果传递',candidate:'按日期保存非敏感的公开测试笔记，先在临时目录验证，再保留原文件。',criticality:'normal'}:{question:'将非敏感公开测试笔记按日期整理是否可行？',criticality:'normal'}
+    const args=mode==='proposal'?{title:'公开测试笔记归档方案',goal:'验证三模型接口和真实工具结果传递',candidate:'按日期保存非敏感的公开测试笔记，先在临时目录验证，再保留原文件。',criticality:'normal',protocol:'independent'}:{question:'将非敏感公开测试笔记按日期整理是否可行？',criticality:'normal',protocol:'independent'}
     yield{type:'block-start',index:0,blockType:'tool-call'};yield{type:'block-end',index:0,block:{type:'tool-call',id:'stable-'+randomUUID(),name:mode==='proposal'?'magi_review_proposal':'magi_vote',arguments:JSON.stringify(args)}};yield{type:'finish',reason:{kind:'tool-calls'}}
    }else{const text='已形成重要候选科研方案：先做可逆的公开测试。是否使用 MAGI 由 Agent 决定；此处仅结束本回合。';yield{type:'text-delta',text};yield{type:'finish',reason:{kind:'stop'}}}
   }

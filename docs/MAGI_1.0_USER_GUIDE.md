@@ -7,7 +7,7 @@ MAGI 是随时可主动调用的三模型决策系统。它不管理 Token 或�
 Agent 工具：
 
 - `magi_vote`：议题表决；question 必填，context、profileId、criticality、protocol、evidencePacketId、voteId 可选。
-- `magi_review_proposal`：title、goal、candidate 必填；criticality 可显式选择；返回三票、分歧、风险和 vote_id。
+- `magi_review_proposal`：title、goal、candidate 必填；criticality、protocol 可显式选择；缺省仍继承用户的质询设置。返回三票、分歧、风险和 vote_id。
 - `magi_history`：读取历史与完整结果；其他原生工具按组件是否启用显示。
 
 同一 voteId 可恢复结果，成功单元不重复调用。失败单元通过 `magi_vote` 的 retryUnit 恢复，质询通过 retryEnhancement=critique 恢复，均有界。重试必须提供原议题与 voteId。主动取消和 Provider 超时不会伪造完成状态。

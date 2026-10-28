@@ -66,3 +66,13 @@ test('lossless projection rejects corrupt values instead of silently replacing t
   assert.throws(() => toolJson(cycle), TypeError)
   assert.deepEqual(toolJson({ absent: undefined, explicit: null, zero: 0 }), { explicit: null, zero: 0 })
 })
+
+test('proposal forwards explicit protocol and retains optional critique failure details with three real votes',async t=>{
+ const fixture=await profileFixture(t),audit=await new AuditStore(join(fixture.dir,'protocol-review')).init();let protocol
+ const trace={status:'incomplete',stopReason:'insufficient-structured-claims',initialVotes:[],critiques:[],revisions:[]}
+ const runner={async runVote(input){protocol=input.protocol;return{key:input.voteId,coreStatus:'complete',deliberationComplete:false,deliberationTrace:trace,verdict:'APPROVE',opinions:[0,1,2].map(i=>({unit:String(i),stance:'approve',reason:'真实公开理由'})),enhancements:{critique:{status:'degraded',message:'缺少结构化主张'}}}}}
+ const review=await new ReviewService({dir:join(fixture.dir,'protocol-review'),runner,profiles:fixture.profiles,policy:fixture.policy,audit}).init()
+ const exec={agent:{id:'native-protocol',session:{id:'native-protocol',seq:1,eventAt:()=>({type:'turn/start'})}}}
+ const r=await review.proposal({...payload,protocol:'independent'},exec)
+ assert.equal(protocol,'independent');assert.equal(r.votes.length,3);assert.equal(r.coreStatus,'complete');assert.equal(r.nextAction,'INCOMPLETE');assert.deepEqual(r.deliberationTrace,trace);assert.equal(r.executionAuthorized,false)
+})
