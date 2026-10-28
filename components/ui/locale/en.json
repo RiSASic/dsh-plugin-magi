@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "MAGI Interface",
-    "description": "The outer switch selects standalone loading; when using MAGI, control this component in MAGI details. Provides the EVA-style Japanese terminal, detailed deliberation, history and unified settings."
+    "description": "Provides the EVA-style Japanese terminal, detailed deliberation, history and unified settings."
   }
 }

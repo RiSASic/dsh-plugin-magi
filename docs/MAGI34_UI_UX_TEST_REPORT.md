@@ -1,3 +1,5 @@
+> 历史记录：本文件描述 alpha.2；单入口方案已由 [MAGI34_SINGLE_ENTRY_REPORT.md](MAGI34_SINGLE_ENTRY_REPORT.md) 替代。
+
 # MAGI 3.4 UI/UX 验收
 
 版本 3.4.0-alpha.2；真实 DSH 0.2.1-rc.3 / Cordis 4.0.5；真实 Chromium，隔离 HOME、DSH_HOME、临时 Profile、随机端口。没有使用生产凭据，也没有外部 Provider 调用。模型输出是原有 stub，不能当成真实模型兼容性验收。

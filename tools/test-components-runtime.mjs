@@ -90,6 +90,7 @@ try {
   if(process.env.MAGI_SEED_DATA){await cp(join(process.env.MAGI_SEED_DATA,'settings'),join(home,'data'),{recursive:true});await cp(join(process.env.MAGI_SEED_DATA,'ledger'),join(home,'ledger'),{recursive:true})}
   await writeFile(join(home,'component-fixture.mjs'),await readFile(new URL('./component-host-fixture.mjs',import.meta.url)))
   await writeFile(join(profile,'cordis.patch.yml'),JSON.stringify([
+    ...(process.env.MAGI_CORE_ONLY?[{insert:[{id:'magi-core',name:'dsh-plugin-magi-core'}]}]:[]),
     {insert:[{id:'magi-component-fixture',name:join(home,'component-fixture.mjs')}]},
     {id:'locale',config:{preference:'zh'}},
     {id:'magi-core',config:{llmMode:'stub',stubDelayMs:0,dataDir:join(home,'data'),ledgerDir:join(home,'ledger'),historyLimit:50}}
@@ -164,7 +165,7 @@ try {
     const result=await finished(id);assert.equal(result.key,id);return result
   }
   const lifecycle=[]
-  let state=await request('/magi-component-fixture');assert.equal(state.components.length,6,JSON.stringify(state));assert.equal(state.codeTool,true)
+  let state=await request('/magi-component-fixture');assert.equal(state.components.length,5,JSON.stringify(state));assert.equal(state.codeTool,true)
   const native=async(id)=>{const r=await request('/magi-component-fixture',{tool:'magi_vote',args:{voteId:id,question:'仅验证公开笔记整理的可行性',protocol:'independent'}});assert.equal(r.isError,false,JSON.stringify(r));assert.equal(r.value.coreStatus,'complete');return r.value}
   await native('magi-component-initial');checks.push('core-ui-native')
   for(const component of ['synthesis','agent-bridge','code-review']){
@@ -196,12 +197,12 @@ try {
   await request('/magi-component-fixture',{component:'ui',enabled:false});assert.equal((await fetch(session.base+'/magi/api/config',{headers:{cookie:session.cookie}})).status,404)
   await native('magi-ui-disabled');await request('/magi-component-fixture',{component:'ui',enabled:true});assert.equal((await request('/magi/api/config')).config.llmMode,'stub');checks.push('ui-lifecycle-core-unaffected')
   // Core only: every optional entry, including the Suite marker, is stopped.
-  for(const component of ['synthesis','agent-bridge','code-review','ui','suite'])await request('/magi-component-fixture',{component,enabled:false})
+  for(const component of ['synthesis','agent-bridge','code-review','ui'])await request('/magi-component-fixture',{component,enabled:false})
   state=await request('/magi-component-fixture');assert.deepEqual(state.components,[]);await native('magi-only-core');checks.push('only-core-native')
   await request('/magi-component-fixture',{component:'ui',enabled:true});state=await request('/magi-component-fixture');assert.deepEqual(state.components.map(c=>c.service),['ui'])
   const uiOnly=await request('/magi/api/vote',{voteId:'magi-core-ui-only',question:'Core 加 UI 的独立手动投票',protocol:'independent'});await until(async()=>{const r=await request('/magi/api/result?id='+uiOnly.id).catch(()=>null);return r?.coreStatus==='complete'},'Core plus UI only');checks.push('core-plus-ui-only-manual')
   await request('/magi-component-fixture',{component:'ui',enabled:false})
-  for(const component of ['synthesis','agent-bridge','code-review','ui','suite'])await request('/magi-component-fixture',{component,enabled:true})
+  for(const component of ['synthesis','agent-bridge','code-review','ui'])await request('/magi-component-fixture',{component,enabled:true})
   const beforeHistory=(await request('/magi/api/history?limit=100')).items.length;assert.ok(beforeHistory>=10)
   await writeFile(join(artifacts,'lifecycle.json'),JSON.stringify({lifecycle,state:await request('/magi-component-fixture'),beforeHistory},null,2))
   await shot('suite-components')

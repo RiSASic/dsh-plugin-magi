@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Fourth-model Synthesis",
-    "description": "The outer switch selects standalone loading; when using MAGI, control this component in MAGI details. Uses a fourth model to summarize opinions, disagreements, risks and recommendations. It does not vote."
+    "description": "Uses a fourth model to summarize opinions, disagreements, risks and recommendations. It does not vote."
   }
 }

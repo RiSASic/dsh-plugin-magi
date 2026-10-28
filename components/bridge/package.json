@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-magi-agent-bridge",
-  "version": "3.4.0-alpha.2",
-  "description": "外层开关仅供独立装载；随 MAGI 使用时，在 MAGI 详情启停组件。 识别符合规则的重要任务，在适当的决策关口召集 MAGI，不负责授予工具执行权限。",
+  "version": "3.4.0-alpha.3",
+  "description": "识别符合规则的重要任务，在适当的决策关口召集 MAGI，不负责授予工具执行权限。",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -27,11 +27,7 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
-  },
+  "dsh": {},
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5",
     "@deepseek-ai/dsh": "0.2.1-rc.3",

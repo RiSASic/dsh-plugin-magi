@@ -1,3 +1,5 @@
+> 历史记录：本文件描述 alpha.2；单入口方案已由 [MAGI34_SINGLE_ENTRY_REPORT.md](MAGI34_SINGLE_ENTRY_REPORT.md) 替代。
+
 # MAGI 3.4.0-alpha.2 插件管理 UI/UX 修复报告
 
 本轮仅修改插件展示元数据、UI、构建资源和验收工具。独立工作树为 `magi34-ui-workspace`，分支 `magi34-ui-metadata`；发行源码提交及归档哈希见交付目录 BUILD.json。生产仍为 3.4.0-alpha.1，本轮没有停止、重启、替换生产插件或改变用户配置。

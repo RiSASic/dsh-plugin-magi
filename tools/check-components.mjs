@@ -15,7 +15,7 @@ for(const entry of build.packages){
  const metadata=JSON.parse(execFileSync('tar',['-xOzf',archive,'package/package.json'],{encoding:'utf8'}));assert.equal(metadata.name,entry.name);assert.equal(metadata.version,entry.version);assert.equal(metadata.gitHead,build.sourceCommit)
  assert.ok(names.includes('package/cordis.patch.yml'));assert.ok(names.includes('package/'+metadata.main))
  if(entry.group==='core'){assert.ok(metadata.exports['./sdk']);for(const prohibited of ['client','deliberator','code-review','code-snapshot','findings','agent-bridge','api'])assert.ok(!names.includes('package/lib/'+prohibited+'.js'));assert.ok(!metadata.dependencies)}
- if(entry.group==='suite')assert.equal(Object.keys(metadata.dependencies).length,5)
+ if(entry.group==='suite'){assert.equal(Object.keys(metadata.dependencies).length,5);assert.ok(metadata.dsh.bundle);assert.equal(metadata.dsh.client,undefined);assert.ok(!names.includes('package/lib/client.js'))}else assert.equal(metadata.dsh?.bundle,undefined,'Only MAGI Suite declares a top-level Bundle')
  if(!['suite','core'].includes(entry.group))assert.ok(metadata.peerDependencies['dsh-plugin-magi-core'])
  for(const name of names){if(/\.(?:png|woff2)$/.test(name))continue;const bytes=execFileSync('tar',['-xOzf',archive,name],{maxBuffer:16*1024*1024});inspect(name,bytes,findings)
    if(entry.group!=='core'&&name.endsWith('.js'))assert.ok(!/dsh-plugin-magi-core\/lib\//.test(bytes.toString()),'No private Core import')

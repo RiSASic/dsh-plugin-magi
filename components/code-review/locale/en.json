@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Code Review",
-    "description": "The outer switch selects standalone loading; when using MAGI, control this component in MAGI details. Analyzes code issues and manages findings, supporting evidence and review results."
+    "description": "Analyzes code issues and manages findings, supporting evidence and review results."
   }
 }

@@ -5,6 +5,14 @@ import {resolve,join,dirname,basename} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
+/** Keep components installed, but expose only the composition Bundle to users. */
+export function suiteProfileManifest(manifest){
+ const result=structuredClone(manifest),bundles=result.dsh?.profile?.bundles
+ if(!Array.isArray(bundles)||!bundles.includes('dsh-plugin-magi-suite'))throw new Error('MAGI Suite must be selected before consolidating its entries')
+ delete result.dependencies?.['dsh-plugin-magi']
+ result.dsh.profile.bundles=bundles.filter(n=>!n.startsWith('dsh-plugin-magi')||n==='dsh-plugin-magi-suite')
+ return result
+}
 export async function prepareOverrides(profile,directory){
  profile=await realpath(profile);directory=await realpath(directory)
  const production=await realpath(join(userInfo().homedir,'.dsh/profiles/web')).catch(()=>join(userInfo().homedir,'.dsh/profiles/web'))
@@ -26,8 +34,9 @@ export async function installSuite({profile,directory,cli,env=process.env}){
  if(!actualHost.includes('0.2.1-rc.3'))throw new Error('隔离安装拒绝未经验证的宿主版本：'+actualHost)
  const prepared=await prepareOverrides(profile,directory)
  const suite=prepared.manifest.packages.find(p=>p.group==='suite');if(!suite)throw new Error('Suite archive missing')
- try{execFileSync(process.execPath,[cli,'plugin','--profile',basename(profile),'add',join(directory,suite.file),'--ignore-scripts','--offline','--save-exact'],{cwd:dirname(profile),env:{...env,DSH_HOME:resolve(profile,'../..')},stdio:['ignore','pipe','pipe'],timeout:120000})}
+ try{execFileSync(process.execPath,[cli,'plugin','--profile',basename(profile),'add',...prepared.manifest.packages.map(p=>join(directory,p.file)),'--ignore-scripts','--offline','--save-exact'],{cwd:dirname(profile),env:{...env,DSH_HOME:resolve(profile,'../..')},stdio:['ignore','pipe','pipe'],timeout:120000})}
  catch(error){await writeFile(prepared.path,prepared.original,{mode:0o600});await writeFile(prepared.workspacePath,prepared.originalWorkspace,{mode:0o600});throw Object.assign(new Error('隔离 Suite 安装失败；package.json 已恢复，请保留完整 profile 快照以恢复其他安装文件'),{cause:error})}
+ const installed=JSON.parse(await readFile(prepared.path,'utf8'));await writeFile(prepared.path,JSON.stringify(suiteProfileManifest(installed),null,2)+'\n',{mode:0o600})
  return prepared.manifest
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

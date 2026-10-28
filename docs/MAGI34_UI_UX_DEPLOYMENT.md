@@ -1,3 +1,5 @@
+> 历史记录：本文件描述 alpha.2；单入口方案已由 [MAGI34_SINGLE_ENTRY_REPORT.md](MAGI34_SINGLE_ENTRY_REPORT.md) 替代。
+
 # MAGI UI/UX 更新与回滚方案
 
 更新版本：3.4.0-alpha.2；当前生产回滚基线：3.4.0-alpha.1 / 7fa7190。另保留原 3.3 稳定归档及数据。本版尚未安装到生产，必须取得后续单独部署授权。

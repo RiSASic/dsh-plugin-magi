@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "代码审查",
-    "description": "外层开关仅供独立装载；随 MAGI 使用时，在 MAGI 详情启停组件。 提供代码问题分析、Finding、问题证据和审查结果管理。"
+    "description": "提供代码问题分析、Finding、问题证据和审查结果管理。"
   }
 }

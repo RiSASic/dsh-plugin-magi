@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-magi-code-review",
-  "version": "3.4.0-alpha.2",
-  "description": "外层开关仅供独立装载；随 MAGI 使用时，在 MAGI 详情启停组件。 提供代码问题分析、Finding、问题证据和审查结果管理。",
+  "version": "3.4.0-alpha.3",
+  "description": "提供代码问题分析、Finding、问题证据和审查结果管理。",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -27,11 +27,7 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
-  },
+  "dsh": {},
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5",
     "@deepseek-ai/dsh": "0.2.1-rc.3",
