@@ -119,6 +119,7 @@ export async function apply(ctx, rawConfig) {
     name: 'magi_vote',
     description: VOTE_DESCRIPTION,
     parameters: {
+      retryEnhancement: { type:'string',description:'仅允许 critique：沿指定 voteId 对保留首轮重试质询，沿用预算，不重新调用首轮。' },
       retryUnit: { type: 'string', description: '仅恢复指定 voteId 的失败单元（完整名称），成功单元不重新调用；单次有界恢复。' },
       voteId: { type: 'string', description: '可选幂等 ID（magi- 开头）；失败重试时沿用，先检查已有结果，避免重复模型调用。' },
       profileId: { type: 'string', description: '本次场景 ID（可选），不改变全局默认。' },
@@ -137,6 +138,14 @@ export async function apply(ctx, rawConfig) {
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
     },
     async execute(args, exec) {
+      if (args.retryUnit || args.retryEnhancement) {
+        const prior=await runner.lookupVote(args.voteId)
+        if(!prior || args.question?.trim()!==prior.question) throw new Error('恢复请求的议题与原始 voteId 不一致')
+        if(args.retryEnhancement) {
+          if(args.retryEnhancement!=='critique'||args.retryUnit)throw new Error('恢复目标无效')
+          return runner.retryCritique(args.voteId,{signal:exec?.signal,sessionId:resolveSessionId(exec)})
+        }
+      }
       if (args.retryUnit) return runner.retryUnit(args.voteId, args.retryUnit, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
       return runner.runVote(args, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
     },
