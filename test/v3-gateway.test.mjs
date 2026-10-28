@@ -200,3 +200,8 @@ test('Coexistence: a native final guard still denies after Auto and MAGI allow',
   assert.equal(f.bodies(), 0)
   assert.equal(f.votes(), 0)
 })
+
+test('Stable Gateway: disabling Agent reminder does not loosen enforced tool review or native approval',async t=>{
+ const f=await fixture(t,{automatic:true,approve:2}),p=f.policy.snapshot();delete p.revision;delete p.sha256;p.integrationEnabled=false;await f.policy.save({revision:p.revision??f.policy.doc.state.revision,policy:p})
+ const pending=f.execute(),entry=await f.waitPending();assert.equal(f.votes(),1);await f.decide(entry,'reject');assert.equal((await pending).isError,true);assert.equal(f.bodies(),0)
+})

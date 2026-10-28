@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI Core 架构与结果契约
 
 版本：3.3.0-beta.3.core.1；兼容 DSH 0.2.1-rc.3。审查起点见 CORE_DEPENDENCY_AUDIT.md。

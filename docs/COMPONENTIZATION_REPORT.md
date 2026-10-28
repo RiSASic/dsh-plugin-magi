@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.4 组件化报告
 
 发布线 3.4.0-alpha.1；Core API v1；实测 DSH 0.2.1-rc.3 / Cordis 4.0.5。本轮未部署生产。源码阶段提交见 Git log：Model Adapter、Bridge、C1 接口、C2 打包与验证各自提交。

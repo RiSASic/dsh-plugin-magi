@@ -33,7 +33,7 @@ test('Evaluation: call, token, count and real-start permission budgets fail clos
  await assert.rejects(r.start({mode:'live',confirmLive:true}),/Host model service|trusted provider pricing/)
  await assert.rejects(r.start({budget:{maxCases:1}}),/maxCases/)
  const x=await r.start({budget:{maxCalls:2,maxTokens:1000000}});const d=await r.wait(x.runId);assert.equal(d.status,'budget-exhausted');assert.equal(d.budgetUsage.calls,2);assert.equal(d.summary.modelCalls,0)
- const y=await r.start({budget:{maxTokens:1}});const e=await r.wait(y.runId);assert.equal(e.status,'budget-exhausted');assert.equal(e.budgetUsage.calls,0)
+ const y=await r.start({budget:{maxTokens:1}});const e=await r.wait(y.runId);assert.equal(e.status,'completed');assert.equal(e.budgetUsage.calls,15)
  await assert.rejects(r.start({mode:'banana'}));await assert.rejects(r.start({protocols:['unsupported-synthesizer']}));await assert.rejects(r.start({protocols:['triad-evidence']}))
 }))
 test('Evaluation: live adapter timeout, cancellation and concurrency cap with explicit fixture provider',async()=>{
@@ -44,9 +44,9 @@ test('Evaluation: live adapter timeout, cancellation and concurrency cap with ex
   const y=await r.start({mode:'live',confirmLive:true,budget:{...largeBudget,maxCost:10,concurrency:2}});await assert.rejects(r.start(),/active/);r.cancel(y.runId);const e=await r.wait(y.runId);assert.equal(e.status,'cancelled')
  },{adapter,pricing,config:{provider:'test-only',model:'simulated'},ctx:{}})
 })
-test('Evaluation: trusted cost cap rejects before invoking adapter',async()=>{
+test('Evaluation: legacy cost setting never rejects an adapter',async()=>{
  let called=0
- await withRunner(async r=>{const x=await r.start({mode:'live',confirmLive:true,budget:{...largeBudget,maxCost:0}});const d=await r.wait(x.runId);assert.equal(d.status,'budget-exhausted');assert.equal(called,0)},{adapter:async()=>{called++},pricing,config:{provider:'test-only',model:'simulated'}})
+ await withRunner(async r=>{const x=await r.start({mode:'live',confirmLive:true,budget:{...largeBudget,maxCost:0}});const d=await r.wait(x.runId);assert.equal(called,15);assert.equal(d.budgetUsage.calls,15)},{adapter:async()=>{called++},pricing,config:{provider:'test-only',model:'simulated'}})
 })
 test('Evaluation: independent review is output-bound; life has no objective value correctness',async()=>withRunner(async(r,dir)=>{
  const x=await r.start({budget:largeBudget});const d=await r.wait(x.runId);const row=d.rows[0]

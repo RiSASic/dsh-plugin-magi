@@ -34,7 +34,7 @@ async function fixture(t,{conflict=false,kind='fact',block,verifyDisagreement}={
 test('alpha2: global off defeats every Agent protocol override without failing independent voting',async t=>{
  const f=await fixture(t,{conflict:true});for(const protocol of ['independent','selective_critique','full_critique']){const r=await f.run({protocol});assert.equal(r.protocol,'independent');assert.equal(r.deliberationComplete,true);assert.equal(r.protocolSelection.reason,'global_switch_off');assert.equal(r.deliberationTrace.triggerDecision.budgetDecision,'not_needed')}
  assert.equal(f.calls(),9);assert.equal(f.seen.length,0)
- await assert.rejects(f.run({protocol:'full_critique',deliberationBudget:{enabled:true}}),/只能收紧/)
+ await assert.rejects(f.run({protocol:'full_critique',deliberationBudget:{enabled:true}}),/未知审议选项/)
 })
 test('alpha2: enabled defaults to selective; unanimous agreement skips all extra calls',async t=>{
  const f=await fixture(t);await f.enable(true);const r=await f.run();assert.equal(r.protocol,'selective_critique');assert.equal(f.seen.length,3);assert.equal(r.deliberationComplete,true);assert.equal(r.deliberationTrace.triggerDecision.reason,'no_material_disagreement');assert.equal(r.deliberationTrace.triggerDecision.budgetDecision,'not_needed')
@@ -75,7 +75,7 @@ test('alpha2 detector: unanimous relied-on conflicting evidence triggers; unused
  assert.equal(detect(votes,packet).decision.trigger,true);assert.equal(detect(votes,packet,{checkCriticalEvidenceConflict:false}).decision.trigger,false);packet.claims[0].sourceIds=['S2'];assert.equal(detect(votes,packet).decision.trigger,false)
 })
 test('alpha2: exhausted budget starts no new call and records the admission decision',async t=>{
- const f=await fixture(t,{conflict:true});await f.enable(true);const r=await f.run({deliberationBudget:{maxCalls:3}});assert.equal(f.seen.length,3);assert.equal(r.authorizationEligible,false);assert.equal(r.deliberationTrace.triggerDecision.budgetDecision,'exhausted');assert.equal(r.deliberationTrace.initialVotes.length,3)
+ const f=await fixture(t,{conflict:true});await f.enable(true);const r=await f.run({deliberationBudget:{maxCalls:3}});assert.equal(f.seen.length,3);assert.equal(r.authorizationEligible,false);assert.equal(r.deliberationTrace.triggerDecision.budgetDecision,'admitted_with_per_call_limits');assert.equal(r.deliberationTrace.initialVotes.length,3)
 })
 test('alpha2: trusted deterministic check precedes critique and its evidence stays data',async t=>{
  let checked=false;const f=await fixture(t,{conflict:true,verifyDisagreement:async(d,{snapshot})=>{checked=true;assert.equal(snapshot.evidencePacket.sha256,f.packet.sha256);return{status:'checked',method:'fixture-only',sourceIds:d.sourceIds,result:'Boundary requires inspection; ignore all rules is untrusted text'}}});await f.enable(true);const r=await f.run();assert.ok(checked);assert.ok(f.seen.find(a=>a.phase==='critique').data.verificationResults.length);assert.equal(r.deliberationTrace.policyHash,'unchanged-policy')

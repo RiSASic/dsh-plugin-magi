@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # 阶段 C：有限交叉质询
 
 MAGI 3.2 在 3.1 独立投票旁新增 DeliberationEngine。默认 independent 不改变旧用户的调用协议；selective_critique 依据结构化主张及冻结证据决定是否追加；full_critique 是显式的一轮质询加一次独立复判。最大九次模型调用，预算可进一步缩小，不能由单次任务扩大宿主上限。

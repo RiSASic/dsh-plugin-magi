@@ -1,67 +1,35 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { UsageBudget } from '../lib/usage-budget.js'
-import { normalizeConfig } from '../lib/config.js'
-import { Settings31 } from '../lib/settings31.js'
-import { createVoteRunner } from '../lib/vote.js'
-import { createBus } from '../lib/bus.js'
-import { Ledger } from '../lib/ledger.js'
-const options = { system: 'synthetic', messages: [], maxTokens: 10 }
-const collect = async stream => { for await (const _ of stream) {} }
-test('Business budget: parallel reservations cannot exceed daily call cap; usage and restart persist', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'magi-usage-')); t.after(() => rm(dir, { recursive: true, force: true }))
-  const limits = { dailyMaxCalls: 1 }, usage = await new UsageBudget({ dir, limits: () => limits }).init()
-  let calls = 0
-  const ctx = { llm: { async *stream() { calls++; yield { type: 'usage', usage: { totalTokens: 7 } } } } }
-  const result = await Promise.allSettled(['melchior', 'casper'].map(key => collect(usage.context(ctx, key).llm.stream(options))))
-  assert.equal(result.filter(r => r.status === 'fulfilled').length, 1); assert.equal(calls, 1)
-  assert.equal(result.find(r => r.status === 'rejected').reason.code, 'MAGI_BUDGET')
-  assert.equal(Object.values(usage.snapshot().units).reduce((n, u) => n + u.observedTokens, 0), 7)
-  assert.deepEqual((await new UsageBudget({ dir, limits: () => limits }).init()).snapshot(), usage.snapshot())
-  limits.dailyMaxCalls = null; limits.monthlyMaxCalls = 1
-  await assert.rejects(collect(usage.context(ctx, 'casper').llm.stream(options)), /monthly/)
-  assert.equal(calls, 1)
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {UsageStatistics} from '../lib/usage-budget.js'
+import {normalizeConfig} from '../lib/config.js'
+import {Settings31} from '../lib/settings31.js'
+import {createVoteRunner} from '../lib/vote.js'
+import {createBus} from '../lib/bus.js'
+import {Ledger} from '../lib/ledger.js'
+async function fixture(t){const dir=await mkdtemp(join(tmpdir(),'magi100-usage-'));t.after(()=>rm(dir,{recursive:true,force:true}));return dir}
+test('Diagnostics never apply legacy daily/monthly calls, Token or money budgets',async t=>{
+ const dir=await fixture(t),usage=await new UsageStatistics({dir,limits:()=>({dailyMaxCalls:0,monthlyMaxCalls:0,dailyMaxTokens:1,monthlyMaxTokens:1,dailyMaxCost:0,monthlyMaxCost:0})}).init()
+ let calls=0;const ctx={llm:{async *stream(o){calls++;assert.equal(Object.hasOwn(o,'maxTokens'),false);yield{type:'text-delta',text:JSON.stringify({stance:'approve',confidence:.7,reason:'长中文科研输入仍然正常完成。',key_factors:[],risks:[],caveats:''})};yield{type:'usage',usage:{totalTokens:60000}};yield{type:'finish',reason:{kind:'stop'}}}}}
+ const runner=createVoteRunner({ctx,config:normalizeConfig({provider:'synthetic',model:'v1'}).config,usage,bus:createBus(),ledger:new Ledger({dir:join(dir,'ledger')})})
+ const input={voteId:'magi-long-input',question:'比较合成科研代码方案',context:'科研材料与代码：边界条件、数值误差、回归测试。'.repeat(5000),criticality:'normal',deliberationBudget:{maxTokens:1,maxCost:0}}
+ const r=await runner.runVote(input);assert.equal(r.coreStatus,'complete');assert.equal(calls,3);assert.equal(r.tally.approve,3)
+ await runner.runVote(input);assert.equal(calls,3)
+ assert.equal(Object.values(usage.snapshot().units).reduce((n,u)=>n+u.observedTokens,0),180000)
+ assert.deepEqual((await new UsageStatistics({dir}).init()).snapshot(),usage.snapshot())
 })
-test('Business budget: token admission, unknown pricing, unknown usage and failed persistence fail closed', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'magi-usage-')); t.after(() => rm(dir, { recursive: true, force: true }))
-  const limits = { dailyMaxTokens: 1 }, usage = await new UsageBudget({ dir, limits: () => limits }).init()
-  let calls = 0
-  const ctx = { llm: { async *stream() { calls++; yield { type: 'text-delta', text: 'no usage provided' } } } }
-  await assert.rejects(collect(usage.context(ctx, 'melchior').llm.stream(options)), /Token预算/); assert.equal(calls, 0)
-  limits.dailyMaxTokens = null; limits.dailyMaxCost = 1
-  await assert.rejects(collect(usage.context(ctx, 'melchior').llm.stream(options)), /可信价格/); assert.equal(calls, 0)
-  limits.dailyMaxCost = null
-  await collect(usage.context(ctx, 'melchior').llm.stream(options))
-  assert.equal(usage.snapshot().units.melchior.unknownUsage, 1)
-  assert.ok(usage.snapshot().units.melchior.reservedTokens > 10)
-  usage.doc.path = join(dir, 'missing-dir', 'usage.json')
-  await collect(usage.context(ctx, 'melchior').llm.stream(options))
-  assert.equal(calls, 2)
-  limits.dailyMaxCalls = 10
-  await assert.rejects(collect(usage.context(ctx, 'melchior').llm.stream(options)), /预算记录不可用/)
-  assert.equal(calls, 2)
+test('Diagnostic storage faults do not gate Provider streams or hide errors',async t=>{
+ const dir=await fixture(t),usage=await new UsageStatistics({dir}).init();usage.doc.path=join(dir,'absent','usage.json');let calls=0,degraded=0
+ const ctx={llm:{async *stream(){calls++;yield{type:'usage',usage:{totalTokens:9}}}}}
+ for await(const _ of usage.context(ctx,'melchior',()=>degraded++).llm.stream({})){}
+ assert.equal(calls,1);assert.equal(degraded,1);assert.equal(usage.snapshot().accountingStatus,'degraded')
+ const broken={llm:{async *stream(){throw Object.assign(new Error('provider offline'),{code:'PROVIDER_OFFLINE'})}}}
+ await assert.rejects(async()=>{for await(const _ of usage.context(broken,'casper').llm.stream({})){}},e=>e.code==='PROVIDER_OFFLINE')
 })
-test('Business budget preferences validate nullable limits and preserve unlimited defaults', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'magi-usage-settings-')); t.after(() => rm(dir, { recursive: true, force: true }))
-  const preferences = await new Settings31({ dir, config: normalizeConfig({}).config }).init(), settings = preferences.snapshot().settings
-  assert.ok(Object.values(settings.budgets).every(v => v === null))
-  settings.budgets.dailyMaxCalls = -1
-  await assert.rejects(preferences.save({ revision: 0, settings }), /dailyMaxCalls/)
-  settings.budgets.dailyMaxCalls = 0
-  await preferences.save({ revision: 0, settings })
-})
-test('Business budget: actual vote bridge admits one parallel stream and does not retry blocked units', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'magi-budget-vote-')); t.after(() => rm(dir, { recursive: true, force: true }))
-  let calls = 0
-  const ctx = { llm: { async *stream() { calls++; yield { type: 'text-delta', text: JSON.stringify({ stance: 'approve', confidence: .5, reason: 'synthetic result', key_factors: [], risks: [], caveats: '' }) }; yield { type: 'usage', usage: { totalTokens: 5 } };yield {type:'finish',reason:{kind:'stop'}} } } }
-  const config = normalizeConfig({ llmMode: 'live', provider: 'synthetic', model: 'synthetic-v1' }).config
-  const usage = await new UsageBudget({ dir, limits: () => ({ dailyMaxCalls: 1 }) }).init()
-  const runner = createVoteRunner({ ctx, config, usage, bus: createBus(), ledger: new Ledger({ dir: join(dir, 'ledger') }) })
-  const result = await runner.runVote({ question: 'synthetic budget validation', criticality: 'normal' })
-  assert.equal(calls, 1); assert.equal(result.opinions.filter(o => o.error).length, 2)
-  for (const o of result.opinions.filter(o => o.error)) assert.equal(o.attempts.length, 1)
-  assert.equal(usage.snapshot().units[Object.keys(usage.snapshot().units)[0]].observedTokens, 5)
+test('Preferences accept old budgets but omit them from effective settings and new saves',async t=>{
+ const dir=await fixture(t),prefs=await new Settings31({dir,config:normalizeConfig({}).config}).init();const s=prefs.snapshot();assert.equal(s.settings.budgets,undefined)
+ s.settings.budgets={dailyMaxTokens:1,monthlyMaxTokens:1,dailyMaxCost:0};s.settings.deliberator.maxTokens=64
+ await prefs.save({revision:s.revision,settings:s.settings});assert.equal(prefs.snapshot().settings.budgets,undefined);assert.equal(prefs.snapshot().settings.deliberator.maxTokens,undefined)
 })

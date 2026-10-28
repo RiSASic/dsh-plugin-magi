@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-synthesis",
-  "version": "3.4.0-alpha.3",
+  "version": "1.0.0",
   "description": "调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。",
   "type": "module",
   "license": "MIT",
@@ -31,7 +31,7 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5",
     "@deepseek-ai/dsh": "0.2.1-rc.3",
-    "dsh-plugin-magi-core": ">=3.4.0-alpha.1 <3.5.0-0"
+    "dsh-plugin-magi-core": ">=1.0.0 <2.0.0"
   },
   "icon": "./icon.svg"
 }

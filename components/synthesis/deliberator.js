@@ -1,4 +1,4 @@
-import { DocumentStore, digest, text, DEFAULT_DELIBERATOR, validateDeliberator, defaultRoute, routeFor, checkRoute, fields, modelJson, TaskBudget, DATA_BOUNDARY, privacyCheck, friendlyError, resolveOutputLanguage, outputLanguageInstruction } from '../../lib/component-sdk.js'
+import { DocumentStore, digest, text, DEFAULT_DELIBERATOR, validateDeliberator, defaultRoute, routeFor, checkRoute, fields, modelJson, CallGuard, DATA_BOUNDARY, privacyCheck, friendlyError, resolveOutputLanguage, outputLanguageInstruction } from '../../lib/component-sdk.js'
 /** Non-voting, append-only decision attachments. Never modifies business votes or permissions. */
 import {randomUUID} from 'node:crypto'
 
@@ -11,7 +11,7 @@ import {randomUUID} from 'node:crypto'
 const freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v)}return v}
 const arrays=['agreements','disagreements','factualDisputes','methodDisputes','valueDisputes','evidenceGaps','recommendedNextSteps','questionsForUser','limitations']
 const now=()=>new Date().toISOString()
-const contract='Return one JSON object with summary:string, unitSummaries:[{unit,stance,summary}], dissentSummary:[{unit,summary}], agreements:[], disagreements:[], factualDisputes:[], methodDisputes:[], valueDisputes:[], evidenceGaps:[], recommendedNextSteps:[], questionsForUser:[], limitations:[], evidenceReferences:[{sourceId,claimId?}]. All unnamed arrays contain short strings. unitSummaries must include exactly every real supplied unit with its unchanged stance (null for a failed unit); dissentSummary must include every actual dissenting unit. No votes/tally/approval fields. Do not introduce factual certainty: all narrative is an interpretation requiring independent verification. Reference only supplied source/claim IDs.'
+const contract='Return one JSON object with summary:string, unitSummaries:[{unit,stance,summary}], dissentSummary:[{unit,summary}], agreements:[], disagreements:[], factualDisputes:[], methodDisputes:[], valueDisputes:[], evidenceGaps:[], recommendedNextSteps:[], questionsForUser:[], limitations:[], evidenceReferences:[{sourceId,claimId?}]. All unnamed arrays contain short strings. unitSummaries must include exactly every real supplied unit with its unchanged stance (null for a failed unit); dissentSummary must include every actual dissenting unit. No votes/tally/approval fields. Do not introduce factual certainty: all narrative is an interpretation requiring independent verification. Evidence references may ONLY use decision.evidencePacket.sources[].sourceId and optional decision.evidencePacket.claims[].claimId belonging to that source. When evidencePacket is null, evidenceReferences MUST be []. Public opinions, unit names, public claim IDs, the proposal and critique questions are NOT evidence sources. Never invent source IDs.'
 export function synthesisInput(record,outputLanguage){
  const packet=record.evidencePacket?structuredClone(record.evidencePacket):null
  if(packet){const {sha256,...body}=packet;if(sha256!==digest(body))throw new Error('Evidence snapshot hash mismatch')}
@@ -62,21 +62,20 @@ export class DeliberatorService{
   return{reportId,voteId:input.voteId,status:report.status}
  }
  async run(report,input,settings,controller){
-  const config=settings.config,budget=new TaskBudget({maxCalls:1,maxCallsPerRound:1,maxTokens:config.maxInputTokens+config.maxTokens,maxCost:config.maxCost,timeoutMs:config.timeoutMs},{mock:report.mode==='mock',pricing:this.pricing}),timer=setTimeout(()=>controller.abort('timeout'),config.timeoutMs)
+  const config=settings.config,budget=new CallGuard({maxCalls:1,maxCallsPerRound:1,timeoutMs:config.timeoutMs},{mock:report.mode==='mock'}),timer=setTimeout(()=>controller.abort('timeout'),config.timeoutMs)
   let abortListener
   try{
    report.status='running';await this.persist(report);privacyCheck(input)
    const abort=new Promise((_,reject)=>{abortListener=()=>reject(new Error(controller.signal.reason==='timeout'?'Deliberator timeout':'Deliberator cancelled'));controller.signal.addEventListener('abort',abortListener,{once:true});if(controller.signal.aborted)abortListener()});abort.catch(()=>{})
    if(!this.adapter&&report.mode==='live')await Promise.race([checkRoute(this.ctx,settings.route),abort])
    const prompt=config.prompt+'\n'+contract+'\n'+outputLanguageInstruction(settings.outputLanguage),data={decision:input}
-   const reservation=budget.reserve({prompt,data},'synthesis',settings.route,config.maxTokens)
+   const reservation=budget.reserve(null,'synthesis')
    if(controller.signal.aborted)throw new Error('Cancelled')
    const fallback=deterministicSummary(input)
-   const result=await Promise.race([this.adapter?this.adapter({prompt,data:structuredClone(data),route:settings.route,signal:controller.signal,outputLanguage:settings.outputLanguage}):modelJson({ctx:this.usage?this.usage.context(this.ctx,'deliberator'):this.ctx,route:settings.route,prompt,data,signal:controller.signal,maxTokens:settings.route.maxTokens??config.maxTokens,temperature:config.passTemperature?config.temperature:undefined,stub:fallback,purpose:'magi-synthesis',onRetry:({nextMaxTokens})=>budget.retry({prompt,data},'synthesis-retry',settings.route,nextMaxTokens)}),abort])
+   const result=await Promise.race([this.adapter?this.adapter({prompt,data:structuredClone(data),route:settings.route,signal:controller.signal,outputLanguage:settings.outputLanguage}):modelJson({ctx:this.usage?this.usage.context(this.ctx,'deliberator'):this.ctx,route:settings.route,prompt,data,signal:controller.signal,temperature:config.passTemperature?config.temperature:undefined,stub:fallback,purpose:'magi-synthesis',onRetry:()=>budget.retry(null,'synthesis-retry')}),abort])
    budget.observe(result,reservation,settings.route);report.result=validateSynthesis(result.value,input)
-   if(budget.reservedTokens>budget.limits.maxTokens||config.maxCost!==null&&budget.cost>config.maxCost)throw new Error('Deliberator budget exceeded')
    report.status='completed'
-  }catch(e){report.result=null;report.status=controller.signal.aborted?(controller.signal.reason==='timeout'?'timeout':'cancelled'):e.code==='BUDGET'?'budget_exhausted':'failed';const friendly=friendlyError(e);report.error=friendly.message;report.errorKey=report.status==='failed'?(e.code==='MAX_TOKENS'?'error.outputLimit':'synthesis.failed'):'synthesis.'+report.status;report.errorDetail={code:e.code??null,stage:'synthesis',callNo:1,provider:settings.route.provider,model:settings.route.model,maxOutputTokens:settings.route.maxTokens??config.maxTokens,finishReason:e.diagnostics?.finishReason??e.truncation?.finishReason??null,attempts:e.diagnostics?.attempt??e.modelCalls??1,reasoningChars:e.diagnostics?.reasoningChars??e.truncation?.reasoningChars??null,raw:String(e.message??'').slice(0,300)}}
+  }catch(e){report.result=null;report.status=controller.signal.aborted?(controller.signal.reason==='timeout'?'timeout':'cancelled'):'failed';const friendly=friendlyError(e);report.error=friendly.message;report.errorKey=report.status==='failed'?(e.code==='MAX_TOKENS'?'error.outputLimit':'synthesis.failed'):'synthesis.'+report.status;report.errorDetail={code:e.code??null,stage:'synthesis',callNo:1,provider:settings.route.provider,model:settings.route.model,finishReason:e.diagnostics?.finishReason??e.truncation?.finishReason??null,attempts:e.diagnostics?.attempt??e.modelCalls??1,reasoningChars:e.diagnostics?.reasoningChars??e.truncation?.reasoningChars??null,raw:String(e.message??'').slice(0,300)}}
   finally{clearTimeout(timer);if(abortListener)controller.signal.removeEventListener('abort',abortListener);report.usage=budget.snapshot();report.finishedAt=now();await this.persist(report);this.bus?.publish({type:'synthesis',id:report.voteId,reportId:report.reportId,status:report.status})}
   return structuredClone(report)
  }

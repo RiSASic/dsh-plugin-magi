@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Bridge",
-    "description": "Recognizes important tasks covered by rules and summons MAGI at supported decision boundaries. It does not grant tool execution permission."
+    "description": "Provide MAGI tools and a usage reminder; the Agent decides whether to call. Review grants no execution permission."
   }
 }

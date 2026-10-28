@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent 联动",
-    "description": "识别符合规则的重要任务，在适当的决策关口召集 MAGI，不负责授予工具执行权限。"
+    "description": "向 Agent 提供 MAGI 工具与使用提醒，由 Agent 自主决定是否调用。审议不授予执行权限。"
   }
 }

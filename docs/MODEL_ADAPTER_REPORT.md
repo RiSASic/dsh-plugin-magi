@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.4 Model Adapter（阶段 A）
 
 基线 d9877d9378bef00ecfa86f82e0471ee957c4f564，DSH 0.2.1-rc.3 / Cordis 4.0.5。生产与源码 51 个文件核对：仅 package.json 的 gitHead、client.js 的构建提交标记不同；磁盘配置 integrationEnabled/reviewPlans=true，toolGate=false。生产认证 API 为 401，因此没有将磁盘核查称为运行中会话快照。原工作树依赖链接实际为 DSH 0.2.0-rc.2；开发在独立工作树使用核对过的 rc.3 依赖，不修改共享依赖。

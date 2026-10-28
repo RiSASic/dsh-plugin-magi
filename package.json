@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "3.4.0-alpha.3",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -40,8 +40,8 @@
     }
   },
   "meta": {
-    "title": "MAGI 三贤人",
-    "description": "把待决事项交给 MELCHIOR-1（科学家）、BALTHASAR-2（母亲）、CASPER-3（女人）三人格单元独立表决；通常事项多数决，敏感/重要事项须三票一致。"
+    "title": "MAGI",
+    "description": "三贤人多模型决策系统"
   },
   "keywords": [
     "dsh",
@@ -141,7 +141,9 @@
     "docs/COMPONENTIZATION_REPORT.md",
     "docs/MAGI34_TEST_REPORT.md",
     "docs/MAGI34_DEPLOYMENT.md",
-    "docs/MAGI34_SUMMARY_ZH.md"
+    "docs/MAGI34_SUMMARY_ZH.md",
+    "docs/MAGI_1.0_*.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -165,9 +167,11 @@
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
     "test:core:provider": "node tools/test-core-provider.mjs",
-    "build:components": "node tools/build-components.mjs",
-    "check:components": "node tools/check-components.mjs",
-    "test:components:web": "node tools/test-components-runtime.mjs"
+    "build:components": "node tools/build-components.mjs --output dist/magi100",
+    "check:components": "node tools/check-components.mjs dist/magi100",
+    "test:components:web": "node tools/test-components-runtime.mjs",
+    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi100",
+    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi100"
   },
   "engines": {
     "node": ">=22.12.0",

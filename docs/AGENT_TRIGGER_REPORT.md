@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.4 Agent Bridge 触发报告
 
 阶段 B 基于真实 DSH 0.2.1-rc.3 的运行时和类型定义，不修改宿主。宿主 API 的关键语义：

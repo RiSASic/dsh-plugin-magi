@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-magi-suite",
-  "version": "3.4.0-alpha.3",
-  "description": "三贤人多模型审议与 Agent 决策辅助系统",
+  "version": "1.0.0",
+  "description": "三贤人多模型决策系统",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -37,11 +37,11 @@
     "@deepseek-ai/dsh": "0.2.1-rc.3"
   },
   "dependencies": {
-    "dsh-plugin-magi-core": "3.4.0-alpha.3",
-    "dsh-plugin-magi-ui": "3.4.0-alpha.3",
-    "dsh-plugin-magi-agent-bridge": "3.4.0-alpha.3",
-    "dsh-plugin-magi-synthesis": "3.4.0-alpha.3",
-    "dsh-plugin-magi-code-review": "3.4.0-alpha.3"
+    "dsh-plugin-magi-core": "1.0.0",
+    "dsh-plugin-magi-ui": "1.0.0",
+    "dsh-plugin-magi-agent-bridge": "1.0.0",
+    "dsh-plugin-magi-synthesis": "1.0.0",
+    "dsh-plugin-magi-code-review": "1.0.0"
   },
   "icon": "./icon.svg"
 }

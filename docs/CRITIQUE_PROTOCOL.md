@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # 质询数据契约与停止规则
 
 第一轮输出仍包含 stance/confidence/reason/key_factors/risks/caveats，额外 claims：claimId、issueKey、kind、statement、position(yes/no/unknown)、sourceIds、riskLevel。issueKey 仅为模型报告的对齐线索，不是语义正确性的客观标签。

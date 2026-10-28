@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI max-tokens 截断：诊断与修复报告
 
 版本基线：`3.3.0-beta.2.json.5` · 运行 Profile：`/home/ritacuk/.dsh/profiles/web`

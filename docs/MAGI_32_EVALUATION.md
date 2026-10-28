@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.2 C/D 评测
 
 保留 evals/baselines 下旧五场景、50行/90次 Mock 单元调用，未重写。3.2 使用独立版本 magi32-cd-fixtures-1.0.0：一个有已知边界条件的 C 题、一个植入 reduce-empty 缺陷和一个干净代码对照。两次重复共24行。

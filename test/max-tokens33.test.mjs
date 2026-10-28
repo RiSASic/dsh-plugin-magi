@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { modelJson, TaskBudget, RETRY_MAX_TOKENS_CAP } from '../lib/model-json.js'
+import { modelJson, TaskBudget } from '../lib/model-json.js'
 import { DeliberationEngine } from '../lib/deliberation.js'
 import { DeliberatorService, deterministicSummary, synthesisInput } from '../lib/deliberator.js'
 import { DEFAULT_DELIBERATOR } from '../lib/deliberator-settings.js'
@@ -31,12 +31,12 @@ test('T1: 小输出上限截断 → MAX_TOKENS 结构化失败，残缺回答绝
   await assert.rejects(modelJson({ ctx, ...base, maxTokens: 2000 }), e => {
     assert.equal(e.code, 'MAX_TOKENS')
     assert.equal(e.diagnostics.finishReason, 'max-tokens')
-    assert.equal(e.diagnostics.maxOutputTokens, 2000)
+    assert.equal(e.diagnostics.maxOutputTokens, undefined)
     assert.equal(e.tokens.totalTokens, 2100)
     assert.match(e.message, /模型未完整结束：max-tokens/)
     return true
   })
-  assert.equal(seen[0].maxTokens, 2000)
+  assert.equal(seen[0].maxTokens, undefined)
   assert.equal(seen[0].provider, 'fixture')
 })
 
@@ -50,7 +50,7 @@ test('T2: 合理上限下正常完成，诊断带 attempts 与 maxOutputTokens',
   assert.equal(result.value.stance, 'approve')
   assert.equal(result.modelCalls, 1)
   assert.equal(result.attempts, 1)
-  assert.equal(result.maxOutputTokens, 4096)
+  assert.equal(result.maxOutputTokens, undefined)
   assert.equal(result.tokens.outputTokens, 20)
 })
 
@@ -84,10 +84,10 @@ test('T4: 截断后有界重试成功 —— 保留硬上限 + 压缩提示，�
   assert.equal(result.modelCalls, 2)
   assert.equal(result.attempts, 2)
   assert.equal(retries.length, 1)
-  assert.equal(retries[0].nextMaxTokens, 2000)
-  assert.equal(seen[0].maxTokens, 2000)
-  assert.equal(seen[1].maxTokens, 2000)
-  assert.ok(seen[1].system.includes('压到最短'))
+  assert.equal(retries[0].nextMaxTokens, undefined)
+  assert.equal(seen[0].maxTokens, undefined)
+  assert.equal(seen[1].maxTokens, undefined)
+  assert.ok(seen[1].system.includes('完整的合法 JSON'))
 })
 
 test('T5: 两次都截断 → 如实失败；重试保留用户硬上限', async () => {
@@ -104,7 +104,7 @@ test('T5: 两次都截断 → 如实失败；重试保留用户硬上限', async
   })
   assert.equal(retries.length, 1)
   assert.equal(seen.length, 2)
-  assert.equal(seen[1].maxTokens, 20000) // 40000 → 被 32000 硬顶夹住
+  assert.equal(seen[1].maxTokens, undefined) // 40000 → 被 32000 硬顶夹住
 })
 
 test('T6: 重试受预算限制 —— 钩子拒绝时不发起第二次调用，预算错误与截断可区分', async () => {
@@ -116,14 +116,13 @@ test('T6: 重试受预算限制 —— 钩子拒绝时不发起第二次调用�
   })
   await assert.rejects(modelJson({
     ctx, ...base, maxTokens: 2000,
-    onRetry: () => { throw Object.assign(new Error('任务预算耗尽'), { code: 'BUDGET' }) },
+    onRetry: () => { throw Object.assign(new Error('重试调用次数耗尽'), { code: 'CALL_LIMIT' }) },
   }), e => {
-    assert.equal(e.code, 'BUDGET')
+    assert.equal(e.code, 'CALL_LIMIT')
     assert.equal(e.truncation.finishReason, 'max-tokens') // 截断诊断仍随错误保留
     return true
   })
   assert.equal(calls, 1) // 没有绕过预算偷偷重投
-  assert.equal(errorKey('任务预算耗尽'), 'error.budget')
   assert.equal(errorKey('模型未完整结束：max-tokens'), 'error.outputLimit')
   assert.notEqual(friendlyError(Object.assign(new Error('模型未完整结束：max-tokens'), { code: 'MAX_TOKENS' })).message, '任务预算耗尽')
 })
@@ -301,14 +300,12 @@ test('T11: 取消后不重试；单次截断错误与 200k 任务总预算错误
     return true
   })
   assert.equal(calls, 1)
-  // 预算语义区分：TaskBudget 的 200000 是任务预留总预算，不是单次输出上限
-  const budget = new TaskBudget({ maxCalls: 9, maxCallsPerRound: 3, maxTokens: 200000, maxCost: null, timeoutMs: 60000 }, { mock: true })
-  budget.reserve({ prompt: 'p', data: {} }, 'initial', { provider: 'x', model: 'y' }, 2000)
-  assert.ok(budget.reservedTokens < 200000)
-  assert.equal(budget.snapshot().limits.maxTokens, 200000)
-  const tiny = new TaskBudget({ maxCalls: 9, maxCallsPerRound: 3, maxTokens: 5000, maxCost: null, timeoutMs: 60000 }, { mock: true })
-  tiny.reserve({ prompt: 'p', data: {} }, 'initial', { provider: 'x', model: 'y' }, 2000)
-  assert.throws(() => tiny.retry({ prompt: 'p', data: {} }, 'initial-retry', { provider: 'x', model: 'y' }, 4000), /任务预算耗尽/)
+  const guard = new TaskBudget({maxCalls:1,maxCallsPerRound:1,maxTokens:1,maxCost:0,timeoutMs:60000})
+  guard.reserve({prompt:'科研资料'.repeat(50000)},'initial')
+  guard.retry({},'retry')
+  assert.equal(guard.snapshot().limits.maxTokens,undefined)
+  assert.throws(()=>guard.retry({},'retry'),e=>e.code==='CALL_LIMIT')
+
 })
 
 // —— 测试辅助 ——

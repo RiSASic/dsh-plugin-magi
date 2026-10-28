@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 提交 HTTP 500 排查与修复报告
 
 日期：2026-10-27（Asia/Shanghai）。交付版本：`3.3.0-beta.2.http500.1`。

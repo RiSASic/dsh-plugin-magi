@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-magi-agent-bridge",
-  "version": "3.4.0-alpha.3",
-  "description": "识别符合规则的重要任务，在适当的决策关口召集 MAGI，不负责授予工具执行权限。",
+  "version": "1.0.0",
+  "description": "向 Agent 提供 MAGI 工具使用提醒，由 Agent 自主决定是否调用。",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -31,7 +31,7 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5",
     "@deepseek-ai/dsh": "0.2.1-rc.3",
-    "dsh-plugin-magi-core": ">=3.4.0-alpha.1 <3.5.0-0",
+    "dsh-plugin-magi-core": ">=1.0.0 <2.0.0",
     "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
     "@deepseek-ai/dsh-tools": "0.2.1-rc.3"
   },

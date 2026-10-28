@@ -1,6 +1,4 @@
 import { ComponentRegistry, CORE_API_VERSION } from './lib/component-registry.js'
-import { automationPolicy } from './lib/agent-bridge-policy.js'
-import { bridgeTask } from './lib/bridge-task.js'
 import { ModelCompatibility } from './lib/model-compatibility.js'
 import { optionalService } from './lib/optional-capabilities.js'
 /**
@@ -26,7 +24,7 @@ import { SettingsStore } from './lib/settings-store.js'
 import { Settings31 } from './lib/settings31.js'
 import { Settings32 } from './lib/settings32.js'
 import { DeliberationEngine } from './lib/deliberation.js'
-import { UsageBudget } from './lib/usage-budget.js'
+import { UsageStatistics } from './lib/usage-statistics.js'
 import { EvidenceBroker } from './lib/evidence-broker.js'
 import { hostEvidenceCollectors } from './lib/evidence-host.js'
 import { EvalRunner } from './lib/eval-runner.js'
@@ -82,7 +80,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   } }).init()
   const preferences32=await new Settings32(dataDir,()=>ctx.emit?.('system-prompt/change')).init()
   store.preferences31 = preferences
-  const usage = await new UsageBudget({ dir: dataDir, limits: () => preferences.snapshot().settings.budgets ?? {} }).init()
+  const usage = await new UsageStatistics({ dir: dataDir }).init()
   const modelCompatibility=await optionalService('modelCompatibility',()=>new ModelCompatibility({dir:dataDir,ctx,store,usage,logger}).init(),logger)
   ctx.on?.('llm/adapters-updated',()=>modelCompatibility.invalidate())
   const authorize = !legacy?undefined:(req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
@@ -128,7 +126,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
     name: 'magi_vote',
     description: VOTE_DESCRIPTION,
     parameters: {
-      retryEnhancement: { type:'string',description:'仅允许 critique：沿指定 voteId 对保留首轮重试质询，沿用预算，不重新调用首轮。' },
+      retryEnhancement: { type:'string',description:'仅允许 critique：沿指定 voteId 对保留首轮重试质询，不重新调用首轮。' },
       retryUnit: { type: 'string', description: '仅恢复指定 voteId 的失败单元（完整名称），成功单元不重新调用；单次有界恢复。' },
       voteId: { type: 'string', description: '可选幂等 ID（magi- 开头）；失败重试时沿用，先检查已有结果，避免重复模型调用。' },
       profileId: { type: 'string', description: '本次场景 ID（可选），不改变全局默认。' },
@@ -138,7 +136,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
       context: { type: 'string', description: '背景、约束、可选方案、已知数据。' },
       criticality: {
         type: 'string',
-        description: 'normal（默认，多数决）或 critical（敏感/重要事项，需三票一致）。留空时按敏感词自动判定。',
+        description: 'normal（默认，多数决）或 critical（敏感/重要事项，需三票一致）。留空时使用普通默认档位。',
       },
       label: { type: 'string', description: '这次表决的短标签，仅用于记录与显示。' },
     },
@@ -215,28 +213,18 @@ async function applyRuntime(ctx,rawConfig,legacy){
   }
   /* --------------------------------- 路由 ---------------------------------- */
 
-  const v3 = await finishV3({ ctx, store, runner, authorize, bridgeBudget:()=>preferences32.snapshot().settings.deliberation, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
+  const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'3.4.0-alpha.3',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.0.0',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
-    bridgeEnvironment:()=>({ctx,dir:prepared.dir,runner,policy:prepared.policy,store,configurationVersion:()=>prepared.profiles.doc.state.revision,budgetLimits:()=>preferences32.snapshot().settings.deliberation}),
+    bridgeEnvironment:()=>({ctx,dir:prepared.dir,runner,policy:prepared.policy,store,configurationVersion:()=>prepared.profiles.doc.state.revision}),
     uiEnvironment,
   }
   v3.components=()=>components.list()
   ctx.provide('magiCore',core)
-  // Stable fail-closed backstop stays with Core even while Bridge is unmounted.
-  if(!legacy)ctx.effect(()=>ctx.tools.guard(exec=>{
-    const d=ctx.tools.get(exec.name,exec.agent)
-    if(['magi_vote','magi_history','magi_personas','magi_review_proposal','magi_review_action','magi_profiles_list','magi_profiles_get','magi_policy_status'].some(name=>ctx.tools.get(name)===d)&&!(exec.name==='magi_personas'&&exec.arguments?.action==='export'))return
-    try{const p=prepared.policy.snapshot(),a=automationPolicy(p),task=bridgeTask(exec.agent)
-      const required=a.mode!=='off'&&(a.protectedTools.includes(exec.name)||a.mode==='required'&&task?.classification.level===1&&(task.classification.reason==='user_explicit'||a.scopes.includes(task.classification.scope))&&!a.excludedTools.includes(exec.name))
-      const bridge=components.slot('agentBridge')
-      if(required&&bridge.unavailable)return'MAGI 强制审议组件不可用；执行被阻断'
-    }catch{return'MAGI 强制策略不可验证；执行被阻断'}
-  }),'magi: permanent review backstop')
   if(legacy){const {createApi,API_PATHS}=await import('./lib/api.js');const api=createApi({...uiEnvironment(),ctx,authorize});for(const [key,path]of Object.entries(API_PATHS)){if(typeof api[key]==='function')ctx.effect(()=>ctx.webServer.register({kind:'exact',path,handler:api[key]}),'magi: '+path)}}
 
   logger.info?.(

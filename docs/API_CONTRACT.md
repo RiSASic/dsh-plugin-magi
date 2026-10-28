@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.0 API 与工具契约
 
 保留原 magi_vote/history/personas、HTTP GET/POST、SSE 和旧账本六字段意见。新字段均为兼容扩展。生产所有路由走 connection.requestRejection；写入额外要求有效同源 Origin、非 cross-site、application/json、大小/字段校验。未认证 401、跨站 403、错 Content-Type 415、revision 冲突 409、其他输入/策略拒绝 400。认证身份为宿主 operator，可管理其所有本地会话；Agent 不能用自报 sessionId 获得 operator 权限。

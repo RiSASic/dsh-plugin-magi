@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI 3.2 测试报告
 
 日期：2026-10-26，Asia/Shanghai。候选版本3.2.0-alpha.1，开发分支magi32-deliberation-findings。3.1基线提交05c8e42。交付提交见Git日志与最终中文报告。

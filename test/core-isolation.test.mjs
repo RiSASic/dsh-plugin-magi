@@ -43,20 +43,19 @@ async function fixture(t,{protocol='independent',fault,criticality='normal'}={})
   return {dir,ctx,calls,bus,ledger,usage,evidenceBroker,deliberation,settings,deps,runner,input,control,run:()=>runner.runVote(input)}
 }
 const expectCore = r => {assert.equal(r.coreStatus,'complete');assert.deepEqual(r.tally,{approve:3,reject:0});assert.equal(r.opinions.length,3);assert.equal(r.executionAuthorized,false)}
-for(const failure of ['broker','trace','usage-reserve','usage-settle','ledger','counter','checkpoint','synthesis-config','synthesis-run','policy'])test('FI actual LlmRuntime: '+failure+' cannot erase core',async t=>{
+for(const failure of ['broker','trace','usage-observe','ledger','counter','checkpoint','synthesis-config','synthesis-run','policy'])test('FI actual LlmRuntime: '+failure+' cannot erase core',async t=>{
   const f=await fixture(t,{protocol:failure==='broker'?'full_critique':'independent'})
   const boom=()=>{throw new Error('injected '+failure)}
   if(failure==='broker'){f.evidenceBroker.createEvidencePacket=boom;f.deliberation.run=boom}
   if(failure==='trace')f.deliberation.recordIndependent=boom
-  if(failure==='usage-reserve')f.usage.reserve=boom
-  if(failure==='usage-settle')f.usage.settle=boom
+  if(failure==='usage-observe')f.usage.observe=boom
   if(failure==='ledger')f.ledger.append=boom
   if(failure==='counter')f.ledger.nextSeq=boom
   if(failure==='checkpoint')f.ledger.checkpointVote=boom
   if(failure==='policy')f.deps.policy={snapshot:boom}
   if(failure.startsWith('synthesis'))f.deps.synthesizer={freezeSettings:failure==='synthesis-config'?boom:()=>({config:{enabled:true,mode:'automatic'}}),automatic:boom}
   const r=await createVoteRunner(f.deps).runVote(f.input);expectCore(r);assert.equal(f.calls.length,3)
-  if(['usage-reserve','usage-settle','policy','broker','ledger'].includes(failure))assert.equal(r.authorizationEligible,false)
+  if(['policy','broker','ledger'].includes(failure))assert.equal(r.authorizationEligible,false)
   if(failure==='ledger'){assert.equal(r.persistenceStatus,'unsaved');assert.equal(f.bus.recent().at(-1).result,r)}
   if(failure==='synthesis-run'){await new Promise(r=>setImmediate(r));assert.equal(r.enhancements.synthesis.status,'degraded')}
 })
@@ -68,7 +67,7 @@ for(const fault of ['disconnect','truncate','timeout'])test('FI partial '+fault+
   const recovered=await f.runner.retryUnit(f.input.voteId,units[2]);expectCore(recovered)
   assert.deepEqual(recovered.opinions.slice(0,2),old);assert.equal(f.calls.length,before+1);assert.equal(recovered.opinions[2].attempts.length,r.opinions[2].attempts.length+1);assert.equal(recovered.opinions[2].recoveryHistory.length,1);if(fault==='truncate')assert.equal(recovered.opinions[2].tokens.totalTokens,48);assert.equal((await f.ledger.read()).length,1)
   assert.equal((await f.ledger.get(f.input.voteId)).revision,1)
-  assert.ok(f.calls.every(c=>c.maxTokens===8000))
+  assert.ok(f.calls.every(c=>c.maxTokens===undefined))
   await assert.rejects(f.runner.retryUnit(f.input.voteId,units[2]),/只能重试/)
 })
 test('FI retry exhaustion: failed recovery cannot loop or reset voteId',async t=>{
@@ -86,17 +85,12 @@ test('FI explicit unreadable evidence never silently switches to argument mode',
 })
 for(const strict of [false,true])test('FI pricing exception strict='+strict,async()=>{
   const b=new TaskBudget({maxCalls:3,maxCallsPerRound:3,maxTokens:20000,maxCost:strict?1:null,timeoutMs:10000},{pricing:{reserve(){throw new Error('cost-meter missing')},actual(){throw new Error('missing price')}}})
-  if(strict)assert.throws(()=>b.reserve({},'initial',{},1000),/可信价格/)
-  else {const reservation=b.reserve({},'initial',{},1000);assert.equal(b.observe({tokens:{totalTokens:7}},reservation,{}),null);assert.equal(b.snapshot().cost,null)}
+  {const reservation=b.reserve({},'initial',{},1000);assert.equal(b.observe({tokens:{totalTokens:7}},reservation,{}),null);assert.equal(b.snapshot().cost,null)}
 })
-test('FI user strict money/token budget blocks before model calls, no silent removal',async t=>{
-  const f=await fixture(t);await assert.rejects(f.runner.runVote({...f.input,deliberationBudget:{maxCost:1}}));assert.equal(f.calls.length,0)
-  await assert.rejects(f.runner.runVote({...f.input,voteId:'magi-token-low',deliberationBudget:{maxTokens:64}}));assert.equal(f.calls.length,0)
+test('FI legacy money/Token fields do not block Core calls',async t=>{
+ const f=await fixture(t);const a=await f.runner.runVote({...f.input,deliberationBudget:{maxCost:0,maxTokens:1}});expectCore(a);assert.equal(f.calls.length,3)
 })
-for(const protocol of ['selective_critique','full_critique'])test('FI '+protocol+' thrown enhancement preserves all initial votes and denies execution',async t=>{
-  const f=await fixture(t,{protocol});f.deliberation.run=()=>{throw new Error('critique module failed')}
-  const r=await f.run();expectCore(r);assert.equal(r.deliberationComplete,false);assert.equal(r.enhancements.critique.status,'degraded');assert.equal(r.authorizationEligible,false);assert.equal(f.calls.length,3)
-})
+
 test('FI real trace filesystem failure keeps trace and full first round',async t=>{
   const f=await fixture(t,{protocol:'full_critique'});f.deliberation.doc.path=join(f.dir,'missing','trace.json');const r=await f.run();expectCore(r);assert.equal(r.deliberationTrace.initialVotes.length,3);assert.equal(r.deliberationTrace.persistenceStatus,'unsaved')
 })
@@ -168,7 +162,7 @@ test('FI plugin initialization: unavailable optional services still register nat
   const blocked=await ctx.tools.execute({name:'mutation_sentinel',arguments:{},callId:'blocked-fi',signal:new AbortController().signal})
   assert.equal(executed,false);assert.equal(blocked.isError,true)
 })
-test('FI provider-disclosed output ceiling is honored by direct adapter and modelJson',async()=>{
+test('FI direct adapter and modelJson delegate output defaults to DSH',async()=>{
   const {callUnit}=await import('../lib/llm-bridge.js'),{modelJson}=await import('../lib/model-json.js'),{PERSONAS}=await import('../lib/personas.js')
   const seen=[]
   const ctx={llm:{
@@ -182,7 +176,7 @@ test('FI provider-disclosed output ceiling is honored by direct adapter and mode
 
   await callUnit({ctx,config:normalizeConfig({provider:'p',model:'m',maxTokens:8192}).config,persona:PERSONAS[0],request:{question:'synthetic',criticality:'normal'}})
   await modelJson({ctx,route:{provider:'p',model:'m'},prompt:'synthetic',data:{},maxTokens:8192})
-  assert.deepEqual(seen,[1024,1024])
+  assert.deepEqual(seen,[undefined,undefined])
 })
 test('FI failed-unit recovery consumes retry budget without resetting initial phase admission',async t=>{
   const f=await fixture(t,{protocol:'full_critique',fault:'disconnect'});f.deliberation.run=async()=>{throw new Error('enhancement unavailable')};await f.run();f.control.fault=null

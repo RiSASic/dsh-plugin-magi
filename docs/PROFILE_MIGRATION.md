@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # 配置权威来源与迁移
 
 本轮采用明确分工的 MAGI 持久化权威，不把同一字段同时存入 DSH Config 和 MAGI 文件。DSH Settings 服务负责原生外壳的标准机制以及宿主是否可写；MAGI HTTP 写入还经过 Connection 认证、同源 Origin、JSON 类型与 revision 校验。DSH 普通 Config 中的旧 MAGI 参数是启动默认值，MAGI 自有设置存在后以已提交的专属服务为准。

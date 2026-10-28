@@ -1,3 +1,5 @@
+> 历史文档：1.0.0 已移除 MAGI Token/金额预算与 Bridge 强制自动触发。旧行为描述不适用于当前版本；请以 README 和 MAGI_1.0 文档为准。
+
 # MAGI Deliberator
 
 3.3.0-beta.1 将阶段F1实现为非投票的审议附件服务。前三台仍是唯一投票单元，normal/critical和权重算法不变。报告不含执行路径，不能改变Policy、Gateway或原生Approval。没有隐藏思维访问。

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "MAGI 三贤人",
-    "description": "把待决事项交给 MELCHIOR-1（科学家）、BALTHASAR-2（母亲）、CASPER-3（女人）三人格单元独立表决；通常事项多数决，敏感/重要事项须三票一致。"
+    "title": "MAGI",
+    "description": "三贤人多模型决策系统"
   },
   "components.name.core": "三贤人核心",
   "components.name.ui": "MAGI 界面",
@@ -9,5 +9,10 @@
   "components.name.synthesis": "第四综合器",
   "components.name.code-review": "代码审查",
   "components.name.suite": "组合管理",
-  "components.help": "打开设置时的已注册服务快照。实际运行状态和启停请查看 DSH 插件 → MAGI；磁盘更新按宿主提示重启。"
+  "components.help": "打开设置时的已注册服务快照。实际运行状态和启停请查看 DSH 插件 → MAGI；磁盘更新按宿主提示重启。",
+  "automation.integrationHelp": "向 Agent 提供 MAGI 工具与使用提醒，由 Agent 自主决定是否调用。",
+  "bridge.coverage": "支持 DSH 原生工具与提示词上下文的 Agent 可主动调用 MAGI；外部 Agent 的工具可见性取决于其宿主。审议不授予执行权限。",
+  "settings.automation.description": "Agent 联动、质询、综合报告和独立 Gateway 安全策略。",
+  "automation.policyLimits": "超时与审批有效期",
+  "synthesis.budget": "请求与采样设置"
 }

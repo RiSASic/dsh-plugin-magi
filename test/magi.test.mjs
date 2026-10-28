@@ -153,12 +153,12 @@ test('criticality：显式指定优先于敏感词', () => {
   assert.equal(resolveCriticality({ question: '随便问问', criticality: 'critical' }, config).criticality, 'critical')
 })
 
-test('criticality：命中敏感词自动升级并回传命中词', () => {
+test('criticality：未显式选择时使用普通默认，不做关键词升级', () => {
   const config = normalizeConfig({}).config
   const decision = resolveCriticality({ question: '把这份数据上传到公网' }, config)
-  assert.equal(decision.criticality, 'critical')
-  assert.equal(decision.source, 'keyword')
-  assert.ok(decision.matchedKeywords.includes('上传'))
+  assert.equal(decision.criticality, 'normal')
+  assert.equal(decision.source, 'default')
+  assert.deepEqual(decision.matchedKeywords, [])
 })
 
 test('criticality：普通议题保持 normal', () => {
@@ -180,8 +180,8 @@ test('config：非法值回落并记录 warnings（tieBreak 已取消）', () =>
   assert.equal(config.tieBreak, undefined, 'tieBreak 已从配置中移除')
   assert.equal(config.timeoutMs, DEFAULT_CONFIG.timeoutMs)
   assert.deepEqual(config.ui, { ...DEFAULT_CONFIG.ui })
-  assert.deepEqual(config.criticalKeywords, [...DEFAULT_CONFIG.criticalKeywords])
-  assert.ok(warnings.length >= 3)
+  assert.equal(config.criticalKeywords, undefined)
+  assert.ok(warnings.length >= 2)
 })
 
 test('config：保留不完整全局路由供调用层显式校验', () => {
@@ -417,12 +417,11 @@ test('端到端（桩）：一次 normal 表决产出完整结果并落账', asy
   }
 })
 
-test('端到端（桩）：敏感议题自动升级为 critical 并写入 notes', async () => {
-  const { result, frames, dir } = await runStubVote({ question: '要不要删除生产库里的旧表' })
+test('端到端（桩）：显式 critical 保留一致计票', async () => {
+  const { result, frames, dir } = await runStubVote({ question: '要不要删除生产库里的旧表', criticality:'critical' })
   try {
     assert.equal(result.criticality, 'critical')
-    assert.equal(result.criticalitySource, 'keyword')
-    assert.ok(result.notes.some((note) => note.includes('敏感词')))
+    assert.equal(result.criticalitySource, 'explicit')
     // critical 档下只有 3:0 才可能是 APPROVE
     if (result.tally.approve === 3) assert.equal(result.verdict, 'APPROVE')
     else assert.equal(result.verdict, 'VETO')
