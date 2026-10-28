@@ -18,7 +18,7 @@ const opinion=stance=>({stance,confidence:.99,reason:'公开依据',key_factors:
 async function fixture(t,{conflict=false,kind='fact',block,verifyDisagreement}={}){
  const dir=await mkdtemp(join(tmpdir(),'magi-alpha2-'));t.after(()=>rm(dir,{recursive:true,force:true}))
  const preferences32=await new Settings32(join(dir,'settings')).init(),config=normalizeConfig({llmMode:'live',provider:'transport-fixture',model:'no-network',stubDelayMs:0}).config,seen=[];let ordinaryCalls=0
- const ctx={llm:{async *stream(){ordinaryCalls++;yield{type:'text-delta',text:JSON.stringify(opinion('approve'))};yield{type:'usage',usage:{totalTokens:20}}}}}
+ const ctx={llm:{async *stream(options){let value=opinion('approve');if(options.system.includes('额外返回 claims')){const ix=snapshot.inputs.units.findIndex(p=>options.system.includes(p.prompt));value=(await adapter({phase:'initial',unit:PERSONAS[Math.max(ix,0)].unit,route:{provider:options.provider,model:options.model},data:{},prompt:options.system,signal:options.signal,snapshot:structuredClone(snapshot)})).value}else ordinaryCalls++;yield{type:'text-delta',text:JSON.stringify(value)};yield{type:'usage',usage:{totalTokens:20}}}}}
  const snapshot={config,profile:{id:'research',revision:3,sha256:'fixture-profile'},routes:PERSONAS.map(()=>({provider:'transport-fixture',model:'no-network'})),inputs:{units:PERSONAS.map(p=>({...p,sha256:digest(p.prompt)})),contract:{prompt:'binary JSON',sha256:'fixture-contract'}},policy:{sha256:'unchanged-policy',revision:5}}
  const broker=await new EvidenceBroker({dir:join(dir,'evidence'),settings:()=>({enabled:true})}).init(),packet=await broker.createEvidencePacket({profileId:'research',sources:[{sourceId:'S1',sourceType:'document',title:'Boundary',locator:'fixture:boundary',content:'Boundary material to inspect.'}],claims:[]})
  const adapter=async a=>{seen.push(a);if(block)await block(a);const ix=PERSONAS.findIndex(p=>p.unit===a.unit)
@@ -106,8 +106,8 @@ test('alpha2: only two materially involved units add two critique and two revisi
 })
 test('alpha2: parallel runner jobs freeze distinct evidence and settings; cancellation is isolated',async t=>{
  const f=await fixture(t,{conflict:true});await f.enable(true);const controller=new AbortController();controller.abort()
- const [cancelled,valid]=await Promise.all([f.runner.runVote({question:'cancelled',protocol:'full_critique',evidencePacketId:f.packet.packetId},{signal:controller.signal}),f.run({protocol:'full_critique'})])
- assert.equal(cancelled.deliberationComplete,false);assert.equal(cancelled.authorizationEligible,false);assert.equal(valid.deliberationComplete,true);assert.notEqual(cancelled.deliberationTrace.deliberationId,valid.deliberationTrace.deliberationId);assert.equal(cancelled.deliberationTrace.initialVotes.filter(v=>v.status==='cancelled').length,3);assert.ok(valid.deliberationTrace.finalVotes.every(v=>v.status==='completed'))
+ const [cancelled,valid]=await Promise.all([f.runner.runVote({question:'cancelled',protocol:'full_critique',evidencePacketId:f.packet.packetId},{signal:controller.signal}).catch(e=>e.result),f.run({protocol:'full_critique'})])
+ assert.equal(cancelled.deliberationComplete,false);assert.equal(cancelled.authorizationEligible,false);assert.equal(valid.deliberationComplete,true);assert.equal(cancelled.coreStatus,'failed');assert.equal(cancelled.opinions.filter(v=>v.status==='failed').length,3);assert.ok(valid.deliberationTrace.finalVotes.every(v=>v.status==='completed'))
 })
 
 test('alpha2 rollback export: old schema rejects no new enums and disabled critique stays disabled',()=>{

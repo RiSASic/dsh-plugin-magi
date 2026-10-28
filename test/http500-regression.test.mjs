@@ -95,15 +95,16 @@ test('HTTP500: parallel same voteId and completed retries share three mock calls
   assert.equal(f.calls(), 3)
 })
 
-test('HTTP500: failed ledger append emits persistence error, retains result across runner restart and retries without models', async t => {
+test('HTTP500: failed ledger append returns unsaved advisory, retains result across runner restart and retries without models', async t => {
   const f = await fixture(t)
   const append = f.ledger.append.bind(f.ledger)
   f.ledger.append = async () => { throw new Error('synthetic disk failure') }
-  await assert.rejects(f.runner.runVote(f.input), e => e.code === 'LEDGER_WRITE_FAILED' && e.voteId === f.input.voteId)
-  assert.equal(f.bus.recent().some(e => e.type === 'verdict'), false)
-  assert.equal(f.bus.recent().at(-1).stage, 'persistence')
+  const advisory = await f.runner.runVote(f.input)
+  assert.equal(advisory.persistenceStatus, 'unsaved')
+  assert.equal(advisory.authorizationEligible, false)
+  assert.equal(f.bus.recent().at(-1).type, 'verdict')
   const pending = await f.runner.lookupVote(f.input.voteId)
-  assert.equal(pending.persistence.status, 'pending')
+  assert.equal(pending.persistence.status, 'unsaved')
   assert.equal(pending.authorizationEligible, false)
   assert.deepEqual(pending.tally, { approve: 3, reject: 0 })
   f.ledger.append = append

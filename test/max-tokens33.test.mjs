@@ -67,7 +67,7 @@ test('T3: 隐藏推理耗尽输出预算 → 截断失败并记录 reasoningChar
   })
 })
 
-test('T4: 截断后有界重试成功 —— 上限翻倍 + 压缩提示，且只重试一次', async () => {
+test('T4: 截断后有界重试成功 —— 保留硬上限 + 压缩提示，且只重试一次', async () => {
   const seen = [], retries = []
   const ctx = ctxWith(function* (options) {
     seen.push(options)
@@ -84,13 +84,13 @@ test('T4: 截断后有界重试成功 —— 上限翻倍 + 压缩提示，且�
   assert.equal(result.modelCalls, 2)
   assert.equal(result.attempts, 2)
   assert.equal(retries.length, 1)
-  assert.equal(retries[0].nextMaxTokens, 4000)
+  assert.equal(retries[0].nextMaxTokens, 2000)
   assert.equal(seen[0].maxTokens, 2000)
-  assert.equal(seen[1].maxTokens, 4000)
+  assert.equal(seen[1].maxTokens, 2000)
   assert.ok(seen[1].system.includes('压到最短'))
 })
 
-test('T5: 两次都截断 → 如实失败；重试上限翻倍但受硬顶约束', async () => {
+test('T5: 两次都截断 → 如实失败；重试保留用户硬上限', async () => {
   const seen = [], retries = []
   const ctx = ctxWith(function* (options) {
     seen.push(options)
@@ -104,7 +104,7 @@ test('T5: 两次都截断 → 如实失败；重试上限翻倍但受硬顶约�
   })
   assert.equal(retries.length, 1)
   assert.equal(seen.length, 2)
-  assert.equal(seen[1].maxTokens, RETRY_MAX_TOKENS_CAP) // 40000 → 被 32000 硬顶夹住
+  assert.equal(seen[1].maxTokens, 20000) // 40000 → 被 32000 硬顶夹住
 })
 
 test('T6: 重试受预算限制 —— 钩子拒绝时不发起第二次调用，预算错误与截断可区分', async () => {

@@ -1,3 +1,4 @@
+import { optionalService } from './lib/optional-capabilities.js'
 import { DeliberatorService } from './lib/deliberator.js'
 /**
  * MAGI（三贤人）—— DeepSeek Harness 插件 · 宿主半。
@@ -92,16 +93,16 @@ export async function apply(ctx, rawConfig) {
     const effective = pref.settings.basic.enabled ? value : { ...value, integrationEnabled: false, reviewPlans: false, toolGate: false, autoExecutePreapproved: false }
     return { ...effective, sha256: digest({ policy: value.sha256, preferencesRevision: pref.revision, preferences32Revision:preferences32.snapshot().revision, enabled: pref.settings.basic.enabled }) }
   }
-  const evidenceBroker = await new EvidenceBroker({ dir: join(dataDir, 'evidence'), settings: () => preferences.snapshot().settings.evidence, collectors: hostEvidenceCollectors(ctx) }).init()
-  const deliberation=await new DeliberationEngine({dir:join(dataDir,'v32'),ctx,bus,usage}).init()
-  const findings=await new FindingStore(join(dataDir,'v32')).init()
-  const codeReview=await new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}).init()
+  const evidenceBroker = await optionalService('evidenceBroker', () => new EvidenceBroker({ dir: join(dataDir, 'evidence'), settings: () => preferences.snapshot().settings.evidence, collectors: hostEvidenceCollectors(ctx) }).init(), logger)
+  const deliberation=await optionalService('deliberation', () => new DeliberationEngine({dir:join(dataDir,'v32'),ctx,bus,usage}).init(), logger)
+  const findings=await optionalService('findings', () => new FindingStore(join(dataDir,'v32')).init(), logger)
+  const codeReview=await optionalService('codeReview', () => new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}).init(), logger)
   ctx.provide('magi32',{deliberation,codeReview,findings})
   ctx.effect(()=>()=>{deliberation.dispose();codeReview.dispose()},'magi32: task lifetime')
-  const synthesizer=await new DeliberatorService({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}).init()
+  const synthesizer=await optionalService('synthesizer', () => new DeliberatorService({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}).init(), logger)
   ctx.effect(()=>()=>synthesizer.dispose(),'magi33: synthesis lifetime')
   const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
-  const evaluations = await new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,presentation:()=>preferences.snapshot().settings }).init()
+  const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,presentation:()=>preferences.snapshot().settings }).init(), logger)
   ctx.effect(() => () => evaluations.dispose(), 'magi31: cancel evaluations')
 
   /* ---------------------------------- 工具 ---------------------------------- */
@@ -118,6 +119,7 @@ export async function apply(ctx, rawConfig) {
     name: 'magi_vote',
     description: VOTE_DESCRIPTION,
     parameters: {
+      retryUnit: { type: 'string', description: '仅恢复指定 voteId 的失败单元（完整名称），成功单元不重新调用；单次有界恢复。' },
       voteId: { type: 'string', description: '可选幂等 ID（magi- 开头）；失败重试时沿用，先检查已有结果，避免重复模型调用。' },
       profileId: { type: 'string', description: '本次场景 ID（可选），不改变全局默认。' },
       protocol: { type:'string',description:'independent / selective_critique / full_critique；缺省继承场景和全局默认' },
@@ -135,6 +137,7 @@ export async function apply(ctx, rawConfig) {
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
     },
     async execute(args, exec) {
+      if (args.retryUnit) return runner.retryUnit(args.voteId, args.retryUnit, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
       return runner.runVote(args, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
     },
   }))

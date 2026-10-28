@@ -38,8 +38,11 @@ test('Business budget: token admission, unknown pricing, unknown usage and faile
   assert.equal(usage.snapshot().units.melchior.unknownUsage, 1)
   assert.ok(usage.snapshot().units.melchior.reservedTokens > 10)
   usage.doc.path = join(dir, 'missing-dir', 'usage.json')
-  await assert.rejects(collect(usage.context(ctx, 'melchior').llm.stream(options)))
-  assert.equal(calls, 1)
+  await collect(usage.context(ctx, 'melchior').llm.stream(options))
+  assert.equal(calls, 2)
+  limits.dailyMaxCalls = 10
+  await assert.rejects(collect(usage.context(ctx, 'melchior').llm.stream(options)), /预算记录不可用/)
+  assert.equal(calls, 2)
 })
 test('Business budget preferences validate nullable limits and preserve unlimited defaults', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'magi-usage-settings-')); t.after(() => rm(dir, { recursive: true, force: true }))
