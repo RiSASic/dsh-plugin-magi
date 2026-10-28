@@ -42,7 +42,7 @@ Agent Bridge 仅向受支持的 DSH Agent 提供使用提醒。原生 MAGI 工�
 - [变更](CHANGELOG.md)
 
 ```sh
-npm test
+npm test  # 当前回归 324 项
 node tools/sync-client-locales.mjs --check
 node tools/build-components.mjs --output dist/magi100
 node tools/check-components.mjs dist/magi100

@@ -31,6 +31,6 @@ if(!local)run('git',['tag','-a',tag,'-m','MAGI 1.0.0 stable private release'])
 run('git',['push','origin','refs/tags/'+tag]);const checked=run('git',['ls-remote','origin','refs/tags/'+tag+'^{}']).split(/\s+/)[0];assert.equal(checked,sha)
 checkPrivate()
 const notes=join(directory,'RELEASE_NOTES.md');writeFileSync(notes,'# MAGI 1.0.0\n\n三贤人多模型决策系统。移除 MAGI Token/金额硬预算，Bridge 改为 Agent 自主调用。保留六组件、独立三票、质询、综合器和原生安全边界。\n\n源码提交：'+sha+'\n\n自动回归、隔离浏览器与生产实际 Provider/Agent 工具验收已通过。安装和回滚见源码 docs/MAGI_1.0_*.md。六包均为 1.0.0；校验见 SHA256SUMS。\n')
-const assets=[...build.packages.map(p=>join(directory,p.file)),join(directory,'BUILD.json'),join(directory,'SHA256SUMS'),join(directory,'install.mjs'),join(directory,'migrate.mjs')]
+const assets=[...build.packages.map(p=>join(directory,p.file)),join(directory,'BUILD.json'),join(directory,'SHA256SUMS'),join(directory,'install.mjs'),join(directory,'install-stable.mjs'),join(directory,'migrate.mjs')]
 const result=run(gh,['release','create',tag,'--repo',repo,'--verify-tag','--title','MAGI 1.0.0','--notes-file',notes,...assets]).trim();checkPrivate()
 console.log(JSON.stringify({repository:'https://github.com/'+repo,visibility:'PRIVATE',branch,commit:sha,tag,remoteTagCommit:checked,release:result,pushed:true}))

@@ -62,4 +62,5 @@ for(const group of groups){
 await writeFile(join(output,'BUILD.json'),JSON.stringify(manifest,null,2)+'\n')
 await cp(join(root,'tools/install-components.mjs'),join(output,'install.mjs'))
 await cp(join(root,'tools/magi34-migration.mjs'),join(output,'migrate.mjs'))
+await cp(join(root,'tools/install-stable.mjs'),join(output,'install-stable.mjs'))
 console.log(JSON.stringify({output,sourceCommit,sourceDirty,packages:manifest.packages.map(p=>({name:p.name,version:p.version,bytes:p.bytes}))}))
