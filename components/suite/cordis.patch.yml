@@ -1,0 +1,34 @@
+[
+  {
+    "id": "magi",
+    "disabled": true
+  },
+  {
+    "insert": [
+      {
+        "id": "magi-core",
+        "name": "dsh-plugin-magi-core"
+      },
+      {
+        "id": "magi-agent-bridge",
+        "name": "dsh-plugin-magi-agent-bridge"
+      },
+      {
+        "id": "magi-synthesis",
+        "name": "dsh-plugin-magi-synthesis"
+      },
+      {
+        "id": "magi-code-review",
+        "name": "dsh-plugin-magi-code-review"
+      },
+      {
+        "id": "magi-ui",
+        "name": "dsh-plugin-magi-ui"
+      },
+      {
+        "id": "magi-suite",
+        "name": "dsh-plugin-magi-suite"
+      }
+    ]
+  }
+]

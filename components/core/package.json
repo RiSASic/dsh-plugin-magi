@@ -1,0 +1,41 @@
+{
+  "name": "dsh-plugin-magi-core",
+  "version": "3.4.0-alpha.1",
+  "description": "MAGI core Cordis component",
+  "type": "module",
+  "license": "MIT",
+  "main": "core-entry.js",
+  "exports": {
+    ".": "./core-entry.js",
+    "./package.json": "./package.json",
+    "./sdk": "./lib/component-sdk.js"
+  },
+  "files": [
+    "core-entry.js",
+    "index.js",
+    "lib",
+    "profiles",
+    "evals",
+    "docs",
+    "locale",
+    "assets",
+    "icon.svg",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.0.5",
+    "@deepseek-ai/dsh": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.3"
+  }
+}

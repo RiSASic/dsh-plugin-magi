@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "3.3.0-beta.3.core.1",
+  "version": "3.4.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -133,7 +133,11 @@
     "docs/CORE_ARCHITECTURE.md",
     "docs/DEGRADATION_POLICY.md",
     "docs/FAULT_INJECTION_REPORT.md",
-    "docs/REGRESSION_REPORT.md"
+    "docs/REGRESSION_REPORT.md",
+    "components/**/*.js",
+    "docs/MODEL_ADAPTER_REPORT.md",
+    "docs/AGENT_TRIGGER_REPORT.md",
+    "docs/MAGI34_ARCHITECTURE.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -156,7 +160,8 @@
     "test:critique:web": "node tools/test-critique-runtime.mjs",
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
-    "test:core:provider": "node tools/test-core-provider.mjs"
+    "test:core:provider": "node tools/test-core-provider.mjs",
+    "build:components": "node tools/build-components.mjs"
   },
   "engines": {
     "node": ">=22.12.0",

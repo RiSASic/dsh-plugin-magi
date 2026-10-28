@@ -12,3 +12,15 @@
 ## 阶段 B
 
 新增 AgentBridge → Core runner；不经 Gateway 获取执行授权。宿主 turn-stopping 和工具 pre 是真实等待点，final guard 单调拒绝。规则与 PolicyStore 同源，记录只增加 agent-bridge.json（审议摘要、预算及原 voteId 引用），不复制业务账本。所有三票仍归原 runner。详见 AGENT_TRIGGER_REPORT.md。
+
+## 阶段 C1：实际组件 API v1
+
+组件为 `dsh-plugin-magi-core`（必需）、`-ui`、`-agent-bridge`、`-synthesis`、`-code-review`，组合包为 `-suite`。各自有独立 package.json、Cordis apply/inject、版本、patch 和资源清理。Core 不依赖可选组件包；增强仅依赖 Core，无循环包依赖。旧 lib 的几个路径只是源码测试兼容 re-export，发布 Core 不包含这些增强实现。
+
+`ctx.magiCore` 提供 apiVersion/version、runVote/lookupVote、registerComponent、components，以及四个明确环境工厂：synthesisEnvironment/codeReviewEnvironment/bridgeEnvironment/uiEnvironment。环境为现有稳定模型、配置、原生工具、历史接口，不让组件导入另一个包的任意 lib。`dsh-plugin-magi-core/sdk` 是带版本的模型 JSON、数据存储、策略识别和原生工具帮助函数契约；发布增强仅导入这个公共子路径。组件注册前检查 Core API=1、版本线=3.4，冲突及重复注册拒绝，其他组件不替换。
+
+Core 唯一持有模型路由/人格、SettingsStore、preferences31/32、ProfileRegistry、PolicyStore、UsageBudget、Ledger、投票恢复。组件不复制配置或账本。Synthesis 沿用 v33 报告；Code Review 沿用 v32 Findings/审查；Bridge 沿用 v3 自动摘要文件；UI 不持有审议数据。组件 dispose 移除自身 slot、工具/Hook/路由并取消自己任务。Core 中的强制审议后备 guard 不随 Bridge 消失。
+
+证据、质询、评测与旧 Gateway 本轮仍是 Core 内部可选模块，不宣称可单独升级。这些模块共享现有首轮/冻结证据/安全实现，继续拆包会扩大本轮迁移范围；普通表决仍经过已有隔离边界。独立 Code Review 包含 Finding 和宿主代码采集，避免把紧耦合三者再拆小包。Gateway 初始化失败时，模块化 Core 保留咨询工具，并由 Core 后备 guard 阻断强制动作。
+
+源码 `index.apply` 保留单包组合入口供既有回归/迁移基线验证；`core-entry.apply` 使用同一 applyRuntime 的模块模式，不重写表决引擎。发布 Suite 只装载模块模式，不能与旧单包实例同时启用。

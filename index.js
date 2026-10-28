@@ -1,6 +1,8 @@
+import { ComponentRegistry, CORE_API_VERSION } from './lib/component-registry.js'
+import { automationPolicy } from './lib/agent-bridge-policy.js'
+import { bridgeTask } from './lib/bridge-task.js'
 import { ModelCompatibility } from './lib/model-compatibility.js'
 import { optionalService } from './lib/optional-capabilities.js'
-import { DeliberatorService } from './lib/deliberator.js'
 /**
  * MAGI（三贤人）—— DeepSeek Harness 插件 · 宿主半。
  *
@@ -24,16 +26,12 @@ import { SettingsStore } from './lib/settings-store.js'
 import { Settings31 } from './lib/settings31.js'
 import { Settings32 } from './lib/settings32.js'
 import { DeliberationEngine } from './lib/deliberation.js'
-import { FindingStore } from './lib/findings.js'
-import { CodeReviewEngine } from './lib/code-review.js'
-import { createCodeCollector, createCheckRunner } from './lib/code-snapshot.js'
 import { UsageBudget } from './lib/usage-budget.js'
 import { EvidenceBroker } from './lib/evidence-broker.js'
 import { hostEvidenceCollectors } from './lib/evidence-host.js'
 import { EvalRunner } from './lib/eval-runner.js'
 import { readFile } from 'node:fs/promises'
 import { digest } from './lib/v3-state.js'
-import { createApi, API_PATHS } from './lib/api.js'
 import { normalizeConfig } from './lib/config.js'
 import { Ledger } from './lib/ledger.js'
 import { createBus } from './lib/bus.js'
@@ -67,8 +65,11 @@ function resolveSessionId(exec) {
   return candidates.find((value) => typeof value === 'string' && value !== '')
 }
 
-export async function apply(ctx, rawConfig) {
-  assertHostCapabilities(ctx)
+export async function apply(ctx, rawConfig) {await applyRuntime(ctx,rawConfig,true)}
+export async function applyCore(ctx, rawConfig) {return applyRuntime(ctx,rawConfig,false)}
+async function applyRuntime(ctx,rawConfig,legacy){
+  assertHostCapabilities(ctx,{web:legacy})
+  const components=new ComponentRegistry()
   const logger = ctx?.logger ?? console
   const { config, warnings } = normalizeConfig(rawConfig)
   for (const warning of warnings) logger.warn?.(`[magi] 配置提示：${warning}`)
@@ -84,7 +85,7 @@ export async function apply(ctx, rawConfig) {
   const usage = await new UsageBudget({ dir: dataDir, limits: () => preferences.snapshot().settings.budgets ?? {} }).init()
   const modelCompatibility=await optionalService('modelCompatibility',()=>new ModelCompatibility({dir:dataDir,ctx,store,usage,logger}).init(),logger)
   ctx.on?.('llm/adapters-updated',()=>modelCompatibility.invalidate())
-  const authorize = (req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
+  const authorize = !legacy?undefined:(req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
 
   const ledger = new Ledger({ dir: resolve(process.cwd(), config.ledgerDir), historyLimit: store.config().historyLimit })
   const bus = createBus({ retainVotes: true })
@@ -98,12 +99,16 @@ export async function apply(ctx, rawConfig) {
   }
   const evidenceBroker = await optionalService('evidenceBroker', () => new EvidenceBroker({ dir: join(dataDir, 'evidence'), settings: () => preferences.snapshot().settings.evidence, collectors: hostEvidenceCollectors(ctx) }).init(), logger)
   const deliberation=await optionalService('deliberation', () => new DeliberationEngine({dir:join(dataDir,'v32'),ctx,bus,usage}).init(), logger)
-  const findings=await optionalService('findings', () => new FindingStore(join(dataDir,'v32')).init(), logger)
-  const codeReview=await optionalService('codeReview', () => new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}).init(), logger)
+  let findings=components.slot('findings'),codeReview=components.slot('codeReview'),synthesizer=components.slot('synthesizer')
+  if(legacy){
+    const {FindingStore}=await import('./lib/findings.js'),{CodeReviewEngine}=await import('./lib/code-review.js'),{createCodeCollector,createCheckRunner}=await import('./lib/code-snapshot.js'),{DeliberatorService}=await import('./lib/deliberator.js')
+    findings=await optionalService('findings',()=>new FindingStore(join(dataDir,'v32')).init(),logger)
+    codeReview=await optionalService('codeReview',()=>new CodeReviewEngine({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,findings,deliberation,collect:createCodeCollector(ctx),checks:createCheckRunner(ctx,()=>preferences32.snapshot().settings),usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}).init(),logger)
+    synthesizer=await optionalService('synthesizer',()=>new DeliberatorService({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}).init(),logger)
+    ctx.effect(()=>()=>{codeReview.dispose();synthesizer.dispose()},'magi: legacy optional lifetime')
+  }
   ctx.provide('magi32',{deliberation,codeReview,findings})
-  ctx.effect(()=>()=>{deliberation.dispose();codeReview.dispose()},'magi32: task lifetime')
-  const synthesizer=await optionalService('synthesizer', () => new DeliberatorService({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}).init(), logger)
-  ctx.effect(()=>()=>synthesizer.dispose(),'magi33: synthesis lifetime')
+  ctx.effect(()=>()=>deliberation.dispose(),'magi: critique lifetime')
   const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
   const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,presentation:()=>preferences.snapshot().settings }).init(), logger)
   ctx.effect(() => () => evaluations.dispose(), 'magi31: cancel evaluations')
@@ -201,26 +206,41 @@ export async function apply(ctx, rawConfig) {
     },
   }))
 
+  if(legacy){
   const reviewOutput={schema:{type:'json'},render:(_a,value)=>[{type:'text',text:JSON.stringify(value,null,2)}]}
   ctx.tools.register(defineTool({name:'magi_code_review',description:'对明确限定文件、Diff、提交范围或待合并补丁进行三单元代码审查；只通过当前Agent宿主工具采集，不授权执行。需要显式files范围，commit_range仅审查当前检出终点。',parameters:{input:{type:'json',required:true}},output:reviewOutput,execute:(args,exec)=>codeReview.run(args.input,exec)}))
   ctx.tools.register(defineTool({name:'magi_code_verify',description:'验证已提交Finding修复；只执行用户在设置中登记的检查ID，仍受DSH工具权限及审批。没有完整针对性和回归证据时保持待验证。',parameters:{findingId:{type:'string',required:true},input:{type:'json',required:true}},output:reviewOutput,execute:(args,exec)=>codeReview.verify(args.findingId,args.input,exec)}))
 
+  }
   /* --------------------------------- 路由 ---------------------------------- */
 
-  const v3 = await finishV3({ ctx, store, runner, authorize, bridgeBudget:()=>preferences32.snapshot().settings.deliberation, ...prepared })
+  const v3 = await finishV3({ ctx, store, runner, authorize, bridgeBudget:()=>preferences32.snapshot().settings.deliberation, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
-  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings, synthesizer, modelCompatibility })
-  for (const [key, path] of Object.entries(API_PATHS)) {
-    const handler = api[key]
-    if (typeof handler !== 'function') continue
-    ctx.effect(() => {
-      const dispose = ctx.webServer.register({ kind: 'exact', path, handler })
-      return () => dispose()
-    }, `magi: ${path}`)
+  const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
+  const core={apiVersion:CORE_API_VERSION,version:'3.4.0-alpha.1',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+    registerComponent:(manifest,services)=>components.register(core,manifest,services),
+    synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
+    codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
+    bridgeEnvironment:()=>({ctx,dir:prepared.dir,runner,policy:prepared.policy,store,configurationVersion:()=>prepared.profiles.doc.state.revision,budgetLimits:()=>preferences32.snapshot().settings.deliberation}),
+    uiEnvironment,
   }
+  v3.components=()=>components.list()
+  ctx.provide('magiCore',core)
+  // Stable fail-closed backstop stays with Core even while Bridge is unmounted.
+  if(!legacy)ctx.effect(()=>ctx.tools.guard(exec=>{
+    const d=ctx.tools.get(exec.name,exec.agent)
+    if(['magi_vote','magi_history','magi_personas','magi_review_proposal','magi_review_action','magi_profiles_list','magi_profiles_get','magi_policy_status'].some(name=>ctx.tools.get(name)===d)&&!(exec.name==='magi_personas'&&exec.arguments?.action==='export'))return
+    try{const p=prepared.policy.snapshot(),a=automationPolicy(p),task=bridgeTask(exec.agent)
+      const required=a.mode!=='off'&&(a.protectedTools.includes(exec.name)||a.mode==='required'&&task?.classification.level===1&&(task.classification.reason==='user_explicit'||a.scopes.includes(task.classification.scope))&&!a.excludedTools.includes(exec.name))
+      const bridge=components.slot('agentBridge')
+      if(required&&bridge.unavailable)return'MAGI 强制审议组件不可用；执行被阻断'
+    }catch{return'MAGI 强制策略不可验证；执行被阻断'}
+  }),'magi: permanent review backstop')
+  if(legacy){const {createApi,API_PATHS}=await import('./lib/api.js');const api=createApi({...uiEnvironment(),ctx,authorize});for(const [key,path]of Object.entries(API_PATHS)){if(typeof api[key]==='function')ctx.effect(()=>ctx.webServer.register({kind:'exact',path,handler:api[key]}),'magi: '+path)}}
 
   logger.info?.(
     `[magi] 三贤人就绪：MELCHIOR-1 / BALTHASAR-2 / CASPER-3 · ` +
     `模型=${config.llmMode === 'stub' ? 'stub（离线桩）' : (config.model || '会话默认')} · 账本=${ledger.ledgerPath}`,
   )
+  return core
 }

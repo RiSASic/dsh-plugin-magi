@@ -1,0 +1,10 @@
+[
+  {
+    "insert": [
+      {
+        "id": "magi-agent-bridge",
+        "name": "dsh-plugin-magi-agent-bridge"
+      }
+    ]
+  }
+]
