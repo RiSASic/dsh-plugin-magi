@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Bridge",
-    "description": "Standalone entry (leave off when using MAGI). Recognizes important tasks covered by rules and summons MAGI at supported decision boundaries. It does not grant tool execution permission."
+    "description": "The outer switch selects standalone loading; when using MAGI, control this component in MAGI details. Recognizes important tasks covered by rules and summons MAGI at supported decision boundaries. It does not grant tool execution permission."
   }
 }

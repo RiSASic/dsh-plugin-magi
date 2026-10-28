@@ -17,7 +17,7 @@ MAGI_UI_LEGACY_ARCHIVE=<稳定3.3归档> node tools/test-component-ui-runtime.mj
 
 ## 覆盖与证据
 
-单元回归 333/333（原 329 + 4 个运行状态投影边界），无失败。组件 UI 实测输出在 `release-artifacts/magi34-ui/ui-result.json`；包更新证据在 package-updates.json。
+单元回归 333/333（原 329 + 4 个运行状态投影边界），无失败。另补跑原有组件回归入口的 14 项场景（包括可选功能故障、独立包回滚与不兼容组件拒绝），同样通过且无外部调用。该入口现在从发行清单读取版本；独立更新时显式声明 Core 的根级 peer，短临时归档路径避免 pnpm 编码文件名过长。组件 UI 实测输出在 `release-artifacts/magi34-ui/ui-result.json`；包更新证据在 package-updates.json。
 
 |用户要求|实际检查|
 |---|---|

@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-magi-synthesis",
   "version": "3.4.0-alpha.2",
-  "description": "独立装载入口（使用 MAGI 时无需开启）。 调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。",
+  "description": "外层开关仅供独立装载；随 MAGI 使用时，在 MAGI 详情启停组件。 调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",

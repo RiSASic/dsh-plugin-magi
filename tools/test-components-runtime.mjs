@@ -17,7 +17,7 @@ const meta = JSON.parse(await readFile(join(source, 'package.json')))
 const directory = resolve(process.argv[2] || join(source,'dist/magi34'))
 // Test the supplied archive, including its actual Client version, on the exact
 // declared Host. A stale workspace node_modules must fail before launching.
-meta.version='3.4.0-alpha.1'
+meta.version=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8')).packages.find(p=>p.group==='core').version
 const artifacts = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'magi34/C2-browser'))
 const home = await mkdtemp(join(tmpdir(), 'magi33-web-'))
 const profile = join(home, 'profiles', 'web')
@@ -77,7 +77,16 @@ try {
   initProfile(profile, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
   const actualHostVersion = dsh('--version').trim()
   assert.ok(actualHostVersion.includes(expectedDsh), 'Run browser checks in an isolated source copy with matching DSH dependencies')
-  if(process.env.MAGI_CORE_ONLY){const manifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));dsh('plugin','--profile','web','add',join(directory,manifest.packages.find(p=>p.group==='core').file),'--ignore-scripts','--offline','--save-exact')}else await installSuite({profile,directory,cli,env})
+  if(process.env.MAGI_CORE_ONLY){const manifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));dsh('plugin','--profile','web','add',join(directory,manifest.packages.find(p=>p.group==='core').file),'--ignore-scripts','--offline','--save-exact')}else {
+    await installSuite({profile,directory,cli,env})
+    // Independent component updates need Core declared at the profile peer boundary,
+    // as in production; a transitive Suite dependency is not a root peer for pnpm.
+    const coreArchive=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8')).packages.find(p=>p.group==='core')
+    dsh('plugin','--profile','web','add',join(directory,coreArchive.file),'--ignore-scripts','--offline','--save-exact')
+    const profileManifest=JSON.parse(await readFile(join(profile,'package.json'),'utf8'))
+    profileManifest.dsh.profile.bundles=profileManifest.dsh.profile.bundles.filter(name=>name!=='dsh-plugin-magi-core')
+    await writeFile(join(profile,'package.json'),JSON.stringify(profileManifest,null,2)+'\n')
+  }
   if(process.env.MAGI_SEED_DATA){await cp(join(process.env.MAGI_SEED_DATA,'settings'),join(home,'data'),{recursive:true});await cp(join(process.env.MAGI_SEED_DATA,'ledger'),join(home,'ledger'),{recursive:true})}
   await writeFile(join(home,'component-fixture.mjs'),await readFile(new URL('./component-host-fixture.mjs',import.meta.url)))
   await writeFile(join(profile,'cordis.patch.yml'),JSON.stringify([
@@ -197,9 +206,10 @@ try {
   await writeFile(join(artifacts,'lifecycle.json'),JSON.stringify({lifecycle,state:await request('/magi-component-fixture'),beforeHistory},null,2))
   await shot('suite-components')
   // Version replacement uses an isolated Host restart. Core's installed inode/path/hash must remain unchanged.
-  const variants=join(artifacts,'test-packages')
+  // Short temporary archive paths avoid pnpm's encoded file dependency segment exceeding filesystem limits.
+  const variants=join(home,'test-packages')
   const packVariant=(component,version,subdir,extra=[])=>{const target=join(variants,subdir);execFileSync(process.execPath,[join(source,'tools/build-components.mjs'),'--component',component,'--version',version,'--output',target,...extra],{cwd:source,stdio:'pipe'});return join(target,'dsh-plugin-magi-'+(component==='bridge'?'agent-bridge':component)+'-'+version+'.tgz')}
-  const codeUpdate=packVariant('code-review','3.4.0-alpha.2','code-update'),synthesisUpdate=packVariant('synthesis','3.4.0-alpha.2','synthesis-update'),badCode=packVariant('code-review','3.4.0-alpha.3','incompatible',['--core-api','99'])
+  const updatedVersion=meta.version+'.component-test.1',badVersion=meta.version+'.component-test.2';const codeUpdate=packVariant('code-review',updatedVersion,'code-update'),synthesisUpdate=packVariant('synthesis',updatedVersion,'synthesis-update'),badCode=packVariant('code-review',badVersion,'incompatible',['--core-api','99'])
   const initialManifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'))
   const originalArchive=group=>join(directory,initialManifest.packages.find(p=>p.group===group).file)
   const coreFile=join(profile,'node_modules/dsh-plugin-magi-core/package.json')
@@ -210,10 +220,10 @@ try {
     const path=join(profile,'pnpm-workspace.yaml'),workspace=await readFile(path,'utf8'),line=workspace.match(/^overrides: (\{.*\})$/m)
     assert.ok(line,'isolated offline overrides');const overrides=JSON.parse(line[1]);overrides['dsh-plugin-magi-'+group]='file:'+archive
     await writeFile(path,workspace.replace(line[0],'overrides: '+JSON.stringify(overrides)),{mode:0o600})
-    execFileSync('pnpm',['add','--ignore-scripts','--offline','--save-exact',archive],{cwd:profile,env,stdio:'pipe',timeout:120000})
+    try{execFileSync('pnpm',['add','--ignore-scripts','--offline','--save-exact',archive],{cwd:profile,env,stdio:'pipe',timeout:120000})}catch(error){throw new Error('Isolated component install failed: '+(error.stdout?.toString()??'')+(error.stderr?.toString()??''))}
     assert.deepEqual(await stamp(),coreStamp,'Core was not reinstalled')
     session=await launch()
-    state=await request('/magi-component-fixture');assert.equal(state.version,'3.4.0-alpha.1')
+    state=await request('/magi-component-fixture');assert.equal(state.version,meta.version)
     const actual=state.components.find(c=>c.service===(group==='synthesis'?'synthesizer':'codeReview'))
     if(expectedVersion){assert.equal(actual?.version,expectedVersion,JSON.stringify(state));if(group==='code-review')assert.equal(state.codeTool,true)}
     else{assert.equal(actual,undefined);assert.equal(state.codeTool,false);assert.ok(hostLog.includes('不兼容'))}
@@ -221,11 +231,11 @@ try {
     assert.equal((await request('/magi/api/syntheses?id='+generated.reportId)).status,'completed')
     upgrades.push({group,version:expectedVersion??'incompatible-rejected',coreUnchanged:true,coreStamp:await stamp(),historyCount:(await request('/magi/api/history?limit=100')).items.length})
   }
-  await replacePackage('code-review',codeUpdate,'3.4.0-alpha.2');checks.push('independent-code-review-package-update')
-  await replacePackage('synthesis',synthesisUpdate,'3.4.0-alpha.2')
-  await replacePackage('synthesis',originalArchive('synthesis'),'3.4.0-alpha.1');checks.push('independent-synthesis-package-rollback')
+  await replacePackage('code-review',codeUpdate,updatedVersion);checks.push('independent-code-review-package-update')
+  await replacePackage('synthesis',synthesisUpdate,updatedVersion)
+  await replacePackage('synthesis',originalArchive('synthesis'),meta.version);checks.push('independent-synthesis-package-rollback')
   await replacePackage('code-review',badCode,null);checks.push('incompatible-component-rejected-core-available')
-  await replacePackage('code-review',originalArchive('code-review'),'3.4.0-alpha.1')
+  await replacePackage('code-review',originalArchive('code-review'),meta.version)
   await writeFile(join(artifacts,'package-updates.json'),JSON.stringify({coreStamp,upgrades,externalModelCalls:0,requiresHostRestart:true,testVersionsOnly:true},null,2))
   await command('Page.navigate',{url:session.loginUrl});await until(()=>evaluate(`!![...document.querySelectorAll('button')].find(b=>(b.textContent+' '+b.title+' '+b.getAttribute('aria-label')).includes('MAGI'))`),'UI after component rollback')
 
@@ -253,7 +263,7 @@ try {
     await writeFile(join(artifacts,'legacy-rollback.json'),JSON.stringify({version:oldMeta.version,sourceCommit:oldMeta.gitHead,historyPreserved:historyBefore.length,latestAuditPreserved:true,removedOnlyNewPolicyField:true,nativeVote:result.value.coreStatus,realHost:expectedDsh,externalModelCalls:0},null,2))
     checks.push('whole-suite-stable33-rollback-history-and-native-vote')
   }
-  await writeFile(join(artifacts,'result.json'),JSON.stringify({version:meta.version,realHost:expectedDsh,realBrowser:true,modelMode:'synthetic LlmAdapter via actual Host',checks,modelCalls:0,externalModelCalls:0,browserErrors,components:state.components},null,2))
+  await writeFile(join(artifacts,'result.json'),JSON.stringify({version:meta.version,realHost:expectedDsh,realBrowser:true,modelMode:'Core stub (synthetic); no real Provider calls',checks,modelCalls:0,externalModelCalls:0,browserErrors,components:state.components},null,2))
   console.log(JSON.stringify({ok:true,checks:checks.length,artifacts,externalModelCalls:0}))
   }
 } catch(error){console.error(hostLog.replace(/([?&]token=)[^\s]+/g,'$1[redacted]').slice(-6000));throw error}

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Triad Core",
-    "description": "Standalone entry (leave off when using MAGI). Runs three independent models, personas, routing, vote counting and result recovery. Required for basic deliberation."
+    "description": "The outer switch selects standalone loading; when using MAGI, control this component in MAGI details. Runs three independent models, personas, routing, vote counting and result recovery. Required for basic deliberation."
   }
 }
