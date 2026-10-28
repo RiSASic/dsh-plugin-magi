@@ -316,7 +316,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
       modelCosts: null, evidenceCosts: null, evaluationRuns: evaluations?.unavailable ? null : evaluations?.list().length ?? 0,
       businessUsage: usage?.snapshot() ?? null,
       unitUsage, usageScope: '最近500条已落账投票；不含三单元全失败、连接测试或评测；非完整账单',
-      limitations: ['未配置可信价格，真实费用未知；设置日/月费用上限时拒绝业务模型调用', '工作区仅使用原生read；未挂载网络检索器', '业务Token预算使用保守预留，不是Provider tokenizer；评测预算独立执行'],
+      limitations: ['费用未知时仅显示诊断；不会因此阻断模型调用', '工作区仅使用原生read；未挂载网络检索器', 'Token 用量仅作诊断；模型上下文、生成长度和速率限制由 Provider 与 DSH 适配'],
     } })
     }
     if (req.method !== 'PUT') return sendJson(res, 405, { error: '只接受 GET/PUT' })
