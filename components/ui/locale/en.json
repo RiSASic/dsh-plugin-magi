@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MAGI Interface",
+    "description": "Standalone entry (leave off when using MAGI). Provides the EVA-style Japanese terminal, detailed deliberation, history and unified settings."
+  }
+}

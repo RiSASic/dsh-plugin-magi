@@ -30,11 +30,11 @@ for(const group of groups){
    await mkdir(join(stage,'evals'));await cp(join(root,'evals/cases.json'),join(stage,'evals/cases.json'))
    await mkdir(join(stage,'docs'));for(const file of ['CORE_ARCHITECTURE','CORE_DEPENDENCY_AUDIT','DEGRADATION_POLICY','API_CONTRACT','CONFIGURATION','MAGI34_ARCHITECTURE','MODEL_ADAPTER_REPORT','AGENT_TRIGGER_REPORT','COMPONENTIZATION_REPORT','MAGI34_TEST_REPORT','MAGI34_DEPLOYMENT','MAGI34_SUMMARY_ZH'])try{await cp(join(root,'docs',file+'.md'),join(stage,'docs',file+'.md'))}catch(e){if(e.code!=='ENOENT')throw e}
   }else{
-   for(const file of await readdir(join(root,'components',group)))if(file.endsWith('.js')){
+   for(const file of await readdir(join(root,'components',group)))if(file.endsWith('.js')&&file!=='client.js'){
     let code=await readFile(join(root,'components',group,file),'utf8')
     code=code.replaceAll("'../../lib/component-sdk.js'","'dsh-plugin-magi-core/sdk'")
     code=code.replaceAll("new URL('../../assets/","new URL('../assets/")
-    code=code.replaceAll("version:'3.4.0-alpha.1'",`version:'${meta.version}'`)
+    code=code.replaceAll("version:'3.4.0-alpha.2'",`version:'${meta.version}'`)
     if(coreApiOverride)code=code.replaceAll('coreApi:1',`coreApi:${Number(coreApiOverride)}`)
     await writeFile(join(stage,'lib',file),code)
    }
@@ -42,10 +42,18 @@ for(const group of groups){
   if(group==='ui'){
    for(const dir of ['assets','locale'])await cp(join(root,dir),join(stage,dir),{recursive:true})
    let client=await readFile(join(root,'lib/client.js'),'utf8')
-   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '3.4.0-alpha.1'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
+   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '3.4.0-alpha.2'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
    await writeFile(join(stage,'lib/client.js'),client)
   }
-  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'3.4.0-alpha.1'",`version:'${meta.version}'`))}
+  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'3.4.0-alpha.2'",`version:'${meta.version}'`))}
+  if(group==='suite')await cp(join(root,'components/suite/client.js'),join(stage,'lib/client.js'))
+  if(group==='suite'){await mkdir(join(stage,'docs'));for(const report of ['MAGI34_UI_UX_REPORT','MAGI34_UI_UX_TEST_REPORT','MAGI34_UI_UX_DEPLOYMENT'])await cp(join(root,'docs',report+'.md'),join(stage,'docs',report+'.md'))}
+  await mkdir(join(stage,'locale'),{recursive:true})
+  for(const language of ['en','zh','ja','zh-CN']){
+   const target=join(stage,'locale',language+'.json'),base=await readFile(target,'utf8').then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e;return {}})
+   const display=JSON.parse(await readFile(join(root,'components',group,'locale',(language==='zh-CN'?'zh':language)+'.json'),'utf8'))
+   await writeFile(target,JSON.stringify({...base,meta:display.meta},null,2)+'\n')
+  }
   await writeFile(join(stage,'package.json'),JSON.stringify(meta,null,2)+'\n')
   const packed=JSON.parse(execFileSync('npm',['pack','--json','--ignore-scripts','--pack-destination',output],{cwd:stage,encoding:'utf8',stdio:['ignore','pipe','pipe']}))[0]
   const file=packed.filename,sha256=createHash('sha256').update(await readFile(join(output,file))).digest('hex')

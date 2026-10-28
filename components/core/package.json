@@ -1,14 +1,15 @@
 {
   "name": "dsh-plugin-magi-core",
-  "version": "3.4.0-alpha.1",
-  "description": "MAGI core Cordis component",
+  "version": "3.4.0-alpha.2",
+  "description": "独立装载入口（使用 MAGI 时无需开启）。 负责三模型独立推理、人格、模型路由、计票及结果恢复。基础功能必需。",
   "type": "module",
   "license": "MIT",
   "main": "core-entry.js",
   "exports": {
     ".": "./core-entry.js",
     "./package.json": "./package.json",
-    "./sdk": "./lib/component-sdk.js"
+    "./sdk": "./lib/component-sdk.js",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "core-entry.js",
@@ -37,5 +38,6 @@
     "@deepseek-ai/dsh": "0.2.1-rc.3",
     "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
     "@deepseek-ai/dsh-tools": "0.2.1-rc.3"
-  }
+  },
+  "icon": "./icon.svg"
 }

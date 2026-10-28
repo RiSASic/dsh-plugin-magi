@@ -597,6 +597,12 @@
   "bridge.scopes": "審議範囲（research,architecture）",
   "bridge.limit": "タスクごとの自動審議上限",
   "components.title": "コンポーネント状態",
-  "components.help": "DSH プラグイン管理で個別に有効化できます。ディスク上の更新はホスト再起動が必要な場合があります。",
-  "compat.connected": "接続正常、投票プロトコルは未合格"
+  "components.help": "設定を開いた時点の登録済みサービスです。実行状態と切り替えは DSH プラグイン → MAGI で確認し、ファイル更新時は宿主の案内に従って再起動してください。",
+  "compat.connected": "接続正常、投票プロトコルは未合格",
+  "components.name.core": "三賢人コア",
+  "components.name.ui": "MAGI 画面",
+  "components.name.agent-bridge": "Agent 連携",
+  "components.name.synthesis": "第4モデル統合器",
+  "components.name.code-review": "コード審査",
+  "components.name.suite": "構成管理"
 }

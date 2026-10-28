@@ -597,6 +597,12 @@
   "bridge.scopes": "审议范围（research,architecture）",
   "bridge.limit": "每任务自动审议上限",
   "components.title": "组件状态",
-  "components.help": "增强组件可在 DSH 插件管理中单独启停。磁盘版本升级按升级说明执行，可能需要重启隔离宿主。",
-  "compat.connected": "基本连通正常，投票协议尚未通过"
+  "components.help": "打开设置时的已注册服务快照。实际运行状态和启停请查看 DSH 插件 → MAGI；磁盘更新按宿主提示重启。",
+  "compat.connected": "基本连通正常，投票协议尚未通过",
+  "components.name.core": "三贤人核心",
+  "components.name.ui": "MAGI 界面",
+  "components.name.agent-bridge": "Agent 联动",
+  "components.name.synthesis": "第四综合器",
+  "components.name.code-review": "代码审查",
+  "components.name.suite": "组合管理"
 }

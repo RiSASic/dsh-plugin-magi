@@ -1,13 +1,15 @@
 {
   "name": "dsh-plugin-magi-suite",
-  "version": "3.4.0-alpha.1",
-  "description": "MAGI suite Cordis component",
+  "version": "3.4.0-alpha.2",
+  "description": "三贤人多模型审议与 Agent 决策辅助系统",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./client": "./lib/client.js"
   },
   "files": [
     "core-entry.js",
@@ -29,6 +31,15 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
     }
   },
   "peerDependencies": {
@@ -36,10 +47,11 @@
     "@deepseek-ai/dsh": "0.2.1-rc.3"
   },
   "dependencies": {
-    "dsh-plugin-magi-core": "3.4.0-alpha.1",
-    "dsh-plugin-magi-ui": "3.4.0-alpha.1",
-    "dsh-plugin-magi-agent-bridge": "3.4.0-alpha.1",
-    "dsh-plugin-magi-synthesis": "3.4.0-alpha.1",
-    "dsh-plugin-magi-code-review": "3.4.0-alpha.1"
-  }
+    "dsh-plugin-magi-core": "3.4.0-alpha.2",
+    "dsh-plugin-magi-ui": "3.4.0-alpha.2",
+    "dsh-plugin-magi-agent-bridge": "3.4.0-alpha.2",
+    "dsh-plugin-magi-synthesis": "3.4.0-alpha.2",
+    "dsh-plugin-magi-code-review": "3.4.0-alpha.2"
+  },
+  "icon": "./icon.svg"
 }

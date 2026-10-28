@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Code Review",
+    "description": "Standalone entry (leave off when using MAGI). Analyzes code issues and manages findings, supporting evidence and review results."
+  }
+}

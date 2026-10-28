@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Fourth-model Synthesis",
+    "description": "Standalone entry (leave off when using MAGI). Uses a fourth model to summarize opinions, disagreements, risks and recommendations. It does not vote."
+  }
+}
