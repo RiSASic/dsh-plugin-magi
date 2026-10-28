@@ -1,50 +1,37 @@
-# 隔离部署与复现
+# 安装与验证
 
-实验版本不得直接发布正式版本或替换正在使用的 Web Profile。真实模型评测也不随安装启动。依赖必须与 package.json 的开发版本一致，禁止在已安装宿主 node_modules 上打补丁。
+本轮交付版本：3.3.0-beta.3.core.1，维护分支 magi-core-decoupling。实际 Web Profile 尚未升级。`dist/BUILD.json` 记录源码提交、归档路径及 SHA256；安装前核对版本和哈希。
+
+## 先在隔离副本复验
+
+不要通过工作树中指向宿主的 node_modules 链接安装依赖。独立检出后安装锁定的 DSH 0.2.1-rc.3 开发依赖，或用 MAGI_DEV_MODULES 引用精确版本的只读缓存。不要重建整个实际 Profile 依赖。
 
 ```sh
-# 当前工作树使用共享依赖链接时，推荐一次性隔离验证
-MAGI_CHROME="$CHROME_BINARY" node tools/verify-isolated.mjs
-
-# 或在独立检出目录安装锁定依赖
-pnpm install --frozen-lockfile --ignore-scripts
 npm test
+npm run locale:check
 npm run security:check
-mkdir -p dist
-npm pack --pack-destination dist --ignore-scripts
 npm run package:check
 npm run test:package
-# MAGI_CHROME 指向本机 Chrome/Chromium 可执行文件
-MAGI_CHROME="$CHROME_BINARY" npm run test:web
+npm run test:web
+npm run test:core:web
+# 可选，明确产生少量真实调用；默认测试不会运行
+node tools/test-core-provider.mjs --allow-live
 ```
 
-test:package 与 test:web 创建全新临时 DSH_HOME/Profile，使用真实 DSH 安装器和宿主。它们不复制账号密钥、真实会话、自动审批白名单或生产配置；模型适配器/llmMode 使用离线数据。浏览器截图和机器可读结果保存在环境变量 MAGI_ARTIFACT_DIR 指定的目录，测试结束删除临时 Profile。
+`tools/build-verified.mjs` 只从干净、已提交的源码构建，不打包测试注入器、凭据、运行数据或 node_modules。用户人格、五场景、语言、质询/综合器、Evidence 和 Policy 格式无需迁移，默认金额预算仍关闭。
 
-升级实际 Profile 前需备份 `.magi`、cordis.patch.yml、Profile package/lock 和当前插件归档；先在隔离副本验证自定义人格/三路模型/默认场景完全保留。确认 TEST_REPORT 中未通过项满足使用要求后，再由用户决定实际升级。本次不操作实际 Profile。
+## 实际维护步骤（尚未执行）
 
-模型评测的 start 需要 mode=live、confirmLive=true，并需要可审计的路由及预算；来源与费用无法确认时不得显示 0 成本或收益。普通离线命令见 EVALUATION_PROTOCOL.md。
-
-## 3.2.0-alpha.2 隔离交付
-
-本轮正式Web Profile仍保留3.1.0-alpha.1。候选只在临时Profile验证，不推送Release，不改审批/白名单。源码分支 magi32-cross-examination-alpha2，基于 b0c47be；保留 magi32-deliberation-findings 分支不动。
-
-将 CHROME_BINARY 设为本机可用的 Chrome/Chromium 路径后执行（脚本自行创建临时DSH_HOME、安装并启动真实Web，结束删除测试Profile）：
+1. 检查实际 Profile 是否有 Agent 任务、模型请求、投票、评测或待审批。确认有可恢复的完整备份，包括自定义 dataDir 和 ledgerDir，而不只是 Profile 内文件。
+2. 若需停止或重启正在使用的 DSH，先取得该次维护操作的用户授权；使用原有正常停止/启动流程。不要强制杀进程。
+3. 保存 Profile 的 package/lock/cordis.patch.yml、MAGI 数据/人格和当前已知可用归档。保留权限，不把凭据和私有历史提交 Git。
+4. 在维护窗口内，通过官方安装器安装本地归档：
 
 ```sh
-MAGI_CHROME="$CHROME_BINARY" \
-MAGI_ARTIFACT_DIR=release-artifacts/alpha2-final node tools/verify-isolated.mjs
-node tools/eval-cross-run.mjs
-node tools/security-check.mjs
+dsh plugin --profile web add ./dist/dsh-plugin-magi-3.3.0-beta.3.core.1.tgz --ignore-scripts --offline --save-exact
 ```
 
-隔离验证产物为 release-artifacts/alpha2-final/dist/dsh-plugin-magi-3.2.0-alpha.2.tgz；日志与截图在同目录。不要在源码根目录的共享node_modules链接上安装依赖。
+5. 正常启动，检查实际插件版本、单设置入口/五标签、三路 Model 与人格哈希、五场景、既有历史、Policy 白名单、Auto review 共存及审批。先做只读检查，再由用户按需发起少量表决；不要自动批量评测。
+6. 成功结果应显示 saved；若显示 unsaved，结果仍可查看，但不得拿它作为执行授权。原生权限仍由 DSH 决定。
 
-若需手动保留测试环境，应使用独立DSH_HOME与测试Profile，在该环境执行官方安装器：
-
-```sh
-DSH_HOME="$MAGI_TEST_HOME" dsh plugin --profile web add \
-  "$MAGI_CANDIDATE_ARCHIVE" --ignore-scripts --offline --save-exact
-DSH_HOME="$MAGI_TEST_HOME" dsh --profile web --host 127.0.0.1 --port 0 --no-open
-```
-
-MAGI_TEST_HOME 必须为新建隔离目录，不能指向 ~/.dsh；归档路径使用本次产物绝对路径。首次迁移只补 preferences32 两个开关字段，总开关关闭；已有自定义协议仍保留，需用户明确启用后才执行。真实调用不是安装步骤，另按 MAGI_32_EVALUATION.md 审查并手动启动。
+本轮已完成临时 Host/浏览器、包生命周期与备份恢复演练；它们不表示已取得真实 Host 维护重启许可。回滚见 ROLLBACK.md。
