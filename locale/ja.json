@@ -586,5 +586,14 @@
   "compat.limited": "一部機能に制限",
   "compat.failed": "テスト失敗",
   "compat.stale": "期限切れ：再テストしてください",
-  "error.contentFiltered": "Provider により出力がフィルタされ、有効票はありません"
+  "error.contentFiltered": "Provider により出力がフィルタされ、有効票はありません",
+  "bridge.mode.off": "オフ",
+  "bridge.mode.suggest": "提案",
+  "bridge.mode.rules": "ルールで自動",
+  "bridge.mode.required": "選択したツール境界で必須",
+  "bridge.coverage": "候補形成後のターン終了時とツール実行前に審議します。表示済みテキストは取り消せません。外部 Agent は保証対象外です。審議は実行権限を付与しません。通常会話・読取調査では投票しません。",
+  "bridge.last": "最新の起動 / スキップ理由",
+  "bridge.protectedTools": "保護するツール名（カンマ区切り）",
+  "bridge.scopes": "審議範囲（research,architecture）",
+  "bridge.limit": "タスクごとの自動審議上限"
 }

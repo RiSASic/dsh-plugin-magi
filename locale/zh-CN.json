@@ -586,5 +586,14 @@
   "compat.limited": "部分能力受限",
   "compat.failed": "检测失败",
   "compat.stale": "结果已过期，请重新检测",
-  "error.contentFiltered": "Provider 已过滤输出，本单元未产生有效投票"
+  "error.contentFiltered": "Provider 已过滤输出，本单元未产生有效投票",
+  "bridge.mode.off": "关",
+  "bridge.mode.suggest": "建议",
+  "bridge.mode.rules": "按规则自动",
+  "bridge.mode.required": "强制（所选范围的工具关口）",
+  "bridge.coverage": "在候选形成后的回合关闭及工具前检查。已流式显示的正文无法撤回；外部子 Agent 不保证覆盖。审议不授予执行权限。普通聊天、只读勘察不自动表决。",
+  "bridge.last": "最近触发 / 未触发原因",
+  "bridge.protectedTools": "强制保护的工具名（逗号分隔）",
+  "bridge.scopes": "审议范围（research,architecture）",
+  "bridge.limit": "每任务自动审议上限"
 }

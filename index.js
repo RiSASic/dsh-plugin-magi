@@ -207,7 +207,7 @@ export async function apply(ctx, rawConfig) {
 
   /* --------------------------------- 路由 ---------------------------------- */
 
-  const v3 = await finishV3({ ctx, store, runner, authorize, ...prepared })
+  const v3 = await finishV3({ ctx, store, runner, authorize, bridgeBudget:()=>preferences32.snapshot().settings.deliberation, ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings, synthesizer, modelCompatibility })
   for (const [key, path] of Object.entries(API_PATHS)) {

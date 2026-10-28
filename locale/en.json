@@ -586,5 +586,14 @@
   "compat.limited": "Limited capability",
   "compat.failed": "Test failed",
   "compat.stale": "Expired; test again",
-  "error.contentFiltered": "Provider filtered the output; no valid vote"
+  "error.contentFiltered": "Provider filtered the output; no valid vote",
+  "bridge.mode.off": "Off",
+  "bridge.mode.suggest": "Suggest",
+  "bridge.mode.rules": "Automatic by rules",
+  "bridge.mode.required": "Required at selected tool boundaries",
+  "bridge.coverage": "Reviews formed candidates at turn stopping and before tools. Already streamed text cannot be withheld. External agents are not guaranteed. Review grants no permission. Ordinary chat and read-only exploration do not trigger votes.",
+  "bridge.last": "Latest trigger / skip reason",
+  "bridge.protectedTools": "Protected tool names (comma separated)",
+  "bridge.scopes": "Review scopes (research,architecture)",
+  "bridge.limit": "Automatic reviews per task"
 }
