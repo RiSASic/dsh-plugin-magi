@@ -137,7 +137,11 @@
     "components/**/*.js",
     "docs/MODEL_ADAPTER_REPORT.md",
     "docs/AGENT_TRIGGER_REPORT.md",
-    "docs/MAGI34_ARCHITECTURE.md"
+    "docs/MAGI34_ARCHITECTURE.md",
+    "docs/COMPONENTIZATION_REPORT.md",
+    "docs/MAGI34_TEST_REPORT.md",
+    "docs/MAGI34_DEPLOYMENT.md",
+    "docs/MAGI34_SUMMARY_ZH.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -161,7 +165,9 @@
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
     "test:core:provider": "node tools/test-core-provider.mjs",
-    "build:components": "node tools/build-components.mjs"
+    "build:components": "node tools/build-components.mjs",
+    "check:components": "node tools/check-components.mjs",
+    "test:components:web": "node tools/test-components-runtime.mjs"
   },
   "engines": {
     "node": ">=22.12.0",

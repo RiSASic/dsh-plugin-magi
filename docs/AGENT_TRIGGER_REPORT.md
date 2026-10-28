@@ -18,7 +18,7 @@ Level 1：用户明确“用 MAGI 审议/表决”；或用户任务符合 resea
 
 Level 2：显式 protectedTools，或 required 模式所选任务范围中的非排除工具。必须已有有效候选；审议完整、持久化前提满足、critical APPROVE 才具备这一额外前提。不完整、否决、预算耗尽、策略故障或候选缺失均 deny；最终 guard 检查同一次工具执行身份上的准入记录。仅用已注册的内部工具定义身份豁免 MAGI 咨询，不能用 magi_ 名称前缀绕过；人格 export 不豁免。
 
-触发原因 user_explicit / critical_plan / protected_action；未触发原因含 disabled / ordinary_task / read_only_excluded / candidate_not_formed / scope_excluded / suggested_review / candidate_cached / result_already_delivered / BRIDGE_BUDGET。agent_requested 主动工具仍可用；显式工具调用由原 ReviewService 处理，不声称它与 Bridge 共用跨入口审议凭据。
+触发原因 user_explicit / critical_plan / protected_action；未触发原因含 disabled / ordinary_task / read_only_excluded / candidate_not_formed / scope_excluded / suggested_review / candidate_cached / result_already_delivered / BRIDGE_BUDGET。agent_requested 表示主动提案工具的真实结果。Bridge在tools/result仅观察自己登记的原生工具，回查Core记录，核对session/turn、候选、策略及保存配置，再复用同一候选，不能仅凭工具返回的自报信息放行。旧候选/任务/策略不会取得准入。未知usage保守占满本任务Token额度，已知用量保留真实统计。
 
 **纯文本边界：候选在关闭回合前接受审议，但其正文可能已经流式显示。此机制不保证显示前审议，不撤回已显示内容，不把纯文本输出当作受保护执行。** 未匹配词法规则的语义重要方案可能不触发；没有额外付费语义分类器。可显式要求 MAGI、主动调用工具，或登记保护工具。进程外 Codex/其他外部子 Agent 不承诺覆盖；其实际宿主工具调用如经过同一 ToolRuntime 才适用工具关口。
 
@@ -36,13 +36,14 @@ dispose 取消运行中的请求并卸载自己的 turn-stopping/pre/guard，不
 
 ## 实测证据
 
-`release-artifacts/magi34/B/regression.log`：322 项通过（含9项 Bridge 决策/真实 ToolRuntime 测试）。`B/browser/scenarios.json`：真实隔离 DSH、真实 Agent Loop、真实浏览器、确定性合成 Adapter，外部调用0：
+`release-artifacts/magi34/B/regression.log`：阶段 B 当时322 项通过，最终增加精确MiMo和主动工具复用后329项（含10项 Bridge 决策/真实 ToolRuntime 测试）。`B-suite-browser/scenarios.json`：真实隔离 DSH、真实 Agent Loop、真实浏览器、确定性合成 Adapter，外部调用0；最终Suite增加主动工具场景，共11项：
 
 |场景|MAGI 模型调用|工具体|
 |---|---:|---|
 |普通聊天|0|无|
 |普通只读勘察（真实 bridge_read）|0|只读|
 |显式 MAGI|3|无|
+|主动提案工具 + 回合结束|3|没有额外再投3次|
 |科研候选|3|无|
 |重大架构候选|3|无|
 |已形成候选的保护工具|3|执行1次，仍经原生链|

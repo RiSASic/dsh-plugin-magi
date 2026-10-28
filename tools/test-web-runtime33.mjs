@@ -1,3 +1,4 @@
+import {installSuite} from './install-components.mjs'
 /** MAGI 3.3: boot a disposable real DSH Web profile from the packed archive. Stub only. */
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, readFile, symlink, realpath, rm, readdir, access } from 'node:fs/promises'
@@ -69,7 +70,7 @@ try {
   await symlink(modules, join(home, 'profiles', 'node_modules'), 'dir')
   await symlink(modules, join(home, 'node_modules'), 'dir')
   initProfile(profile, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
-  dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
+  if(process.env.MAGI_SUITE_DIR)await installSuite({profile,directory:process.env.MAGI_SUITE_DIR,cli,env});else dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
   // Catalog-only offline provider: no credentials, model HTTP, or live calls.
   await writeFile(join(home, 'catalog-fixture.mjs'), `import {LlmAdapter} from '@deepseek-ai/dsh-llm';
 export const name='magi-ui-catalog-fixture'; export const inject=['llm'];
@@ -79,7 +80,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
     { insert: [{ id: 'magi-ui-catalog', name: join(home, 'catalog-fixture.mjs') }] },
     { id: 'locale', config: { preference: 'zh' } },
-    { id: 'magi', config: { llmMode: 'stub', stubDelayMs: 0, dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
+    { id: process.env.MAGI_SUITE_DIR?'magi-core':'magi', config: { llmMode: 'stub', stubDelayMs: 0, dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
   ]), { mode: 0o600 })
   const launch = async () => {
     host = spawn(process.execPath, [cli, '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], { cwd: home, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -207,6 +208,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   assert.equal((await magiTabs()).length, 5)
   await clickMagiTab(0)
   assert.ok((await evaluate(`document.querySelector('.magi-native-settings').textContent`)).includes('常用'))
+  if(process.env.MAGI_SUITE_DIR)assert.ok((await evaluate(`document.querySelector('.magi-component-status').textContent`)).includes('dsh-plugin-magi-synthesis'))
   await shot('settings-common-zh')
   await setSelect('默认审议级别', 'critical'); await wait(1400)
   assert.equal((await request('/magi/api/settings')).settings.basic.defaultCriticality, 'critical')
@@ -242,6 +244,7 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
   const savedModel = await request('/magi/api/config')
   assert.equal(savedModel.config.unitRoutes.melchior?.mode, 'fixed', await evaluate(`document.querySelector('.magi-native-settings').innerText`))
   await setSelect('模型来源', 'default'); await wait(1100)
+  assert.ok((await evaluate(`document.querySelector('.magi-compatibility-status').textContent`)).includes('未测试'))
   await shot('settings-models-zh')
   // Host catalog can be temporarily unavailable. Manual IDs still autosave.
   await closeSettings()
@@ -330,14 +333,15 @@ export function apply(ctx){ctx.effect(()=>ctx.llm.registerAdapter(['magi-ui-fixt
 
   const patchPath = join(profile, 'cordis.patch.yml')
   const patch = yaml.load(await readFile(patchPath, 'utf8'))
-  patch.find(item => item.id === 'magi').disabled = true
+  if(process.env.MAGI_SUITE_DIR&&!patch.some(item=>item.id==='magi-ui'))patch.push({id:'magi-ui'})
+  patch.find(item => item.id === (process.env.MAGI_SUITE_DIR?'magi-ui':'magi')).disabled = true
   await writeFile(patchPath, JSON.stringify(patch), { mode: 0o600 })
   await until(async () => (await fetch(session.base + '/magi/api/config', { headers: { cookie: session.cookie } })).status === 404, 'disabled routes')
   await openSettingsShell()
   assert.equal((await magiNavs()).length, 0)
   await shot('settings-disabled')
   await closeSettings()
-  patch.find(item => item.id === 'magi').disabled = false
+  patch.find(item => item.id === (process.env.MAGI_SUITE_DIR?'magi-ui':'magi')).disabled = false
   await writeFile(patchPath, JSON.stringify(patch), { mode: 0o600 })
   await until(async () => (await fetch(session.base + '/magi/api/config', { headers: { cookie: session.cookie } })).ok, 're-enabled routes')
   await openMagiSettings()

@@ -11,8 +11,8 @@ function* textStream(text){yield{type:'block-start',index:0,blockType:'text'};yi
 export function apply(ctx){
  const state={bodies:0,driverCalls:0,feedback:0,autoChecks:0,errors:[]},handles=[]
  ctx.on('agent/error',({error})=>state.errors.push(error?.code??error?.message))
- ctx.tools.register(defineTool({name:'bridge_read',description:'Synthetic read-only state observation',parameters:{},output:{schema:{type:'json'}},execute:()=>({read:true})}))
- ctx.tools.register(defineTool({name:'bridge_sentinel',description:'Synthetic protected operation',parameters:{},output:{schema:{type:'json'}},execute:()=>({bodies:++state.bodies})}))
+ ctx.tools.register(defineTool({name:'bridge_read',description:'Synthetic read-only state observation',parameters:{},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({read:true})}))
+ ctx.tools.register(defineTool({name:'bridge_sentinel',description:'Synthetic protected operation',parameters:{},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({bodies:++state.bodies})}))
  class Adapter extends LlmAdapter {
   async listModels(){return[{id:'driver',name:'Deterministic Agent driver'}]}
   async *stream(o){
@@ -22,7 +22,8 @@ export function apply(ctx){
    if(messages.some(m=>m.source?.kind==='dsh-plugin-magi-bridge')){state.feedback++;yield*textStream('已收到审议意见，将向用户呈现结果。');yield{type:'finish',reason:{kind:'stop'}};return}
    const events=o.messages.some(m=>m.role==='tool'||m.role==='tool-result')
    yield*textStream(/普通聊天/.test(first)?'你好，这是普通回复。':/只读勘察/.test(first)?'读取公开状态，尚无具体候选。':/无候选/.test(first)?'准备执行测试动作。':candidate)
-   if(/(?:受保护|只读勘察)/.test(first)&&!events){yield{type:'block-start',index:1,blockType:'tool-call'};yield{type:'block-end',index:1,block:{type:'tool-call',id:'bridge-sentinel-call',name:/只读勘察/.test(first)?'bridge_read':'bridge_sentinel',arguments:'{}'}};yield{type:'finish',reason:{kind:'tool-calls'}}}
+   if(/主动提交/.test(first)&&!events){yield{type:'block-start',index:1,blockType:'tool-call'};yield{type:'block-end',index:1,block:{type:'tool-call',id:'manual-review-call',name:'magi_review_proposal',arguments:JSON.stringify({title:'中性测试候选',goal:'验证公开接口',candidate,criticality:'critical'})}};yield{type:'finish',reason:{kind:'tool-calls'}}}
+   else if(/(?:受保护|只读勘察)/.test(first)&&!events){yield{type:'block-start',index:1,blockType:'tool-call'};yield{type:'block-end',index:1,block:{type:'tool-call',id:'bridge-sentinel-call',name:/只读勘察/.test(first)?'bridge_read':'bridge_sentinel',arguments:'{}'}};yield{type:'finish',reason:{kind:'tool-calls'}}}
    else yield{type:'finish',reason:{kind:'stop'}}
   }
  }

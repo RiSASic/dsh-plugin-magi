@@ -6,5 +6,7 @@ export async function apply(ctx){
  const core=ctx.magiCore
  const {assertComponentCompatibility}=await import('../../lib/component-sdk.js');assertComponentCompatibility(core,manifest)
  const service=await new DeliberatorService(core.synthesisEnvironment()).init()
- try{const unregister=core.registerComponent(manifest,{synthesizer:service});ctx.effect(()=>()=>{unregister();service.dispose()})}catch(error){service.dispose();throw error}
+ try{const unregister=core.registerComponent(manifest,{synthesizer:service},{synthesis:{DeliberatorService}});ctx.effect(()=>()=>{unregister();service.dispose()})}catch(error){service.dispose();throw error}
 }
+
+export {DeliberatorService} from './deliberator.js'

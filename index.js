@@ -110,7 +110,8 @@ async function applyRuntime(ctx,rawConfig,legacy){
   ctx.provide('magi32',{deliberation,codeReview,findings})
   ctx.effect(()=>()=>deliberation.dispose(),'magi: critique lifetime')
   const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
-  const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,presentation:()=>preferences.snapshot().settings }).init(), logger)
+  const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,componentLookup:legacy?undefined:name=>components.evaluator(name),presentation:()=>preferences.snapshot().settings }).init(), logger)
+  components.onEvaluatorRemoved=()=>evaluations.dispose()
   ctx.effect(() => () => evaluations.dispose(), 'magi31: cancel evaluations')
 
   /* ---------------------------------- 工具 ---------------------------------- */
@@ -218,7 +219,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
   const core={apiVersion:CORE_API_VERSION,version:'3.4.0-alpha.1',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
-    registerComponent:(manifest,services)=>components.register(core,manifest,services),
+    registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
     bridgeEnvironment:()=>({ctx,dir:prepared.dir,runner,policy:prepared.policy,store,configurationVersion:()=>prepared.profiles.doc.state.revision,budgetLimits:()=>preferences32.snapshot().settings.deliberation}),

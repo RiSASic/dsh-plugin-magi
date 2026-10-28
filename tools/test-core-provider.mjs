@@ -64,7 +64,7 @@ try {
   const originalPatch=yaml.load(await readFile(join(actualProfile,'cordis.patch.yml'),'utf8'))
   const providerPatch=originalPatch.find(entry=>entry.id==='llm-pi-ai')
   const settings=JSON.parse(await readFile(join(actualProfile,'.magi/settings/settings.json'),'utf8'))
-  const routes=settings.unitRoutes
+  const routes=process.argv.includes('--deepseek-only')?{melchior:{mode:'fixed',provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:'high',maxTokens:2048},balthasar:settings.unitRoutes.balthasar,casper:settings.unitRoutes.casper}:settings.unitRoutes
   assert.equal(Object.keys(routes).length,3)
   const credentials=yaml.load(await readFile(join(actualHome,'.credentials.yaml'),'utf8'))
   const neededProviders=new Set(Object.values(routes).map(r=>r.provider))
@@ -99,6 +99,12 @@ try {
   assert.equal((await request('/magi/api/settings')).diagnostics.version, meta.version)
   await mkdir(artifacts, { recursive: true })
 
+  if(process.argv.includes('--deepseek-only')){
+    const result=await request('/magi/api/models',{unit:'melchior'})
+    await writeFile(join(artifacts,'result.json'),JSON.stringify({host:expectedDsh,mode:'real-provider',...result},null,2))
+    console.log(JSON.stringify({provider:result.provider,model:result.model,status:result.status,calls:result.calls,artifacts}))
+    assert.equal(result.protocolPassed,true)
+  }else{
   const input={voteId:'magi-provider-minimal',question:'仅作接口连通性验证：将公开测试笔记按日期归档是否可行？请只给出短结论和一句理由，不调用任何工具。',protocol:'independent',criticality:'normal'}
   const started=Date.now(),submitted=await request('/magi/api/vote',input)
   const result=await until(async()=>{const r=await fetch(session.base+'/magi/api/result?id='+submitted.id,{headers:{cookie:session.cookie}});return r.ok?await r.json():null},'bounded real three-model vote',115000)
@@ -106,5 +112,6 @@ try {
   await writeFile(join(artifacts,'result.json'),JSON.stringify(report,null,2))
   console.log(JSON.stringify({coreStatus:report.coreStatus,verdict:report.verdict,calls:report.opinions.reduce((n,o)=>n+(o.attempts?.length??0),0),artifacts}))
   assert.equal(result.coreStatus,'complete','See sanitized per-unit Provider result')
+  }
 } catch(error){console.error('Isolated Provider verification failed: '+String(error.message).slice(0,200));process.exitCode=1}
 finally{await stop(host);await rm(home,{recursive:true,force:true})}

@@ -595,5 +595,8 @@
   "bridge.last": "Latest trigger / skip reason",
   "bridge.protectedTools": "Protected tool names (comma separated)",
   "bridge.scopes": "Review scopes (research,architecture)",
-  "bridge.limit": "Automatic reviews per task"
+  "bridge.limit": "Automatic reviews per task",
+  "components.title": "Component status",
+  "components.help": "Optional components can be toggled through DSH plugin management. Disk upgrades may require a host restart; follow the deployment guide.",
+  "compat.connected": "Connected; voting protocol has not passed"
 }

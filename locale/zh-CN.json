@@ -595,5 +595,8 @@
   "bridge.last": "最近触发 / 未触发原因",
   "bridge.protectedTools": "强制保护的工具名（逗号分隔）",
   "bridge.scopes": "审议范围（research,architecture）",
-  "bridge.limit": "每任务自动审议上限"
+  "bridge.limit": "每任务自动审议上限",
+  "components.title": "组件状态",
+  "components.help": "增强组件可在 DSH 插件管理中单独启停。磁盘版本升级按升级说明执行，可能需要重启隔离宿主。",
+  "compat.connected": "基本连通正常，投票协议尚未通过"
 }

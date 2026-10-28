@@ -15,7 +15,7 @@ async function fixture(t,{user='请审议重要科研实验方案',mode='rules',
  const agent={id:'host-agent',session:{id:'host-agent',snapshotEvents:()=>events},steer:m=>feedback.push(m)}
  const runner={async runVote(){votes++;await new Promise(r=>setTimeout(r,4));if(failure)throw new Error('synthetic');return{key:'magi-result-'+votes,coreStatus:'complete',authorizationEligible:true,verdict:reject?'VETO':'APPROVE',opinions:[]}}}
  const bridge=await new AgentBridge({ctx,dir,runner,policy:{snapshot:()=>policy},store:{config:()=>({maxTokens:1024}),state:{revision:1}}}).init();bridge.install();ctx.effect(()=>()=>bridge.dispose())
- ctx.tools.register(defineTool({name:'sentinel_write',parameters:{},output:{schema:{type:'json'}},execute:()=>({executed:++bodies})}));ctx.tools.register(defineTool({name:'read',parameters:{},output:{schema:{type:'json'}},execute:()=>({read:true})}))
+ ctx.tools.register(defineTool({name:'sentinel_write',parameters:{},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({executed:++bodies})}));ctx.tools.register(defineTool({name:'read',parameters:{},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({read:true})}))
  const execute=(name='sentinel_write')=>ctx.tools.execute({name,arguments:{},agent,signal:new AbortController().signal,callId:'bridge-probe-'+Math.random()})
  return{ctx,bridge,policy,agent,events,execute,feedback,counts:()=>({votes,bodies})}
 }
@@ -28,3 +28,13 @@ test('B: protected tool overrides read exclusion; cancellation and exhausted cap
 test('B: suggest only does not automatically buy three calls',async t=>{const f=await fixture(t,{mode:'suggest'});await f.bridge.turnStopping({agent:f.agent});assert.equal(f.counts().votes,0);assert.equal(f.bridge.last.reason,'suggested_review')})
 test('B: rule task reasons and categories are explicit',()=>{assert.equal(classifyTask('实施重大架构改造').scope,'architecture');assert.equal(classifyTask('重要科研实验方案').scope,'research');assert.equal(classifyTask('你好').level,0)})
 test('B: dispose clears hooks and repeat activation adds one set',async t=>{const f=await fixture(t);f.bridge.dispose();await f.ctx.serial('agent/turn-stopping',{agent:f.agent});assert.equal(f.counts().votes,0);assert.equal(f.bridge.disposers.length,0)})
+test('B: manual proposal receipt reuses only the exact host task, candidate and frozen configuration',async t=>{
+ for(const variant of ['matching','stale-candidate','wrong-task','wrong-policy']){
+  const f=await fixture(t,{tools:['sentinel_write']}),task=bridgeTask(f.agent)
+  const def=defineTool({name:'magi_review_proposal',description:'trusted test proposal',parameters:{},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({})});f.ctx.tools.register(def);f.bridge.internal.add(def)
+  const record={key:'magi-manual',sessionId:task.sessionId,taskId:variant==='wrong-task'?'another-task':task.reviewTaskId,context:JSON.stringify({candidate:variant==='stale-candidate'?'different':candidate}),policyHash:variant==='wrong-policy'?'another-policy':f.policy.sha256,settingsRevision:1,authorizationEligible:true,verdict:'APPROVE',coreStatus:'complete',opinions:[0,1,2].map(()=>({validVote:true,stance:'approve'}))}
+  f.bridge.runner.lookupVote=async()=>record
+  await f.bridge.observeManual(task,{name:'magi_review_proposal',agent:f.agent,arguments:{candidate}},{isError:false,value:{vote_id:'magi-manual'}})
+  const result=await f.execute();assert.equal(result.isError,false,variant+JSON.stringify(result)+JSON.stringify(f.bridge.doc.state));assert.equal(f.counts().votes,variant==='matching'?0:1)
+ }
+})

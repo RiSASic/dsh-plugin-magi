@@ -595,5 +595,8 @@
   "bridge.last": "最新の起動 / スキップ理由",
   "bridge.protectedTools": "保護するツール名（カンマ区切り）",
   "bridge.scopes": "審議範囲（research,architecture）",
-  "bridge.limit": "タスクごとの自動審議上限"
+  "bridge.limit": "タスクごとの自動審議上限",
+  "components.title": "コンポーネント状態",
+  "components.help": "DSH プラグイン管理で個別に有効化できます。ディスク上の更新はホスト再起動が必要な場合があります。",
+  "compat.connected": "接続正常、投票プロトコルは未合格"
 }

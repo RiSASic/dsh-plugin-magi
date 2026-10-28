@@ -51,5 +51,18 @@ test('A: explicit compatibility probe is one call and stale state is reported',a
  const ctx={llm:{async *stream(){calls++;yield{type:'text-delta',text:JSON.stringify(vote)};yield{type:'finish',reason:{kind:'stop'}}}}}
  const route={provider:'synthetic',model:'protocol',source:'config'},store={config:()=>config,snapshot:async()=>({config,fallback:{},inputs:{units:PERSONAS.map(p=>({...p,source:'fixture'})),contract:{prompt:'JSON contract'}}})}
  const service=await new ModelCompatibility({dir,ctx,store}).init();assert.equal(service.describe(route).status,'untested')
- const r=await service.test('melchior');assert.equal(calls,1);assert.equal(r.protocolPassed,true);assert.equal(r.tokens,null);assert.ok(r.adapterVersions['dsh-llm']);service.invalidate();assert.equal(service.describe(r.route).stale,true)
+ const r=await service.test('melchior');assert.equal(calls,1);assert.equal(r.protocolPassed,true);assert.equal(r.tokens,null);assert.ok(r.adapterVersions['dsh-llm']);store.state={revision:2};assert.equal(service.describe(r.route).stale,true);delete store.state;service.invalidate();assert.equal(service.describe(r.route).stale,true)
+})
+test('A: MiMo incident shape: 578 reasoning, 173 text, two finishes is one filtered attempt',async()=>{
+ let calls=0
+ const ctx={llm:{async *stream(){calls++;for(let i=0;i<578;i++)yield{type:'reasoning-delta',index:0,text:'hidden'};for(let i=0;i<173;i++)yield{type:'text-delta',index:1,text:i===0?'x'.repeat(60):''};yield{type:'finish',reason:{kind:'error',failure:{code:'PI_AI_ERROR',message:'Provider finish_reason: content_filter'}}};yield{type:'finish',reason:{kind:'stop'}}}}}
+ await assert.rejects(callUnit(input(ctx)),e=>{assert.equal(e.code,'CONTENT_FILTERED');assert.equal(e.diagnostics.chunkKinds['reasoning-delta'],578);assert.equal(e.diagnostics.chunkKinds['text-delta'],173);assert.equal(e.diagnostics.chunkKinds.finish,2);assert.equal(e.diagnostics.textChars,60);assert.ok(!JSON.stringify(e).includes('hidden'));assert.ok(!e.message.includes('JSON'));return true})
+ assert.equal(calls,1)
+})
+test('A: partial usage across retries stays unknown, with known per-attempt diagnostics retained',async()=>{
+ for(const firstKnown of [true,false]){
+  let calls=0;const ctx={llm:{async *stream(){const first=calls++===0;if(first===firstKnown)yield{type:'usage',usage:{totalTokens:19}};yield{type:'text-delta',text:JSON.stringify(vote)};yield{type:'finish',reason:{kind:first?'max-tokens':'stop'}}}}}
+  const result=await callUnit(input(ctx));assert.equal(result.opinion.stance,'reject');assert.equal(result.tokens,null);assert.equal(calls,2)
+  calls=0;const enhanced=await modelJson({ctx,route:{provider:'synthetic',model:'protocol'},prompt:'contract',data:{question:'公开测试'},onRetry:()=>{}});assert.equal(enhanced.value.stance,'reject');assert.equal(enhanced.tokens,null);assert.equal(enhanced.modelCalls,2)
+ }
 })

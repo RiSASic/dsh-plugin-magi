@@ -21,6 +21,7 @@ export function inspect(name, bytes, report = findings) {
     regex.lastIndex = 0
     for (const match of data.matchAll(regex)) {
       const path = name.includes(':') ? name.slice(name.indexOf(':') + 1) : name
+      if (rule === 'assigned-secret' && match[1] === '<placeholder>') continue
       if (rule === 'provider-key' && fixtures.get(path) === match[0]) continue
       report.push({ file: name, rule, line: data.slice(0, match.index).split('\n').length })
     }

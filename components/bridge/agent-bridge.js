@@ -9,13 +9,13 @@ export { automationPolicy, DEFAULT_AUTOMATION } from '../../lib/component-sdk.js
 
 export { bridgeTask, classifyTask } from '../../lib/component-sdk.js'
 export class AgentBridge {
- constructor({ctx,dir,runner,policy,store,configurationVersion=()=>0,budgetLimits=()=>({maxTokens:200000})}){Object.assign(this,{ctx,runner,policy,store,configurationVersion,budgetLimits});this.doc=new DocumentStore(dir,'agent-bridge.json',{schemaVersion:1,revision:0,tasks:{},recent:[]});this.internal=new Set();this.pending=new Map();this.admissions=new WeakMap();this.delivered=new Map();this.disposers=[];this.controllers=new Set();this.stopped=false;this.last={reason:'not_observed'};this.generation=randomUUID()}
+ constructor({ctx,dir,runner,policy,store,configurationVersion=()=>0,budgetLimits=()=>({maxTokens:200000})}){Object.assign(this,{ctx,runner,policy,store,configurationVersion,budgetLimits});this.doc=new DocumentStore(dir,'agent-bridge.json',{schemaVersion:1,revision:0,tasks:{},recent:[]});this.manualPending=new Map();this.manualReviews=new Map();this.internal=new Set();this.pending=new Map();this.admissions=new WeakMap();this.delivered=new Map();this.disposers=[];this.controllers=new Set();this.stopped=false;this.last={reason:'not_observed'};this.generation=randomUUID()}
  async init(){await this.doc.init();return this}
  status(){return{installed:!this.stopped,last:this.last,recent:this.doc.snapshot().recent.slice(-12),coverage:{turnStopping:true,toolPreExecute:true,finalGuard:true,preRender:false,planFormedEvent:false,subagents:'in-process hooks; external providers not guaranteed'},executionAuthorized:false}}
  observe(task,reason,extra={}){this.last={time:new Date().toISOString(),taskId:task?.id,reason,...extra}}
  current(){return this.policy.snapshot()}
  key(task,policy){return digest({task:task.id,candidate:task.candidate.trim().replace(/\s+/g,' '),scope:task.classification.scope,policy:policy.sha256,config:[this.store?.state?.revision??0,this.configurationVersion()],generation:this.generation})}
- cached(task,policy){const value=this.doc.state.tasks[task.id]?.reviews[this.key(task,policy)];return value&&Date.now()<value.expiresAt?value:null}
+ cached(task,policy){const value=this.manualReviews.get(this.key(task,policy))??this.doc.state.tasks[task.id]?.reviews[this.key(task,policy)];return value&&Date.now()<value.expiresAt?value:null}
  required(exec,task,policy){const p=automationPolicy(policy);return p.mode!=='off'&&(p.protectedTools.includes(exec.name)||p.mode==='required'&&task?.classification.level===1&&(task.classification.reason==='user_explicit'||p.scopes.includes(task.classification.scope))&&!p.excludedTools.includes(exec.name))}
  decision(task,policy,protectedAction=false){
   const p=automationPolicy(policy)
@@ -28,6 +28,7 @@ export class AgentBridge {
   return{run:true,reason:protectedAction?'protected_action':task.classification.reason}
  }
  async review(task,policy,reason,signal){
+  await this.manualPending.get(task.id)
   const key=this.key(task,policy),existing=this.cached(task,policy)
   if(existing)return{...existing,cached:true}
   if(this.pending.has(key))return this.pending.get(key)
@@ -54,9 +55,30 @@ export class AgentBridge {
   const opinions=review.result?.opinions?.map(o=>({unit:o.unit,stance:o.stance,reason:o.reason,errorKey:o.errorKey}))
   agent.steer(createUserMessage({content:[{type:'text',text:'MAGI 自动审议结果（模型意见，不授予执行权限；无需重复审议同一候选）：'+JSON.stringify({...review,result:undefined,opinions})}],source:{kind:'dsh-plugin-magi-bridge'}}))
  }
+ async observeManual(task,exec,result){
+  try{
+   if(result.isError||exec.name!=='magi_review_proposal'||!this.internal.has(this.ctx.tools.get(exec.name,exec.agent))||!task)return
+   const id=result.value?.vote_id;if(typeof id!=='string')return
+   const record=await this.runner.lookupVote(id)
+   if(this.stopped||!record||record.sessionId!==task.sessionId||record.taskId!==task.reviewTaskId)return
+   let submitted;try{submitted=JSON.parse(record.context)}catch{return}
+   const candidate=typeof exec.arguments?.candidate==='string'?exec.arguments.candidate.trim():null
+   if(!candidate||submitted.candidate!==candidate)return // Never accept a stale ReviewService result for another proposal.
+   const policy=this.current();if(record.policyHash!==policy.sha256||record.settingsRevision!==this.store.state?.revision)return
+   const reviewTask={...task,candidate},key=this.key(reviewTask,policy)
+   const eligible=record.authorizationEligible===true&&record.verdict==='APPROVE'&&record.opinions?.length===3&&record.opinions.every(o=>o.validVote&&o.stance==='approve')&&record.policyHash===policy.sha256&&record.settingsRevision===this.store.state?.revision
+   const receipt={key,taskId:task.id,candidateHash:digest(candidate),reason:'agent_requested',voteId:id,eligible,verdict:record.verdict,coreStatus:record.coreStatus,expiresAt:Date.now()+automationPolicy(policy).ttlMs,executionAuthorized:false}
+   // Suppress a redundant advisory review of the Agent's summary. Protected tools only reuse the exact candidate key below.
+   this.delivered.set(task.id,key)
+   const votes=record.initialOpinions??record.opinions
+   const charge=record.protocol==='independent'&&votes?.length===3&&votes.every(o=>Number.isFinite(o.tokens?.totalTokens))?votes.reduce((n,o)=>n+o.tokens.totalTokens,0):Number.isFinite(record.deliberationTrace?.usage?.reservedTokens)?record.deliberationTrace.usage.reservedTokens:policy.maxTokensPerTask
+   await this.doc.update(undefined,s=>{const t=s.tasks[task.id]??={reviews:{},count:0,reservedTokens:0};if(!t.reviews[key]){t.count++;t.reservedTokens+=charge}t.reviews[key]=receipt})
+   this.manualReviews.set(key,receipt);this.observe(task,'agent_requested',{voteId:id,state:'reviewed'})
+  }catch{this.observe(task,'manual_review_receipt_unavailable')}
+ }
  async turnStopping({agent,signal}){
   const task=bridgeTask(agent);let policy
-  try{policy=this.current();const d=this.decision(task,policy)
+  try{if(task)await this.manualPending.get(task.id);policy=this.current();const d=this.decision(task,policy)
    if(!d.run){this.observe(task,d.reason);if((task?.classification.reason==='user_explicit'||d.reason==='suggested_review')&&!this.delivered.has(task.id)){this.delivered.set(task.id,'blocked');this.feedback(agent,{reason:d.reason,verdict:d.reason==='suggested_review'?'SUGGESTED':'INCOMPLETE',note:d.reason==='suggested_review'?'建议审议具体候选；尚未调用模型。':'未满足自动召集条件；请检查设置或提交具体候选。',executionAuthorized:false})}return}
    const delivered=this.delivered.get(task.id)
    if(delivered&& !/(?:修订方案|替代方案|修改后的方案|revised plan|alternative proposal)/i.test(task.candidate)){this.observe(task,'result_already_delivered');return}
@@ -88,10 +110,15 @@ export class AgentBridge {
  }
  install(){
   for(const name of ['magi_vote','magi_history','magi_personas','magi_review_proposal','magi_review_action','magi_profiles_list','magi_profiles_get','magi_policy_status']){const tool=this.ctx.tools.get(name);if(tool)this.internal.add(tool)}
+  this.disposers.push(this.ctx.on('tools/result',(exec,result)=>{
+    if(exec.name!=='magi_review_proposal')return
+    const task=bridgeTask(exec.agent);if(!task)return
+    const pending=this.observeManual(task,exec,result);this.manualPending.set(task.id,pending);void pending.finally(()=>{if(this.manualPending.get(task.id)===pending)this.manualPending.delete(task.id)})
+  }))
   this.disposers.push(this.ctx.on('agent/turn-stopping',p=>this.turnStopping(p)))
   this.disposers.push(this.ctx.on('tools/pre-execute',(exec,next)=>this.pre(exec,next)))
   this.disposers.push(this.ctx.tools.guard(exec=>this.guard(exec)))
   return this
  }
- dispose(){this.stopped=true;for(const c of this.controllers)c.abort();for(const d of this.disposers.splice(0).reverse())d();this.delivered.clear()}
+ dispose(){this.stopped=true;for(const c of this.controllers)c.abort();for(const d of this.disposers.splice(0).reverse())d();this.delivered.clear();this.manualReviews.clear();return Promise.allSettled([...this.pending.values(),...this.manualPending.values()])}
 }

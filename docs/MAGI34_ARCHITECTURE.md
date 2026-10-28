@@ -24,3 +24,7 @@ Core 唯一持有模型路由/人格、SettingsStore、preferences31/32、Profil
 证据、质询、评测与旧 Gateway 本轮仍是 Core 内部可选模块，不宣称可单独升级。这些模块共享现有首轮/冻结证据/安全实现，继续拆包会扩大本轮迁移范围；普通表决仍经过已有隔离边界。独立 Code Review 包含 Finding 和宿主代码采集，避免把紧耦合三者再拆小包。Gateway 初始化失败时，模块化 Core 保留咨询工具，并由 Core 后备 guard 阻断强制动作。
 
 源码 `index.apply` 保留单包组合入口供既有回归/迁移基线验证；`core-entry.apply` 使用同一 applyRuntime 的模块模式，不重写表决引擎。发布 Suite 只装载模块模式，不能与旧单包实例同时启用。
+
+## 阶段 C2 交付与验收
+
+独立打包脚本生成六包、源提交/逐包哈希和离线组合安装器；组件源码跨包引用只在staging中转换到公开SDK。评测使用registerComponent的可选评测工厂，不使Core反向导入增强；组件卸载会取消依赖的评测。默认Core可在不安装任何增强包时运行，UI也不持有独立配置。详见COMPONENTIZATION_REPORT.md与MAGI34_DEPLOYMENT.md。

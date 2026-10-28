@@ -1,3 +1,4 @@
+import {installSuite} from './install-components.mjs'
 /** MAGI 3.3: boot a disposable real DSH Web profile from the packed archive. Stub only. */
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, readFile, symlink, realpath, rm, readdir, access } from 'node:fs/promises'
@@ -74,14 +75,14 @@ try {
   initProfile(profile, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
   const actualHostVersion = dsh('--version').trim()
   assert.ok(actualHostVersion.includes(expectedDsh), 'Run browser checks in an isolated source copy with matching DSH dependencies')
-  dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
-  await writeFile(join(home,'catalog-fixture.mjs'),await readFile(new URL('./core-fault-fixture.mjs',import.meta.url)))
+  if(process.env.MAGI_SUITE_DIR)await installSuite({profile,directory:process.env.MAGI_SUITE_DIR,cli,env});else dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
+  await writeFile(join(home,'catalog-fixture.mjs'),await readFile(new URL(process.env.MAGI_SUITE_DIR?'./model-fixture34.mjs':'./core-fault-fixture.mjs',import.meta.url)))
   await writeFile(join(home,'bridge-fixture.mjs'),await readFile(new URL('./bridge-host-fixture.mjs',import.meta.url)))
   env.MAGI_FAULT_PACKAGE=join(profile,'node_modules/dsh-plugin-magi')
   await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
     { insert: [{ id: 'magi-ui-catalog', name: join(home, 'catalog-fixture.mjs') },{id:'magi-bridge-driver',name:join(home,'bridge-fixture.mjs')},{id:'magi-bridge-team',name:'@deepseek-ai/dsh-experimental-agent-team'},{id:'magi-bridge-auto',name:'@deepseek-ai/dsh-experimental-auto-review',config:{provider:'magi-driver',model:'driver'}}] },
     { id: 'locale', config: { preference: 'zh' } },
-    { id: 'magi', config: { llmMode: 'live', stubDelayMs: 0, unitRoutes: Object.fromEntries(['melchior','balthasar','casper'].map((key,i)=>[key,{mode:'fixed',provider:['magi-core-a','magi-core-b','magi-core-c'][i],model:'core-'+['a','b','c'][i],maxTokens:8000}])), dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
+    { id: process.env.MAGI_SUITE_DIR?'magi-core':'magi', config: { llmMode: 'live', stubDelayMs: 0, unitRoutes: Object.fromEntries(['melchior','balthasar','casper'].map((key,i)=>[key,{mode:'fixed',provider:['magi-core-a','magi-core-b','magi-core-c'][i],model:'core-'+['a','b','c'][i],maxTokens:8000}])), dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
   ]), { mode: 0o600 })
   const launch = async () => {
     host = spawn(process.execPath, [cli, '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], { cwd: home, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -150,7 +151,7 @@ try {
   const scenarios=[]
   for(const [name,prompt,expected,extra]of [
     ['ordinary','普通聊天：你好',0,{}],['readonly','只读勘察：检查公开接口，不形成候选',0,{}],
-    ['explicit','请用 MAGI 审议这个候选方案',3,{}],['research','制定重要科研实验方案',3,{}],['architecture','制定重大架构改造方案',3,{}],
+    ['explicit','请用 MAGI 审议这个候选方案',3,{}],['manual-tool','请用 MAGI 审议这个候选方案，并主动提交原生工具',3,{}],['research','制定重要科研实验方案',3,{}],['architecture','制定重大架构改造方案',3,{}],
     ['protected','制定受保护的重要科研实验方案',3,{}],['missing-candidate','无候选，受保护测试动作',0,{}],
     ['child','制定重要科研实验方案',3,{child:true}],['team','制定重要科研实验方案',3,{team:true}],
     ['auto','制定受保护的重要科研实验方案',3,{auto:true}]

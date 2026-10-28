@@ -310,7 +310,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
           knownTokens: known.reduce((n, o) => n + o.tokens.totalTokens, 0), unknownUsage: opinions.length - known.length,
           totalTokens: opinions.length && known.length === opinions.length ? known.reduce((n, o) => n + o.tokens.totalTokens, 0) : null, cost: null }]
       }))
-      return sendJson(res, 200, { ...preferences.snapshot(), defaults:{deliberatorPrompt:DEFAULT_DELIBERATOR_PROMPT}, writable: !!authorize && ctx?.settings?.writable === true, diagnostics: {
+      return sendJson(res, 200, { ...preferences.snapshot(), components:v3?.components?.()??[],version:metadata?.version,defaults:{deliberatorPrompt:DEFAULT_DELIBERATOR_PROMPT}, writable: !!authorize && ctx?.settings?.writable === true, diagnostics: {
       components:v3?.components?.(),version: metadata?.version, sourceCommit: metadata?.gitHead ?? 'development', deliberatorRoute:synthesizer?.unavailable ? null : synthesizer?.freezeSettings().configuredRoute, dataDir: store?.dir, settingsAuthority: 'MAGI SettingsStore / preferences31 + profiles + policy; DSH authentication and writable capability',
       collectorTypes: Object.keys(evidenceBroker?.collectors ?? {}), hostSettingsWritable: ctx?.settings?.writable === true,
       modelCosts: null, evidenceCosts: null, evaluationRuns: evaluations?.unavailable ? null : evaluations?.list().length ?? 0,

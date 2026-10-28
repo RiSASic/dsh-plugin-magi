@@ -7,7 +7,13 @@
     "insert": [
       {
         "id": "magi-core",
-        "name": "dsh-plugin-magi-core"
+        "name": "dsh-plugin-magi-core",
+        "config": {
+          "timeoutMs": 90000,
+          "maxTokens": 2000,
+          "llmMode": "live",
+          "ledgerDir": ".magi"
+        }
       },
       {
         "id": "magi-agent-bridge",

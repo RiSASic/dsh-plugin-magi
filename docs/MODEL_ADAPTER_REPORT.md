@@ -34,4 +34,8 @@ Provider 错误正文、隐藏推理不入诊断或日志，保留允许的 code
 
 见 `release-artifacts/magi34/A/`：regression.log、baseline.json、browser/result.json、浏览器截图、settings-browser/result.json、provider/result.json。真实模型结果与合成 Adapter 故障明确区分；没有为制造过滤而发送违规议题。后续阶段报告汇总最终运行结果。
 
-本轮实际 Provider 结果：当前磁盘路由已经由旧审计中的 DeepSeek/GLM/Qwen 变为 MiMo/GLM/Qwen；不覆盖此用户变更。2026-10-28 隔离中性议题实调 xiaomi/mimo-v2.6-pro、zai/glm-5.3-flash、aliyun-bailian-payg/qwen3.8-flash，共 3 次调用均正常 stop，三票有效，未重试。故障过滤为合成注入，不声称真实触发 Provider 过滤。DeepSeek 的当前真实实调状态单列未验证，已有正常回归路径保留。
+本轮实际 Provider 结果：当前磁盘路由已经由旧审计中的 DeepSeek/GLM/Qwen 变为 MiMo/GLM/Qwen；不覆盖此用户变更。2026-10-28 隔离中性议题实调 xiaomi/mimo-v2.6-pro、zai/glm-5.3-flash、aliyun-bailian-payg/qwen3.8-flash，共 3 次调用均正常 stop，三票有效，未重试。故障过滤为合成注入，不声称真实触发 Provider 过滤。后续增加 deepseek-account/deepseek-flash 的一次显式协议检测：1024 输出上限、high 推理，正常 stop，协议通过。四个 Provider 总计4次、6388 totalTokens（包含 Adapter 披露的缓存统计），费用未知。见 release-artifacts/magi34/deepseek-provider/result.json。
+
+组件化后复核修正：eval32 改为按所选协议使用组件注册的评测工厂，Core 不反向导入增强包，缺失时明确503，不再阻止 Core 装载；兼容性结果绑定配置 revision，UI 修改路由立即清除旧通过标记；新增 connected（基本连通但投票协议未通过）状态。MiMo 578/173/2 finish 的精确事件计数已加入单次调用回归。
+
+最终用量审计增加回归：多次尝试中只要有一次usage缺失，总计保持null；只累计各次共同已知的字段，不把未知部分当0。每次尝试的诊断仍保留已知usage；业务硬预算继续保留未知用量预留。
