@@ -56,7 +56,7 @@ test('Business budget preferences validate nullable limits and preserve unlimite
 test('Business budget: actual vote bridge admits one parallel stream and does not retry blocked units', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'magi-budget-vote-')); t.after(() => rm(dir, { recursive: true, force: true }))
   let calls = 0
-  const ctx = { llm: { async *stream() { calls++; yield { type: 'text-delta', text: JSON.stringify({ stance: 'approve', confidence: .5, reason: 'synthetic result', key_factors: [], risks: [], caveats: '' }) }; yield { type: 'usage', usage: { totalTokens: 5 } } } } }
+  const ctx = { llm: { async *stream() { calls++; yield { type: 'text-delta', text: JSON.stringify({ stance: 'approve', confidence: .5, reason: 'synthetic result', key_factors: [], risks: [], caveats: '' }) }; yield { type: 'usage', usage: { totalTokens: 5 } };yield {type:'finish',reason:{kind:'stop'}} } } }
   const config = normalizeConfig({ llmMode: 'live', provider: 'synthetic', model: 'synthetic-v1' }).config
   const usage = await new UsageBudget({ dir, limits: () => ({ dailyMaxCalls: 1 }) }).init()
   const runner = createVoteRunner({ ctx, config, usage, bus: createBus(), ledger: new Ledger({ dir: join(dir, 'ledger') }) })

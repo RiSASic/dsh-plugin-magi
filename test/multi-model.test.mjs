@@ -31,6 +31,7 @@ async function fixture(t, raw = {}, stream) {
         return (async function* () {
           yield { type: 'reasoning-delta', text: 'PRIVATE-REASONING' }
           yield { type: 'text-delta', text: JSON.stringify(output) }
+    yield {type:'finish',reason:{kind:'stop'}}
           yield { type: 'usage', usage: { inputTokens: 100, outputTokens: 30, totalTokens: 130 } }
           yield { type: 'finish', reason: { kind: 'stop' } }
         })()
@@ -110,6 +111,7 @@ for (const failure of ['error', 'json', 'timeout', 'terminal']) test(`单模型 
       yield { type: 'finish', reason: { kind: 'error', failure: '测试终止' } }; return
     }
     yield { type: 'text-delta', text: JSON.stringify(output) }
+    yield {type:'finish',reason:{kind:'stop'}}
   })())
   const r = await f.runner.runVote({ question: '失败注入', criticality: 'normal' })
   assert.equal(r.opinions[1].degraded, true); assert.equal(r.opinions[1].model, 'm1')
@@ -180,6 +182,7 @@ test('三路同时进入 stream 后才输出，证明保留并发编排', async 
     count++; if (count === 3) release()
     await gate
     yield { type: 'text-delta', text: JSON.stringify(output) }
+    yield {type:'finish',reason:{kind:'stop'}}
   })())
   const result = await f.runner.runVote({ question: '并发屏障', criticality: 'critical' })
   assert.equal(count, 3); assert.equal(result.verdict, 'APPROVE')
@@ -196,7 +199,7 @@ test('重试输入输出 token 分单元累计，不公开 reasoning', async (t)
     const unit = PERSONAS.find(p=>o.system.includes(p.unit)).unit
     const n = (attempts.get(unit) ?? 0) + 1; attempts.set(unit, n)
     yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 } }
-    yield { type: 'text-delta', text: n === 1 ? 'invalid' : JSON.stringify(output) }
+    yield { type: 'text-delta', text: n === 1 ? '{"stance":"approve","reason":"公开依据",' : JSON.stringify(output) };yield{type:'finish',reason:{kind:'stop'}}
   })())
   const result = await f.runner.runVote({ question: '重试用量' })
   assert.ok(result.opinions.every(o=>o.tokens.inputTokens===20 && o.tokens.outputTokens===10 && o.attempts.length===2))

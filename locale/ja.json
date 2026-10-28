@@ -580,5 +580,11 @@
   "main.critiqueIncomplete": "質疑未完了。初回意見を保持しました。",
   "main.synthesisUnavailable": "統合報告は利用できません。",
   "main.retryUnit": "ユニットを再試行",
-  "main.retryCritique": "質疑を再試行"
+  "main.retryCritique": "質疑を再試行",
+  "compat.untested": "未検証：使用可能、投票プロトコルは未確認",
+  "compat.protocol_passed": "MAGI 投票プロトコル合格",
+  "compat.limited": "一部機能に制限",
+  "compat.failed": "テスト失敗",
+  "compat.stale": "期限切れ：再テストしてください",
+  "error.contentFiltered": "Provider により出力がフィルタされ、有効票はありません"
 }

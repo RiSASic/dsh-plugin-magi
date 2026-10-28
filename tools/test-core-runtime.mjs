@@ -162,6 +162,11 @@ try {
   await click(`[...document.querySelectorAll('.magi-reliability button')].find(b=>b.textContent.includes('CASPER-3'))`)
   await until(async()=>{const result=await request('/magi/api/result?id='+r.key);return result.coreStatus==='complete'},'unit retry')
   assert.equal((await request('/magi-core-fixture')).calls.length,partialCalls+1);checks.push('browser-only-failed-unit-retry');await shot('core-unit-retry')
+  r=await vote('content-filter');assert.equal(r.coreStatus,'partial');assert.equal(r.opinions[0].errorDetail.code,'CONTENT_FILTERED');assert.equal(r.opinions[0].errorDetail.modelStatus,'content_filtered');assert.equal(r.opinions.filter(o=>o.validVote).length,2);checks.push('content-filter-priority-two-finishes')
+  await until(()=>evaluate(`document.querySelector('.magi-panel')?.textContent.includes('过滤')`),'content filter visible');await shot('content-filter')
+  await request('/magi-core-fixture',{mode:'normal'})
+  const compatibility=await browserRequest('/magi/api/models',{unit:'melchior'});assert.equal(compatibility.body.protocolPassed,true);assert.equal(compatibility.body.calls,1);checks.push('explicit-one-call-compatibility')
+  const compatibilityRead=await request('/magi/api/models');assert.equal(compatibilityRead.compatibility.melchior.status,'protocol_passed')
   r=await vote('max-tokens');assert.equal(r.coreStatus,'partial');assert.equal(r.opinions[2].attempts.length,2);checks.push('bounded-max-tokens')
   r=await vote('usage');assert.equal(r.coreStatus,'complete');assert.equal(r.enhancements.usage.status,'degraded');checks.push('usage-fault-no-model-retry')
   // Re-enable enhancements individually in the real host.

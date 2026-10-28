@@ -580,5 +580,11 @@
   "main.critiqueIncomplete": "Critique incomplete; initial votes retained.",
   "main.synthesisUnavailable": "Synthesis unavailable.",
   "main.retryUnit": "Retry unit",
-  "main.retryCritique": "Retry critique"
+  "main.retryCritique": "Retry critique",
+  "compat.untested": "Untested: usable, protocol compatibility unverified",
+  "compat.protocol_passed": "MAGI voting protocol passed",
+  "compat.limited": "Limited capability",
+  "compat.failed": "Test failed",
+  "compat.stale": "Expired; test again",
+  "error.contentFiltered": "Provider filtered the output; no valid vote"
 }

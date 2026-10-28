@@ -1,3 +1,4 @@
+import { ModelCompatibility } from './lib/model-compatibility.js'
 import { optionalService } from './lib/optional-capabilities.js'
 import { DeliberatorService } from './lib/deliberator.js'
 /**
@@ -81,6 +82,8 @@ export async function apply(ctx, rawConfig) {
   const preferences32=await new Settings32(dataDir,()=>ctx.emit?.('system-prompt/change')).init()
   store.preferences31 = preferences
   const usage = await new UsageBudget({ dir: dataDir, limits: () => preferences.snapshot().settings.budgets ?? {} }).init()
+  const modelCompatibility=await optionalService('modelCompatibility',()=>new ModelCompatibility({dir:dataDir,ctx,store,usage,logger}).init(),logger)
+  ctx.on?.('llm/adapters-updated',()=>modelCompatibility.invalidate())
   const authorize = (req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
 
   const ledger = new Ledger({ dir: resolve(process.cwd(), config.ledgerDir), historyLimit: store.config().historyLimit })
@@ -206,7 +209,7 @@ export async function apply(ctx, rawConfig) {
 
   const v3 = await finishV3({ ctx, store, runner, authorize, ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
-  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings, synthesizer })
+  const api = createApi({ runner, ledger, bus, config, logger, ctx, store, authorize, v3, preferences, evidenceBroker, evaluations, metadata, usage, preferences32, deliberation, codeReview, findings, synthesizer, modelCompatibility })
   for (const [key, path] of Object.entries(API_PATHS)) {
     const handler = api[key]
     if (typeof handler !== 'function') continue

@@ -28,6 +28,7 @@ export function apply(ctx){
    state.calls.push({provider:options.provider,model:options.model,maxTokens:options.maxTokens,purpose:options.purpose})
    if(options.provider==='magi-core-c'&&state.mode==='provider')throw new Error('Synthetic Provider disconnect')
    if(options.provider==='magi-core-c'&&state.mode==='max-tokens'){yield {type:'usage',usage:{totalTokens:11}};yield {type:'finish',reason:{kind:'max-tokens'}};return}
+   if(options.provider==='magi-core-a'&&state.mode==='content-filter'){yield {type:'text-delta',text:'部分输出'};yield {type:'finish',reason:{kind:'error',failure:{code:'PI_AI_ERROR',message:'Provider finish_reason: content_filter'}}};yield {type:'finish',reason:{kind:'stop'}};return}
    yield {type:'text-delta',text:JSON.stringify({stance:options.provider==='magi-core-c'&&state.mode==='minority'?'reject':'approve',confidence:.8,reason:'合成真实宿主适配器公开意见',key_factors:[],risks:[],caveats:'外部事实未验证'})}
    yield {type:'usage',usage:{inputTokens:3,outputTokens:7,totalTokens:10}}
    yield {type:'finish',reason:{kind:'stop'}}

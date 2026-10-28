@@ -580,5 +580,11 @@
   "main.critiqueIncomplete": "质询未完成，已保留首轮结果。",
   "main.synthesisUnavailable": "综合报告暂不可用。",
   "main.retryUnit": "重试单元",
-  "main.retryCritique": "重试质询"
+  "main.retryCritique": "重试质询",
+  "compat.untested": "未测试：可以使用，协议兼容性尚未验证",
+  "compat.protocol_passed": "MAGI 投票协议通过",
+  "compat.limited": "部分能力受限",
+  "compat.failed": "检测失败",
+  "compat.stale": "结果已过期，请重新检测",
+  "error.contentFiltered": "Provider 已过滤输出，本单元未产生有效投票"
 }

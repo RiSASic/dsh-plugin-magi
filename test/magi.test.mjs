@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { normalizeConfig, DEFAULT_CONFIG } from '../lib/config.js'
 import { resolveCriticality } from '../lib/criticality.js'
 import { tallyOpinions, VERDICT_LABEL } from '../lib/tally.js'
-import { extractJsonObject, normalizeOpinion, coerceAbstention, resolveRoute } from '../lib/llm-bridge.js'
+import { extractJsonObject, normalizeOpinion, resolveRoute } from '../lib/llm-bridge.js'
 import { Ledger } from '../lib/ledger.js'
 import { createBus } from '../lib/bus.js'
 import { createVoteRunner } from '../lib/vote.js'
@@ -229,15 +229,7 @@ test('normalizeOpinion：弃权被明确拒绝', () => {
   }
 })
 
-test('coerceAbstention：两次都弃权时折算为拒否（保留原话）', () => {
-  const persona = PERSONAS[1]
-  const coerced = coerceAbstention({ stance: 'abstain', reason: '这事与我无关' }, persona)
-  assert.equal(coerced.stance, 'reject')
-  assert.equal(coerced.coercedFromAbstention, true)
-  assert.ok(coerced.reason.includes('这事与我无关'))
-  assert.ok(coerced.reason.includes('拒否'))
-  assert.equal(coerceAbstention({ stance: 'approve' }, persona), null)
-})
+
 
 /* ------------------------------- 模型路由解析 ------------------------------- */
 
@@ -485,18 +477,10 @@ test('端到端（假 LLM）：三台全失败则报错，不伪造判决', asyn
   }
 })
 
-test('端到端（假 LLM）：模型坚持弃权时折算为拒否，而不是丢票', async () => {
-  const { run, dir } = await runFakeVote(makeFakeLlm({ stanceFor: () => 'abstain' }), { question: '要不要改这段注释' })
-  try {
-    const result = await run()
-    assert.equal(result.verdict, 'VETO', '三票都折算成拒否 → 三票齐否决')
-    assert.equal(result.tally.reject, 3)
-    assert.equal(result.tally.approve, 0)
-    assert.ok(result.opinions.every((o) => o.coercedFromAbstention === true))
-    assert.ok(result.opinions.every((o) => o.error === undefined), '这不是调用失败，而是按规则折算')
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
+test('端到端（假 LLM）：弃权不冒充反对票', async () => {
+  const {run,dir}=await runFakeVote(makeFakeLlm({stanceFor:()=> 'abstain'}),{question:'要不要改这段注释'})
+  try {await assert.rejects(run,error=>{assert.ok(error.result.opinions.every(o=>o.stance===null&&!o.validVote));return true})}
+  finally {await rm(dir,{recursive:true,force:true})}
 })
 
 test('端到端（真实 chunk 形态）：text-delta 累积、reasoning 被忽略、block-end 不重复计入', async () => {
@@ -536,7 +520,7 @@ test('端到端（真实 chunk 形态）：流以 reason.kind=error 结束时如
   const { run, dir } = await runFakeVote(ctx, { question: '这会不会失败' })
   try {
     await assert.rejects(() => run(), (error) => {
-      assert.match(error.message, /AUTH|凭据无效/)
+      assert.match(error.message, /AUTH|模型流未正常结束/)
       return true
     })
   } finally {

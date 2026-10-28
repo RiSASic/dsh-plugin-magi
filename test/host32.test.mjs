@@ -24,7 +24,7 @@ test('32 model JSON transport excludes hidden reasoning and marks malformed outp
  const options={route:{provider:'synthetic',model:'synthetic'},prompt:'fixed rules',data:{claim:'public'},signal:new AbortController().signal}
  const result=await modelJson({...options,ctx:{llm:{async *stream(){yield{type:'reasoning-delta',text:'PRIVATE-HIDDEN-REASONING'};yield{type:'text-delta',text:'{"answer":"public"}'};yield{type:'usage',usage:{totalTokens:12}};yield{type:'finish',reason:{kind:'stop'}}}}}})
  assert.equal(result.value.answer,'public');assert.ok(!JSON.stringify(result).includes('PRIVATE-HIDDEN'))
- await assert.rejects(modelJson({...options,ctx:{llm:{async *stream(){yield{type:'text-delta',text:'not JSON'}}}}}),/JSON输出无效/)
+ await assert.rejects(modelJson({...options,ctx:{llm:{async *stream(){yield{type:'text-delta',text:'not JSON'};yield{type:'finish',reason:{kind:'stop'}}}}}}),/JSON.*契约/)
 })
 test('32 repair verifier cannot use an unrelated fixed function as proof of original repair',()=>{
  const code='function sum(xs){return xs.reduce((a,b)=>a+b)}\nfunction other(xs){return xs.reduce((a,b)=>a+b,0)}'

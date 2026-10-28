@@ -67,6 +67,8 @@ try {
   const routes=settings.unitRoutes
   assert.equal(Object.keys(routes).length,3)
   const credentials=yaml.load(await readFile(join(actualHome,'.credentials.yaml'),'utf8'))
+  const neededProviders=new Set(Object.values(routes).map(r=>r.provider))
+  providerPatch.config.providers=Object.fromEntries(Object.entries(providerPatch.config.providers).filter(([id])=>neededProviders.has(id)))
   const neededRefs=new Set(Object.values(providerPatch.config.providers).map(p=>p.apiKeyEnv).filter(Boolean))
   const minimalCredentials={...credentials,refs:Object.fromEntries(Object.entries(credentials.refs).filter(([key])=>neededRefs.has(key))),records:Object.fromEntries(Object.entries(credentials.records).filter(([key])=>key.startsWith('deepseek-account-platform/')))}
   await writeFile(join(home,'.credentials.yaml'),yaml.dump(minimalCredentials),{mode:0o600})
