@@ -66,7 +66,7 @@ for(const fault of ['disconnect','truncate','timeout'])test('FI partial '+fault+
   assert.equal(r.opinions[2].stance,null);const old=r.opinions.slice(0,2),before=f.calls.length
   f.control.fault=null
   const recovered=await f.runner.retryUnit(f.input.voteId,units[2]);expectCore(recovered)
-  assert.deepEqual(recovered.opinions.slice(0,2),old);assert.equal(f.calls.length,before+1);assert.equal((await f.ledger.read()).length,1)
+  assert.deepEqual(recovered.opinions.slice(0,2),old);assert.equal(f.calls.length,before+1);assert.equal(recovered.opinions[2].attempts.length,r.opinions[2].attempts.length+1);assert.equal(recovered.opinions[2].recoveryHistory.length,1);if(fault==='truncate')assert.equal(recovered.opinions[2].tokens.totalTokens,48);assert.equal((await f.ledger.read()).length,1)
   assert.equal((await f.ledger.get(f.input.voteId)).revision,1)
   assert.ok(f.calls.every(c=>c.maxTokens===8000))
   await assert.rejects(f.runner.retryUnit(f.input.voteId,units[2]),/只能重试/)
@@ -193,4 +193,12 @@ test('FI explicit critique retry reuses three initial opinions and original task
   const initial=await f.run();expectCore(initial);f.deliberation.run=run
   const result=await f.runner.retryCritique(f.input.voteId);expectCore(result);assert.equal(result.critiqueRetries,1)
   assert.equal(f.calls.filter(c=>c.purpose==='magi-vote').length,3);assert.deepEqual(result.initialOpinions,initial.initialOpinions)
+})
+
+test('FI physical ledger initialization outage can recover persistence in the same Host without model recall',async t=>{
+  const f=await fixture(t),blocker=join(f.dir,'offline-disk');await writeFile(blocker,'offline')
+  const ledger=new Ledger({dir:join(blocker,'ledger')}),runner=createVoteRunner({ctx:f.ctx,config:f.deps.config,ledger,bus:f.bus})
+  const initial=await runner.runVote({question:'physical storage recovery'});assert.equal(initial.persistenceStatus,'unsaved')
+  await rm(blocker);await mkdir(blocker)
+  const recovered=await runner.runVote({question:initial.question,voteId:initial.key});assert.equal(recovered.persistenceStatus,'saved');assert.equal(f.calls.length,3);assert.equal((await ledger.read()).length,1)
 })

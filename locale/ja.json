@@ -573,5 +573,12 @@
   "automation.codeReviewProtocol": "コード審査方式",
   "main.modelDetails": "モデルと使用量",
   "main.reportNotes": "審議の補足",
-  "main.responseRecovered": "送信応答に失敗しました。モデルを再実行せず voteId で記録済みの結果を復元しました"
+  "main.responseRecovered": "送信応答に失敗しました。モデルを再実行せず voteId で記録済みの結果を復元しました",
+  "main.coreComplete": "表決完了。",
+  "main.corePartial": "未応答のユニットがあります。",
+  "main.unsaved": "記録は未保存です。",
+  "main.critiqueIncomplete": "質疑未完了。初回意見を保持しました。",
+  "main.synthesisUnavailable": "統合報告は利用できません。",
+  "main.retryUnit": "ユニットを再試行",
+  "main.retryCritique": "質疑を再試行"
 }

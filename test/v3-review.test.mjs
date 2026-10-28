@@ -40,3 +40,14 @@ test('Stage C: 单任务时间/token 预算停止复议，不产生额外调用�
  const g=await setup(t,[3]),limited={...g.policy.snapshot()};delete limited.revision;delete limited.sha256;limited.maxTokensPerTask=300
  await g.policy.save({revision:0,policy:limited});const r=await g.review.proposal(proposal(0),g.exec);assert.equal(r.nextAction,'INCOMPLETE');assert.equal(r.executionAuthorized,false);assert.equal(g.calls(),0)
 })
+test('Stage C FI: post-vote review storage failure retains advice and stops automatic progression',async t=>{
+ const f=await setup(t,[3]),update=f.review.doc.update.bind(f.review.doc);let writes=0
+ f.review.doc.update=(...args)=>{if(++writes===2)throw new Error('review disk offline');return update(...args)}
+ const r=await f.review.proposal(proposal(0),f.exec)
+ assert.equal(r.votes.length,3);assert.equal(r.nextAction,'INCOMPLETE');assert.equal(r.persistenceStatus,'unsaved');assert.equal(r.executionAuthorized,false);assert.equal(f.calls(),1)
+})
+test('Stage C FI: post-vote audit failure retains advice without granting execution permission',async t=>{
+ const f=await setup(t,[3]);f.review.audit.record=async()=>{throw new Error('audit unavailable')}
+ const r=await f.review.proposal(proposal(0),f.exec)
+ assert.equal(r.votes.length,3);assert.equal(r.nextAction,'INCOMPLETE');assert.equal(r.executionAuthorized,false);assert.equal(f.calls(),1)
+})

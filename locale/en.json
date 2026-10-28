@@ -573,5 +573,12 @@
   "automation.codeReviewProtocol": "Code review protocol",
   "main.modelDetails": "Model and usage",
   "main.reportNotes": "Review notes",
-  "main.responseRecovered": "Submission response failed; recovered the recorded result by voteId without calling models again"
+  "main.responseRecovered": "Submission response failed; recovered the recorded result by voteId without calling models again",
+  "main.coreComplete": "Vote complete.",
+  "main.corePartial": "Some units have not responded.",
+  "main.unsaved": "Result is not saved.",
+  "main.critiqueIncomplete": "Critique incomplete; initial votes retained.",
+  "main.synthesisUnavailable": "Synthesis unavailable.",
+  "main.retryUnit": "Retry unit",
+  "main.retryCritique": "Retry critique"
 }
