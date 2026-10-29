@@ -65,7 +65,7 @@ export class DeliberatorService{
   const config=settings.config,budget=new CallGuard({maxCalls:1,maxCallsPerRound:1,timeoutMs:config.timeoutMs},{mock:report.mode==='mock'}),timer=setTimeout(()=>controller.abort('timeout'),config.timeoutMs)
   let abortListener
   try{
-   report.status='running';await this.persist(report);privacyCheck(input)
+   report.status='running';await this.persist(report);this.bus?.publish({type:'synthesis',id:report.voteId,reportId:report.reportId,status:report.status});privacyCheck(input)
    const abort=new Promise((_,reject)=>{abortListener=()=>reject(new Error(controller.signal.reason==='timeout'?'Deliberator timeout':'Deliberator cancelled'));controller.signal.addEventListener('abort',abortListener,{once:true});if(controller.signal.aborted)abortListener()});abort.catch(()=>{})
    if(!this.adapter&&report.mode==='live')await Promise.race([checkRoute(this.ctx,settings.route),abort])
    const prompt=config.prompt+'\n'+contract+'\n'+outputLanguageInstruction(settings.outputLanguage),data={decision:input}

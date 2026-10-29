@@ -14,7 +14,7 @@ function load(options = {}) {
 }
 test('MAGI native settings registers one settings.section with five internal tabs', () => {
   const plugin = load(), registrations = [], cleanups = []
-  const slots = { inject: (_name, fn) => fn(), register: (options, Component) => { const record = { options, Component, disposed: false }; registrations.push(record); return () => { record.disposed = true } } }
+  const slots = { inject: (_name, fn) => { const result=fn(); if(typeof result==='function')return result; const disposers=[...result]; return ()=>disposers.forEach(off=>off()); }, register: (options, Component) => { const record = { options, Component, disposed: false }; registrations.push(record); return () => { record.disposed = true } } }
   const ctx = { slots, locale: { getSnapshot: () => ({ active: 'zh' }) }, effect: fn => { const off = fn(); if (off) cleanups.push(off); return off } }
   plugin.apply(ctx)
   const sections = registrations.filter(r => r.options.name === 'settings.section')
