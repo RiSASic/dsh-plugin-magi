@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process'
 import assert from 'node:assert/strict'
 const [rootArg,action]=process.argv.slice(2);if(!rootArg||!['start','stop'].includes(action))throw new Error('Usage: BACKUP_ROOT start|stop')
 const root=resolve(rootArg),plan=JSON.parse(await readFile(join(root,'runtime.json'),'utf8'))
-async function processes(){const found=[];for(const name of await readdir('/proc')){if(!/^\d+$/.test(name))continue;try{const argv=(await readFile('/proc/'+name+'/cmdline','utf8')).split('\0').filter(Boolean);if(basename(argv[0]??'')==='node'&&argv.includes('web')&&(argv.includes(plan.cli)||argv.includes(plan.launcherScript)))found.push(Number(name))}catch{}}return found}
+async function processes(){const found=[];for(const name of await readdir('/proc')){if(!/^\d+$/.test(name))continue;try{const argv=(await readFile('/proc/'+name+'/cmdline','utf8')).split('\0').filter(Boolean);const cwd=await import('node:fs/promises').then(fs=>fs.readlink('/proc/'+name+'/cwd'));if(cwd===plan.cwd&&basename(argv[0]??'')==='node'&&argv.includes('web')&&(argv.includes(plan.cli)||argv.includes(plan.launcherScript)))found.push(Number(name))}catch{}}return found}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 if(action==='stop'){
  const pids=await processes();for(const pid of pids)process.kill(pid,'SIGTERM')

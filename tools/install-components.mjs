@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 export function suiteProfileManifest(manifest){
  const result=structuredClone(manifest),bundles=result.dsh?.profile?.bundles
  if(!Array.isArray(bundles)||!bundles.includes('dsh-plugin-magi-suite'))throw new Error('MAGI Suite must be selected before consolidating its entries')
- delete result.dependencies?.['dsh-plugin-magi']
+ delete result.dependencies?.['dsh-plugin-magi'] // Pure migration helper only; installer refuses an existing monolith before reaching this
  result.dsh.profile.bundles=bundles.filter(n=>!n.startsWith('dsh-plugin-magi')||n==='dsh-plugin-magi-suite')
  return result
 }
@@ -20,6 +20,7 @@ export async function prepareOverrides(profile,directory){
  const manifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'))
  if(manifest.coreApi!==1||manifest.host!=='0.2.1-rc.3')throw new Error('Unsupported Suite manifest')
  const path=join(profile,'package.json'),original=await readFile(path,'utf8'),pkg=JSON.parse(original)
+ if(pkg.dependencies?.['dsh-plugin-magi']||pkg.dsh?.profile?.bundles?.includes('dsh-plugin-magi'))throw Object.assign(new Error('检测到旧单体 dsh-plugin-magi 安装已中止 请先备份并显式迁移'),{code:'MAGI_CORE_CONFLICT'})
  const workspacePath=join(profile,'pnpm-workspace.yaml'),originalWorkspace=await readFile(workspacePath,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return ''})
  let workspace=originalWorkspace.replace(/\n?# MAGI34 COMPONENT OVERRIDES BEGIN[\s\S]*?# MAGI34 COMPONENT OVERRIDES END\n?/g,'')
  if(/^overrides:/m.test(workspace))throw new Error('隔离 profile 已有自定义 overrides，请先明确合并后再安装，未修改文件')

@@ -19,9 +19,10 @@ export async function installStable({profile,directory,cli,logDir,env=process.en
  const productionPath=resolve(process.env.HOME,'.dsh/profiles/web')
  if(profile===productionPath){assert.equal(production,true,'Explicit production deployment required');const proof=JSON.parse(await readFile(join(backup,'backup.json'),'utf8'));assert.equal(proof.restoreVerified,true);assert.ok(proof.entries.some(e=>e.source===profile));const listeners=execFileSync('ss',['-ltnp'],{encoding:'utf8'});assert.ok(!listeners.split('\n').some(l=>/127\.0\.0\.1:3080\b/.test(l)),'Stop production gracefully before installation')}
  const host=execFileSync(process.execPath,[cli,'--version'],{encoding:'utf8',env});assert.ok(host.includes('0.2.1-rc.3'))
- const build=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));assert.equal(build.packages.length,6);assert.ok(build.packages.every(e=>e.version==='1.0.0'))
+ const build=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));assert.equal(build.packages.length,6);assert.ok(build.packages.every(e=>e.version==='1.0.1'))
  for(const e of build.packages)assert.equal(sha(await readFile(join(directory,e.file))),e.sha256)
  const before=await inventory(join(profile,'node_modules')),full=JSON.parse(await readFile(join(profile,'package.json'),'utf8')),patchBefore=await readFile(join(profile,'cordis.patch.yml'))
+ if(full.dependencies?.['dsh-plugin-magi']||full.dsh?.profile?.bundles?.includes('dsh-plugin-magi'))throw Object.assign(new Error('旧单体与 Suite 冲突 安装中止 数据保留'),{code:'MAGI_CORE_CONFLICT'})
  const workspacePath=join(profile,'pnpm-workspace.yaml'),originalWorkspace=await readFile(workspacePath,'utf8'),yaml=createRequire(cli)('js-yaml'),workspace=yaml.load(originalWorkspace)
  assert.ok(build.packages.every(e=>workspace.overrides?.[e.name]?.startsWith('file:')),'Expected existing local MAGI overrides')
  const overrides={...workspace.overrides,...Object.fromEntries(build.packages.map(e=>[e.name,'file:'+join(directory,e.file)]))},line=originalWorkspace.match(/^overrides: (\{.*\})$/m);assert.ok(line)
@@ -38,7 +39,7 @@ export async function installStable({profile,directory,cli,logDir,env=process.en
   assert.deepEqual(await readFile(join(profile,'cordis.patch.yml')),patchBefore,'Unexpected Cordis policy change')
   await verifyPackages(profile,directory,cli)
   const after=await inventory(join(profile,'node_modules')),changed=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>before[k]!==after[k]);assert.deepEqual(changed.filter(k=>!allowedModule(k)),[],'Unrelated plugin changed')
-  return{installed:true,version:'1.0.0',sourceCommit:build.sourceCommit,otherPluginChanges:0,changedPackageManagerEntries:changed.length}
+  return{installed:true,version:'1.0.1',sourceCommit:build.sourceCommit,otherPluginChanges:0,changedPackageManagerEntries:changed.length}
  }catch(error){await writeFile(join(profile,'package.json'),JSON.stringify(full,null,2)+'\n',{mode:0o600});throw error}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

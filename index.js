@@ -1,3 +1,4 @@
+import { acquireCore } from './lib/core-conflict.js'
 import { ComponentRegistry, CORE_API_VERSION } from './lib/component-registry.js'
 import { ModelCompatibility } from './lib/model-compatibility.js'
 import { optionalService } from './lib/optional-capabilities.js'
@@ -72,6 +73,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const { config, warnings } = normalizeConfig(rawConfig)
   for (const warning of warnings) logger.warn?.(`[magi] 配置提示：${warning}`)
 
+  await acquireCore(ctx,config)
   const dataDir = config.dataDir || join(dirname(ctx.settings.documentPath), '.magi', 'settings')
   const store = await new SettingsStore({ dir: dataDir, config, ctx, logger }).init()
   const preferences = await new Settings31({ dir: dataDir, config, onChange: () => {
@@ -216,7 +218,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.0.0',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.0.1',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),

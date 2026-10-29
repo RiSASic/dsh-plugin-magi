@@ -5,8 +5,11 @@ import {execFileSync} from 'node:child_process'
 import {zstdDecompressSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 const [profileArg,pidArg]=process.argv.slice(2),profile=resolve(profileArg),home=resolve(profile,'../..'),pid=Number(pidArg)
-assert.equal(await readlink('/proc/'+pid+'/cwd'),profile,'Wrong production process')
+const cwd=await readlink('/proc/'+pid+'/cwd')
 const argv=(await readFile('/proc/'+pid+'/cmdline','utf8')).split('\0');assert.ok(argv.some(a=>a.endsWith('/@deepseek-ai/dsh/lib/bin.js'))&&argv.includes('web'))
+const environment=Object.fromEntries((await readFile('/proc/'+pid+'/environ','utf8')).split('\0').filter(Boolean).map(v=>{const i=v.indexOf('=');return[v.slice(0,i),v.slice(i+1)]})),selected=argv.includes('--profile')?argv[argv.indexOf('--profile')+1]:'web'
+assert.equal(resolve(environment.DSH_HOME??join(environment.HOME,'.dsh'),'profiles',selected),profile,'Wrong effective production Profile')
+assert.ok(execFileSync('ss',['-ltnp'],{encoding:'utf8'}).split('\n').some(l=>l.includes(':3080')&&l.includes('pid='+pid+',')),'Target is not the production listener')
 let sessions=0,openTurns=0,pendingApprovals=0,runningMagi=0
 async function scan(dir){
  const entries=await readdir(dir,{withFileTypes:true}),logs=entries.filter(e=>e.isFile()&&e.name.endsWith('.zstd')).sort((a,b)=>(b.name.includes('.v4.')?4:b.name.includes('.v3.')?3:0)-(a.name.includes('.v4.')?4:a.name.includes('.v3.')?3:0))

@@ -6,11 +6,11 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const run=(cmd,args)=>execFileSync(cmd,args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024})
 const gh=process.env.GH_BIN??'gh',repo='Ritacuk/dsh-plugin-magi-private',root=run('git',['rev-parse','--show-toplevel']).trim();process.chdir(root)
-const directory=resolve(process.argv[2]??'dist/magi100'),proofPath=process.env.MAGI_PRODUCTION_PROOF
+const directory=resolve(process.argv[2]??'dist/magi101'),proofPath=process.env.MAGI_PRODUCTION_PROOF
 assert.ok(proofPath,'Set MAGI_PRODUCTION_PROOF to the protected actual deployment result')
-const pkg=JSON.parse(readFileSync('package.json')),build=JSON.parse(readFileSync(join(directory,'BUILD.json'))),proof=JSON.parse(readFileSync(proofPath)),sha=run('git',['rev-parse','HEAD']).trim(),tag='v1.0.0'
-assert.equal(pkg.version,'1.0.0');assert.equal(pkg.private,true);assert.equal(build.sourceCommit,sha);assert.equal(build.sourceDirty,false);assert.ok(build.packages.every(p=>p.version==='1.0.0'))
-assert.equal(proof.passed,true);assert.equal(proof.version,'1.0.0');assert.equal(proof.sourceCommit,sha);assert.equal(proof.browserPassed,true);assert.equal(proof.providerPassed,true);assert.equal(proof.agentToolsPassed,true)
+const pkg=JSON.parse(readFileSync('package.json')),build=JSON.parse(readFileSync(join(directory,'BUILD.json'))),proof=JSON.parse(readFileSync(proofPath)),sha=run('git',['rev-parse','HEAD']).trim(),tag='v1.0.1'
+assert.equal(pkg.version,'1.0.1');assert.equal(pkg.private,true);assert.equal(build.sourceCommit,sha);assert.equal(build.sourceDirty,false);assert.ok(build.packages.every(p=>p.version==='1.0.1'))
+assert.equal(proof.passed,true);assert.equal(proof.version,'1.0.1');assert.equal(proof.sourceCommit,sha);assert.equal(proof.browserPassed,true);assert.equal(proof.providerPassed,true);assert.equal(proof.agentToolsPassed,true)
 assert.equal(run('git',['status','--porcelain']).trim(),'','Review and commit all source before publication')
 assert.equal(run('git',['remote','get-url','--push','origin']).trim(),'https://github.com/'+repo+'.git')
 run(gh,['auth','status'])
@@ -27,10 +27,10 @@ assert.ok(!release,'Existing release requires manual inspection; no overwrite')
 checkPrivate()
 const branch=run('git',['branch','--show-current']).trim();assert.ok(branch)
 run('git',['push','--set-upstream','origin','HEAD:refs/heads/'+branch]);assert.equal(run('git',['ls-remote','origin','refs/heads/'+branch]).split(/\s+/)[0],sha)
-if(!local)run('git',['tag','-a',tag,'-m','MAGI 1.0.0 stable private release'])
+if(!local)run('git',['tag','-a',tag,'-m','MAGI 1.0.1 stable private release'])
 run('git',['push','origin','refs/tags/'+tag]);const checked=run('git',['ls-remote','origin','refs/tags/'+tag+'^{}']).split(/\s+/)[0];assert.equal(checked,sha)
 checkPrivate()
-const notes=join(directory,'RELEASE_NOTES.md');writeFileSync(notes,'# MAGI 1.0.0\n\n三贤人多模型决策系统。移除 MAGI Token/金额硬预算，Bridge 改为 Agent 自主调用。保留六组件、独立三票、质询、综合器和原生安全边界。\n\n源码提交：'+sha+'\n\n自动回归、隔离浏览器与生产实际 Provider/Agent 工具验收已通过。安装和回滚见源码 docs/MAGI_1.0_*.md。六包均为 1.0.0；校验见 SHA256SUMS。\n')
+const notes=join(directory,'RELEASE_NOTES.md');writeFileSync(notes,'# MAGI 1.0.1\n\n三贤人多模型决策系统。修复 claims 缺失时的核心判决与质询状态，统一 EVA 固定日语，修复组件生命周期、配置卫生和升级验证。保留无 Token/金额预算的六组件和原生安全边界。\n\n源码提交：'+sha+'\n\n自动回归、隔离浏览器与生产实际 Provider/Agent 工具验收已通过。安装和回滚见源码 docs/MAGI_1.0_*.md。六包均为 1.0.1；校验见 SHA256SUMS。\n')
 const assets=[...build.packages.map(p=>join(directory,p.file)),join(directory,'BUILD.json'),join(directory,'SHA256SUMS'),join(directory,'install.mjs'),join(directory,'install-stable.mjs'),join(directory,'migrate.mjs')]
-const result=run(gh,['release','create',tag,'--repo',repo,'--verify-tag','--title','MAGI 1.0.0','--notes-file',notes,...assets]).trim();checkPrivate()
+const result=run(gh,['release','create',tag,'--repo',repo,'--verify-tag','--target',sha,'--title','MAGI 1.0.1','--notes-file',notes,...assets]).trim();checkPrivate()
 console.log(JSON.stringify({repository:'https://github.com/'+repo,visibility:'PRIVATE',branch,commit:sha,tag,remoteTagCommit:checked,release:result,pushed:true}))

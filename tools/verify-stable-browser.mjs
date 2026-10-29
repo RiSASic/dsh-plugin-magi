@@ -9,7 +9,7 @@ process.umask(0o077)
 const [logPath,outArg,expectedCommit]=process.argv.slice(2),out=resolve(outArg),text=await readFile(logPath,'utf8'),loginUrl=[...text.matchAll(/http:\/\/127\.0\.0\.1:3080\/\?token=[^\s\u001b]+/g)].at(-1)?.[0];assert.ok(loginUrl)
 const base=new URL(loginUrl).origin,login=await fetch(loginUrl,{redirect:'manual'}),cookie=login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ')
 async function request(path){const r=await fetch(base+path,{headers:{cookie}});assert.equal(r.ok,true);return r.json()}
-const settings=await request('/magi/api/settings');assert.equal(settings.diagnostics.version,'1.0.0');assert.equal(settings.components.length,5);if(expectedCommit)assert.equal(settings.diagnostics.sourceCommit,expectedCommit)
+const settings=await request('/magi/api/settings');assert.equal(settings.diagnostics.version,'1.0.1');assert.equal(settings.components.length,5);if(expectedCommit)assert.equal(settings.diagnostics.sourceCommit,expectedCommit)
 await mkdir(out,{recursive:true,mode:0o700});const dir=await mkdtemp(join(tmpdir(),'magi100-browser-')),sleep=ms=>new Promise(r=>setTimeout(r,ms));let ws,browser;const pending=new Map(),errors=[];let seq=0
 async function until(check,label,timeout=30000){const deadline=Date.now()+timeout;while(Date.now()<deadline){const r=await check();if(r)return r;await sleep(100)}throw new Error('Browser timeout: '+label)}
 try{
@@ -24,7 +24,7 @@ try{
  await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await command('Page.navigate',{url:base})
  await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=button]')].find(b=>(b.textContent+' '+b.getAttribute('aria-label')).includes('MAGI'))`),'MAGI sidebar')
  await click(`[...document.querySelectorAll('button,[role=button]')].find(b=>(b.textContent+' '+b.getAttribute('aria-label')).includes('MAGI'))`)
- await until(()=>evaluate(`document.querySelector('.magi-panel')?.getAttribute('data-magi-client-version')==='1.0.0'`),'client version')
+ await until(()=>evaluate(`document.querySelector('.magi-panel')?.getAttribute('data-magi-client-version')==='1.0.1'`),'client version')
  const client={version:await evaluate(`document.querySelector('.magi-panel').getAttribute('data-magi-client-version')`),commit:await evaluate(`document.querySelector('.magi-panel').getAttribute('data-magi-client-source')`)}
  if(expectedCommit)assert.equal(client.commit,expectedCommit)
  const shot=async name=>{const r=await command('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'),{mode:0o600})};await shot('actual-main')

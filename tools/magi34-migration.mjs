@@ -28,7 +28,8 @@ export async function copyForMigration({settings,ledger,target}){
   if(current.length!==expected.length)throw new Error('SOURCE_CHANGED: 源目录正在变化，请重新演练')
   for(const entry of expected){if(hash(await readFile(join(root,entry.relativePath)))!==entry.sha256||hash(await readFile(join(target,kind,entry.relativePath)))!==entry.sha256)throw new Error('SOURCE_CHANGED: 源文件变化或复制不一致')}
  }
- const report={schemaVersion:1,sourceReadStable:true,bytePreserved:true,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),manifestHash:hash(JSON.stringify(entries)),entries}
+ const legacyMonolith=await readFile(join(settings,'..','..','package.json'),'utf8').then(JSON.parse).then(p=>!!p.dependencies?.['dsh-plugin-magi']||!!p.dsh?.profile?.bundles?.includes('dsh-plugin-magi')).catch(()=>false)
+ const report={legacyMonolith,requiresExplicitMonolithDisable:legacyMonolith,schemaVersion:1,sourceReadStable:true,bytePreserved:true,files:entries.length,bytes:entries.reduce((n,e)=>n+e.bytes,0),manifestHash:hash(JSON.stringify(entries)),entries}
  await writeFile(join(target,'migration-manifest.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600})
  return report
 }
