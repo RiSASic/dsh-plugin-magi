@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "host": "0.2.1-rc.3",
+  "installerPreflightRejected": true,
+  "profileUnchangedOnPreflight": true,
+  "legacyVersion": "3.4.0-alpha.1",
+  "modularCoreRejected": true,
+  "attempts": 1,
+  "modularCore": false,
+  "coreVersion": "3.4.0-alpha.1",
+  "voteTool": true,
+  "entries": [
+    {
+      "id": "magi-core",
+      "name": "dsh-plugin-magi-core",
+      "disabled": false
+    },
+    {
+      "id": "magi-agent-bridge",
+      "name": "dsh-plugin-magi-agent-bridge",
+      "disabled": false
+    },
+    {
+      "id": "magi-synthesis",
+      "name": "dsh-plugin-magi-synthesis",
+      "disabled": false
+    },
+    {
+      "id": "magi-code-review",
+      "name": "dsh-plugin-magi-code-review",
+      "disabled": false
+    },
+    {
+      "id": "magi-ui",
+      "name": "dsh-plugin-magi-ui",
+      "disabled": false
+    },
+    {
+      "id": "magi",
+      "name": "dsh-plugin-magi",
+      "disabled": false
+    }
+  ],
+  "externalModelCalls": 0
+}

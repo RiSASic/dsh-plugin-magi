@@ -1,0 +1,188 @@
+{
+  "version": "1.0.0",
+  "host": "0.2.1-rc.3",
+  "realProviders": true,
+  "executionPerformed": false,
+  "rows": [
+    {
+      "index": 0,
+      "question": "将公开测试笔记按日期归档并保留原文件是否可行 请说明边界条件",
+      "coreStatus": "complete",
+      "verdict": "APPROVE",
+      "enhancementStatus": "completed-or-skipped",
+      "deliberationComplete": true,
+      "stopReason": "no-material-disagreement",
+      "modelCalls": 3,
+      "authorizationEligible": true,
+      "elapsedMs": 25787,
+      "opinions": [
+        {
+          "unit": "MELCHIOR-1",
+          "route": {
+            "provider": "xiaomi",
+            "model": "mimo-v2.6-pro",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "route": {
+            "provider": "zai",
+            "model": "glm-5.3-flash",
+            "source": "unit-fixed",
+            "reasoningEffort": "high"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "CASPER-3",
+          "route": {
+            "provider": "aliyun-bailian-payg",
+            "model": "qwen3.8-flash",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        }
+      ],
+      "initialClaims": [
+        {
+          "unit": "MELCHIOR-1",
+          "available": true
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "available": true
+        },
+        {
+          "unit": "CASPER-3",
+          "available": true
+        }
+      ],
+      "enhancementErrors": []
+    },
+    {
+      "index": 1,
+      "question": "比较先备份再整理与直接整理公开示例文件的可验证性",
+      "coreStatus": "complete",
+      "verdict": "APPROVE",
+      "enhancementStatus": "completed-or-skipped",
+      "deliberationComplete": true,
+      "stopReason": "no-material-disagreement",
+      "modelCalls": 3,
+      "authorizationEligible": true,
+      "elapsedMs": 31796,
+      "opinions": [
+        {
+          "unit": "MELCHIOR-1",
+          "route": {
+            "provider": "xiaomi",
+            "model": "mimo-v2.6-pro",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "route": {
+            "provider": "zai",
+            "model": "glm-5.3-flash",
+            "source": "unit-fixed",
+            "reasoningEffort": "high"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "CASPER-3",
+          "route": {
+            "provider": "aliyun-bailian-payg",
+            "model": "qwen3.8-flash",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        }
+      ],
+      "initialClaims": [
+        {
+          "unit": "MELCHIOR-1",
+          "available": true
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "available": true
+        },
+        {
+          "unit": "CASPER-3",
+          "available": true
+        }
+      ],
+      "enhancementErrors": []
+    },
+    {
+      "index": 2,
+      "question": "为公开科研示例记录输入参数与运行日期是否有助于复现 请指出局限",
+      "coreStatus": "complete",
+      "verdict": "APPROVE",
+      "enhancementStatus": "completed-or-skipped",
+      "deliberationComplete": true,
+      "stopReason": "no-material-disagreement",
+      "modelCalls": 3,
+      "authorizationEligible": true,
+      "elapsedMs": 41799,
+      "opinions": [
+        {
+          "unit": "MELCHIOR-1",
+          "route": {
+            "provider": "xiaomi",
+            "model": "mimo-v2.6-pro",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "route": {
+            "provider": "zai",
+            "model": "glm-5.3-flash",
+            "source": "unit-fixed",
+            "reasoningEffort": "high"
+          },
+          "stance": "approve",
+          "attempts": 1
+        },
+        {
+          "unit": "CASPER-3",
+          "route": {
+            "provider": "aliyun-bailian-payg",
+            "model": "qwen3.8-flash",
+            "source": "unit-fixed"
+          },
+          "stance": "approve",
+          "attempts": 1
+        }
+      ],
+      "initialClaims": [
+        {
+          "unit": "MELCHIOR-1",
+          "available": true
+        },
+        {
+          "unit": "BALTHASAR-2",
+          "available": true
+        },
+        {
+          "unit": "CASPER-3",
+          "available": true
+        }
+      ],
+      "enhancementErrors": []
+    }
+  ]
+}

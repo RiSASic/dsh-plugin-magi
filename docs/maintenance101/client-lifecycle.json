@@ -1,0 +1,263 @@
+{
+  "baseline": {
+    "panels": 1,
+    "entries": 1,
+    "windowListeners": [
+      "blur",
+      "blur",
+      "blur",
+      "blur",
+      "blur",
+      "focus",
+      "focus",
+      "focusin",
+      "keydown",
+      "keydown",
+      "keydown",
+      "offline",
+      "online",
+      "pagehide",
+      "pageshow",
+      "pointerdown",
+      "storage"
+    ]
+  },
+  "cycles": [
+    {
+      "cycle": 0,
+      "off": {
+        "panels": 0,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "dragend",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pointerdown",
+          "storage"
+        ]
+      },
+      "on": {
+        "panels": 1,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "focus",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pagehide",
+          "pageshow",
+          "pointerdown",
+          "storage"
+        ]
+      }
+    },
+    {
+      "cycle": 1,
+      "off": {
+        "panels": 0,
+        "entries": 0,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "dragend",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pointerdown",
+          "storage"
+        ]
+      },
+      "on": {
+        "panels": 1,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "focus",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pagehide",
+          "pageshow",
+          "pointerdown",
+          "storage"
+        ]
+      }
+    },
+    {
+      "cycle": 2,
+      "off": {
+        "panels": 0,
+        "entries": 0,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "dragend",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pointerdown",
+          "storage"
+        ]
+      },
+      "on": {
+        "panels": 1,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "focus",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pagehide",
+          "pageshow",
+          "pointerdown",
+          "storage"
+        ]
+      }
+    },
+    {
+      "cycle": 3,
+      "off": {
+        "panels": 0,
+        "entries": 0,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "dragend",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pointerdown",
+          "storage"
+        ]
+      },
+      "on": {
+        "panels": 1,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "focus",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pagehide",
+          "pageshow",
+          "pointerdown",
+          "storage"
+        ]
+      }
+    },
+    {
+      "cycle": 4,
+      "off": {
+        "panels": 0,
+        "entries": 0,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "dragend",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pointerdown",
+          "storage"
+        ]
+      },
+      "on": {
+        "panels": 1,
+        "entries": 1,
+        "windowListeners": [
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "blur",
+          "focus",
+          "focus",
+          "focusin",
+          "keydown",
+          "keydown",
+          "keydown",
+          "offline",
+          "online",
+          "pagehide",
+          "pageshow",
+          "pointerdown",
+          "storage"
+        ]
+      }
+    }
+  ],
+  "browserErrors": []
+}

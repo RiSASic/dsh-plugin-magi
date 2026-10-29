@@ -1,0 +1,1203 @@
+{
+  "version": "1.0.1",
+  "host": "0.2.1-rc.3",
+  "realBrowser": true,
+  "modelMode": "synthetic adapter in real DSH",
+  "reports": [
+    {
+      "language": "zh",
+      "state": "standby",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "待機中",
+        "待決",
+        "待決",
+        "待決",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "voting",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "思考中",
+        "思考中",
+        "思考中",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 3,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "approve",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "veto",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "否決",
+        "賛成",
+        "賛成",
+        "反対",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "vote-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "表決結果なし",
+        "表決失敗",
+        "表決失敗",
+        "表決失敗",
+        "再試行 MELCHIOR-1再試行 BALTHASAR-2再試行 CASPER-3",
+        "表決失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "provider-filter",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "判定保留",
+        "賛成",
+        "表決失敗",
+        "賛成",
+        "表決一部失敗 出力制限再試行 MELCHIOR-1",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "retry",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "save-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 記録失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "critique",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "賛成",
+        "賛成",
+        "賛成",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "critique-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "synthesis",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "統合中 表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "network-disconnect",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "通信切断 再接続中",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "history",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "zh",
+      "state": "detail",
+      "localized": true,
+      "dynamicDataPreserved": true
+    },
+    {
+      "language": "en",
+      "state": "standby",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "待機中",
+        "待決",
+        "待決",
+        "待決",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "voting",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "思考中",
+        "思考中",
+        "思考中",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 3,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "approve",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "veto",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "否決",
+        "賛成",
+        "賛成",
+        "反対",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "vote-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "表決結果なし",
+        "表決失敗",
+        "表決失敗",
+        "表決失敗",
+        "再試行 MELCHIOR-1再試行 BALTHASAR-2再試行 CASPER-3",
+        "表決失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "provider-filter",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "判定保留",
+        "賛成",
+        "表決失敗",
+        "賛成",
+        "表決一部失敗 出力制限再試行 MELCHIOR-1",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "retry",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "save-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 記録失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "critique",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "賛成",
+        "賛成",
+        "賛成",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "critique-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "synthesis",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "統合中 表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "network-disconnect",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "通信切断 再接続中",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "history",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "state": "detail",
+      "localized": true,
+      "dynamicDataPreserved": true
+    },
+    {
+      "language": "ja",
+      "state": "standby",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "待機中",
+        "待決",
+        "待決",
+        "待決",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "voting",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "思考中",
+        "思考中",
+        "思考中",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 3,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "approve",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "veto",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "否決",
+        "賛成",
+        "賛成",
+        "反対",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "vote-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "表決結果なし",
+        "表決失敗",
+        "表決失敗",
+        "表決失敗",
+        "再試行 MELCHIOR-1再試行 BALTHASAR-2再試行 CASPER-3",
+        "表決失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "provider-filter",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "判定保留",
+        "賛成",
+        "表決失敗",
+        "賛成",
+        "表決一部失敗 出力制限再試行 MELCHIOR-1",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "retry",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "save-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 記録失敗",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "critique",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "審議中",
+        "賛成",
+        "賛成",
+        "賛成",
+        "",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "表決中"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "critique-failure",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "synthesis",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "統合中 表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "network-disconnect",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "通信切断 再接続中",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "history",
+      "terminal": [
+        "提訴",
+        "案件",
+        "系統",
+        "方式",
+        "重要度",
+        "表決",
+        "決議",
+        "承認",
+        "賛成",
+        "賛成",
+        "賛成",
+        "表決完了 質疑未完了質疑再試行",
+        "審議設定 既定場面 総合",
+        "通常",
+        "重要",
+        "審議開始"
+      ],
+      "models": [
+        "BALTHASAR-2",
+        "MELCHIOR-1",
+        "CASPER-3"
+      ],
+      "font": "\"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\", \"SF Mono\", \"JetBrains Mono\", \"Fira Code\", Consolas, \"Liberation Mono\", Menlo, Courier, \"PingFang SC\", \"Microsoft YaHei\"",
+      "animated": 0,
+      "overflow": false
+    },
+    {
+      "language": "ja",
+      "state": "detail",
+      "localized": true,
+      "dynamicDataPreserved": true
+    }
+  ],
+  "browserErrors": []
+}

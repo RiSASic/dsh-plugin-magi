@@ -1,0 +1,67 @@
+{
+  "coreStamp": {
+    "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+    "ino": 1717833,
+    "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+  },
+  "upgrades": [
+    {
+      "group": "code-review",
+      "version": "1.0.1-component-test.1",
+      "coreUnchanged": true,
+      "coreStamp": {
+        "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+        "ino": 1717833,
+        "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+      },
+      "historyCount": 14
+    },
+    {
+      "group": "synthesis",
+      "version": "1.0.1-component-test.1",
+      "coreUnchanged": true,
+      "coreStamp": {
+        "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+        "ino": 1717833,
+        "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+      },
+      "historyCount": 15
+    },
+    {
+      "group": "synthesis",
+      "version": "1.0.1",
+      "coreUnchanged": true,
+      "coreStamp": {
+        "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+        "ino": 1717833,
+        "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+      },
+      "historyCount": 16
+    },
+    {
+      "group": "code-review",
+      "version": "incompatible-rejected",
+      "coreUnchanged": true,
+      "coreStamp": {
+        "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+        "ino": 1717833,
+        "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+      },
+      "historyCount": 17
+    },
+    {
+      "group": "code-review",
+      "version": "1.0.1",
+      "coreUnchanged": true,
+      "coreStamp": {
+        "path": "/tmp/magi33-web-GveZ6n/profiles/web/node_modules/dsh-plugin-magi-core/package.json",
+        "ino": 1717833,
+        "hash": "9d7b66d701eb5ead3168ec5057afc9e44fb3794ab27ce32dfcb685ec5d17206b"
+      },
+      "historyCount": 18
+    }
+  ],
+  "externalModelCalls": 0,
+  "requiresHostRestart": true,
+  "testVersionsOnly": true
+}

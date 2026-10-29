@@ -1,0 +1,104 @@
+{
+  "realProviderExtractions": true,
+  "initialOpinionSource": "real recorded MiMo/GLM/Qwen; initial votes never recalled",
+  "replays": [
+    {
+      "mode": "one-missing",
+      "missing": 1,
+      "coreStatus": "complete",
+      "coreVerdict": "APPROVE",
+      "enhancementStatus": "completed",
+      "stopReason": "bounded-review-complete",
+      "modelCalls": 6,
+      "extractions": [
+        {
+          "unit": "MELCHIOR-1",
+          "status": "completed"
+        }
+      ],
+      "originalVotesPreserved": true,
+      "executionPerformed": false
+    },
+    {
+      "mode": "two-missing",
+      "missing": 2,
+      "coreStatus": "complete",
+      "coreVerdict": "APPROVE",
+      "enhancementStatus": "incomplete",
+      "stopReason": "insufficient-structured-claims",
+      "modelCalls": 2,
+      "extractions": [
+        {
+          "unit": "BALTHASAR-2",
+          "status": "failed",
+          "error": "claims-missing-or-invalid"
+        },
+        {
+          "unit": "MELCHIOR-1",
+          "status": "completed"
+        }
+      ],
+      "originalVotesPreserved": true,
+      "executionPerformed": false
+    },
+    {
+      "mode": "three-missing",
+      "missing": 3,
+      "coreStatus": "complete",
+      "coreVerdict": "APPROVE",
+      "enhancementStatus": "completed",
+      "stopReason": "bounded-review-complete",
+      "modelCalls": 8,
+      "extractions": [
+        {
+          "unit": "BALTHASAR-2",
+          "status": "completed"
+        },
+        {
+          "unit": "MELCHIOR-1",
+          "status": "completed"
+        },
+        {
+          "unit": "CASPER-3",
+          "status": "completed"
+        }
+      ],
+      "originalVotesPreserved": true,
+      "executionPerformed": false
+    },
+    {
+      "mode": "malformed",
+      "missing": 0,
+      "coreStatus": "complete",
+      "coreVerdict": "APPROVE",
+      "enhancementStatus": "completed",
+      "stopReason": "bounded-review-complete",
+      "modelCalls": 6,
+      "extractions": [
+        {
+          "unit": "MELCHIOR-1",
+          "status": "completed"
+        }
+      ],
+      "originalVotesPreserved": true,
+      "executionPerformed": false
+    },
+    {
+      "mode": "contradictory",
+      "missing": 0,
+      "coreStatus": "complete",
+      "coreVerdict": "APPROVE",
+      "enhancementStatus": "skipped",
+      "stopReason": "no-material-disagreement",
+      "modelCalls": 1,
+      "extractions": [
+        {
+          "unit": "MELCHIOR-1",
+          "status": "completed"
+        }
+      ],
+      "originalVotesPreserved": true,
+      "executionPerformed": false
+    }
+  ]
+}

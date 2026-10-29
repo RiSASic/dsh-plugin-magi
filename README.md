@@ -1,53 +1,54 @@
 # MAGI
 
-三贤人多模型决策系统 · 1.0.0
+三贤人多模型决策系统 · 1.0.1
 
-MELCHIOR-1、BALTHASAR-2、CASPER-3 以独立人格和独立模型路由进行表决。普通事项多数决；显式 critical 必须三票一致。单元故障保留失败状态与已有意见，不补造投票。
+MELCHIOR-1、BALTHASAR-2、CASPER-3 使用独立人格和模型路由表决。normal 多数决，critical 必须三票一致。模型失败保留真实状态，不伪造否决票。核心判决、质询增强和执行资格分别展示；辅助 claims 不完整不抹掉三票，要求完整质询的受保护操作继续拒绝执行。
 
-MAGI 不管理 Token 或金额预算，不按任务、日、月额度阻断表决、质询、复判、代码审查或综合报告。旧预算配置可读取但不再执行；用量仅作诊断。模型上下文、Provider 输出能力、账户额度、速率限制及 DSH 安全限制仍然有效。请求不携带 MAGI 自定的 maxTokens，DSH 负责适配 Provider 的必需参数和默认值。
+没有 MAGI Token 或费用预算，也没有自定的小模型输出上限。Provider/DSH 技术限制、请求超时、用户取消和有界调用次数仍有效。用量仅诊断。Bridge 只提供原生工具提醒，由 Agent 自主决定调用；没有自动关键词、回合末补审、隐藏 critical 升级或重复审议。
 
-Agent Bridge 仅向受支持的 DSH Agent 提供使用提醒。原生 MAGI 工具由 Core 注册，Agent 自主决定是否调用；用户明确要求时应真实调用。没有关键词方案捕获、强制回合末补审、隐藏 critical 升级或自动重复购买三票。审议不替代用户决定、Gateway、原生审批或 Auto review。
+EVA 主终端始终使用简短日语；设置与详细解释跟随 DSH 中英日语言。保留 EvidenceBroker、Finding、第四综合器、Gateway/Policy/原生审批、历史和恢复。
 
-保留五场景、人格编辑、选择性质询、EvidenceBroker、第四综合器、Finding、历史与结果恢复、中英日界面和 EVA 端末。
+| 组件包 | 版本 | 职责 |
+|---|---|---|
+| dsh-plugin-magi-core | 1.0.1 | 三票、人格、路由、账本、恢复、安全边界 |
+| dsh-plugin-magi-ui | 1.0.1 | EVA 端末、详细结果、唯一设置入口 |
+| dsh-plugin-magi-agent-bridge | 1.0.1 | Agent 原生使用提醒 |
+| dsh-plugin-magi-synthesis | 1.0.1 | 无投票权的第四综合器 |
+| dsh-plugin-magi-code-review | 1.0.1 | Finding 审查与验证 |
+| dsh-plugin-magi-suite | 1.0.1 | 六组件组合、唯一插件入口、维护工具 |
 
-## 组件
-
-| 包 | 版本 | 职责 |
-| --- | --- | --- |
-| dsh-plugin-magi-core | 1.0.0 | 表决、路由、人格、恢复、Gateway/Policy |
-| dsh-plugin-magi-ui | 1.0.0 | Web 面板与设置 |
-| dsh-plugin-magi-agent-bridge | 1.0.0 | 原生使用提醒 |
-| dsh-plugin-magi-synthesis | 1.0.0 | 无投票权的第四综合器 |
-| dsh-plugin-magi-code-review | 1.0.0 | Finding 代码审查与验证 |
-| dsh-plugin-magi-suite | 1.0.0 | Cordis 组合及单一插件入口 |
-
-宿主兼容基线：DSH 0.2.1-rc.3，Node.js >=22.12.0，Core SDK API 1。可选组件需要 1.x Core；Suite 精确依赖五个 1.0.0 组件。
-
-## 使用
+宿主基线 DSH 0.2.1-rc.3，Node >=22.12.0，Core SDK API 1。六包 private=true，支持 npm pack 和离线 tgz 安装，不发布公共 npm。旧单体 dsh-plugin-magi 必须先备份并显式停用或迁移，安装器不会静默卸载它。
 
 ```json
 {"question":"比较两个公开科研方案的可验证性","criticality":"normal","voteId":"magi-example-001"}
 ```
 
-将以上参数交给 `magi_vote`。方案审议使用 `magi_review_proposal`，必填 `title`、`goal`、`candidate`。保留 voteId 查询或恢复结果，避免重复调用成功单元。
+参数交给 `magi_vote`；方案用 `magi_review_proposal`，必填 title、goal、candidate。保留 voteId 查询或恢复结果，避免重复调用成功单元。
 
-安装应使用 DSH 官方 `dsh plugin --profile web add <归档...> --ignore-scripts --offline --save-exact`，配合六包校验和及本地依赖 overrides。3.4 到 1.0 是显式版本迁移，不能依赖版本比较自动升级，不能覆盖 node_modules。
+安装使用经校验的六个归档和 DSH 官方插件安装器，详细步骤见 [1.0.1 部署与回滚](docs/MAGI_1.0.1_DEPLOYMENT.md)。生产操作前必须完整备份并验证恢复；不要覆盖 node_modules 或升级 DSH。v1.0.0 标签、Release 和安装包保留。
 
-- [中文使用说明](docs/MAGI_1.0_USER_GUIDE.md)
+- [维护验收](docs/MAGI_1.0.1_MAINTENANCE_REPORT.md)
+- [测试报告](docs/MAGI_1.0.1_TEST_REPORT.md)
+- [终端文案与三语言截图](docs/MAGI_1.0.1_JAPANESE_TERMINAL.md)
+- [发行清单](docs/MAGI_1.0.1_RELEASE_MANIFEST.md)
+- [使用说明](docs/MAGI_1.0_USER_GUIDE.md)
 - [架构](docs/MAGI_1.0_ARCHITECTURE.md)
-- [迁移](docs/MAGI_1.0_MIGRATION.md)
-- [测试](docs/MAGI_1.0_TEST_REPORT.md)
-- [部署](docs/MAGI_1.0_DEPLOYMENT.md)
-- [回滚](docs/MAGI_1.0_ROLLBACK.md)
 - [变更](CHANGELOG.md)
 
+从源码运行，先构建组件，再执行隔离验证：
+
 ```sh
-npm test  # 当前回归 324 项
-node tools/sync-client-locales.mjs --check
-node tools/build-components.mjs --output dist/magi100
-node tools/check-components.mjs dist/magi100
+npm test
+npm run locale:check
+npm run build:components
+npm run check:components
+npm run test:core:web
+npm run test:components:web
+npm run test:stable:web
+npm run test:stable:agent
+node tools/test-maintenance-browser.mjs dist/magi101
 ```
 
-历史 3.x 文档仅保留为迁移背景；其预算与自动触发描述均已废止，以本 README 和 1.0 文档为准。私有发布仅允许经核实的 Private GitHub 仓库，禁止推送公开上游。
+真实 Provider 验证另行显式运行 `npm run test:core:provider -- --allow-live`，会调用当前生产路由对应的模型，但只读取配置，在隔离 DSH_HOME 运行。不会修改生产设置。
 
-MAGI 源码使用 MIT；终端字体子集使用 SIL OFL 1.1，详见 THIRD_PARTY_NOTICES.md。FC 明朝体不分发、不启用。
+历史 3.x 文档仅作为迁移背景，旧预算与强制自动审议描述已废止。私有发布只推送经核实的 Private GitHub 仓库，公开上游推送被禁用。源码 MIT；字体仅 UI 分发 SIL OFL 子集及许可，详见 THIRD_PARTY_NOTICES.md。不分发、不启用 FC 明朝体。
