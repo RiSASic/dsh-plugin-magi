@@ -1,3 +1,4 @@
+import {installSuite} from './install-components.mjs'
 /** MAGI 3.3: boot a disposable real DSH Web profile from the packed archive. Stub only. */
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, readFile, symlink, realpath, rm, readdir, access } from 'node:fs/promises'
@@ -11,10 +12,7 @@ import { initProfile } from '@deepseek-ai/dsh-app-boot'
 
 const source = fileURLToPath(new URL('..', import.meta.url))
 const meta = JSON.parse(await readFile(join(source, 'package.json')))
-const archive = resolve(process.argv[2] || join(source, 'dist', `${meta.name}-${meta.version}.tgz`))
-// Test the supplied archive, including its actual Client version, on the exact
-// declared Host. A stale workspace node_modules must fail before launching.
-meta.version = JSON.parse(execFileSync('tar', ['-xOzf', archive, 'package/package.json'])).version
+const directory=resolve(process.argv[2]||join(source,'dist/magi101'))
 const artifacts = resolve(process.env.MAGI_ARTIFACT_DIR || join(source, 'release-artifacts', 'core-decoupling/browser'))
 const home = await mkdtemp(join(tmpdir(), 'magi33-web-'))
 const profile = join(home, 'profiles', 'web')
@@ -74,13 +72,13 @@ try {
   initProfile(profile, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
   const actualHostVersion = dsh('--version').trim()
   assert.ok(actualHostVersion.includes(expectedDsh), 'Run browser checks in an isolated source copy with matching DSH dependencies')
-  dsh('plugin', '--profile', 'web', 'add', archive, '--ignore-scripts', '--offline', '--save-exact')
+  await installSuite({profile,directory,cli,env})
   await writeFile(join(home,'catalog-fixture.mjs'),await readFile(new URL('./core-fault-fixture.mjs',import.meta.url)))
-  env.MAGI_FAULT_PACKAGE=join(profile,'node_modules/dsh-plugin-magi')
+  env.MAGI_FAULT_PACKAGE=join(profile,'node_modules/dsh-plugin-magi-core')
   await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
     { insert: [{ id: 'magi-ui-catalog', name: join(home, 'catalog-fixture.mjs') }] },
     { id: 'locale', config: { preference: 'zh' } },
-    { id: 'magi', config: { llmMode: 'live', stubDelayMs: 0, unitRoutes: Object.fromEntries(['melchior','balthasar','casper'].map((key,i)=>[key,{mode:'fixed',provider:['magi-core-a','magi-core-b','magi-core-c'][i],model:'core-'+['a','b','c'][i],maxTokens:8000}])), dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
+    { id: 'magi-core', config: { llmMode: 'live', stubDelayMs: 0, unitRoutes: Object.fromEntries(['melchior','balthasar','casper'].map((key,i)=>[key,{mode:'fixed',provider:['magi-core-a','magi-core-b','magi-core-c'][i],model:'core-'+['a','b','c'][i],maxTokens:8000}])), dataDir: join(home, 'data'), ledgerDir: join(home, 'ledger'), historyLimit: 50 } },
   ]), { mode: 0o600 })
   const launch = async () => {
     host = spawn(process.execPath, [cli, '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], { cwd: home, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -145,7 +143,7 @@ try {
   }
   // All optional services off; real disk failure injected in the installed package.
   let r=await vote('storage');assert.equal(r.coreStatus,'complete');assert.equal(r.persistenceStatus,'unsaved');assert.equal(r.authorizationEligible,false);checks.push('minimal-core-storage-failure')
-  await until(()=>evaluate(`document.querySelector('.magi-reliability')?.textContent.includes('未保存')`),'unsaved visible in browser')
+  await until(()=>evaluate(`document.querySelector('.magi-reliability')?.textContent.match(/未保存|記録失敗/)`),'unsaved visible in browser')
   await shot('core-unsaved')
   const before=(await request('/magi-core-fixture')).calls.length
   await browserRequest('/magi/api/vote',{voteId:r.key,question:r.question,protocol:'independent'})
@@ -163,7 +161,7 @@ try {
   await until(async()=>{const result=await request('/magi/api/result?id='+r.key);return result.coreStatus==='complete'},'unit retry')
   assert.equal((await request('/magi-core-fixture')).calls.length,partialCalls+1);checks.push('browser-only-failed-unit-retry');await shot('core-unit-retry')
   r=await vote('content-filter');assert.equal(r.coreStatus,'partial');assert.equal(r.opinions[0].errorDetail.code,'CONTENT_FILTERED');assert.equal(r.opinions[0].errorDetail.modelStatus,'content_filtered');assert.equal(r.opinions.filter(o=>o.validVote).length,2);checks.push('content-filter-priority-two-finishes')
-  await until(()=>evaluate(`document.querySelector('.magi-panel')?.textContent.includes('过滤')`),'content filter visible');await shot('content-filter')
+  await until(()=>evaluate(`document.querySelector('.magi-panel')?.textContent.match(/过滤|出力制限/)`),'content filter visible');await shot('content-filter')
   await request('/magi-core-fixture',{mode:'normal'})
   const compatibility=await browserRequest('/magi/api/models',{unit:'melchior'});assert.equal(compatibility.body.protocolPassed,true);assert.equal(compatibility.body.calls,1);checks.push('explicit-one-call-compatibility')
   const compatibilityRead=await request('/magi/api/models');assert.equal(compatibilityRead.compatibility.melchior.status,'protocol_passed')

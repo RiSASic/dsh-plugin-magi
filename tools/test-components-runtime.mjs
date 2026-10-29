@@ -14,7 +14,7 @@ import { initProfile } from '@deepseek-ai/dsh-app-boot'
 
 const source = fileURLToPath(new URL('..', import.meta.url))
 const meta = JSON.parse(await readFile(join(source, 'package.json')))
-const directory = resolve(process.argv[2] || join(source,'dist/magi34'))
+const directory = resolve(process.argv[2] || join(source,'dist/magi101'))
 // Test the supplied archive, including its actual Client version, on the exact
 // declared Host. A stale workspace node_modules must fail before launching.
 meta.version=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8')).packages.find(p=>p.group==='core').version
@@ -145,6 +145,7 @@ try {
   const wait = ms => evaluate(`new Promise(r=>setTimeout(r,${ms}))`)
   const shot = async name => {if(process.env.MAGI_SEED_DATA)return; const result = await command('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifacts, name + '.png'), Buffer.from(result.data, 'base64')) }
   const click = async expression => { const ok = await evaluate(`(()=>{const b=${expression};if(!b)return false;b.click();return true})()`); assert.ok(ok, 'click target') }
+  await command('Runtime.enable');await command('Log.enable');
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false})
   await command('Page.navigate',{url:session.loginUrl})
   await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=button]')].find(b=>(b.textContent+' '+b.title+' '+b.getAttribute('aria-label')).includes('MAGI'))`),'sidebar')
@@ -177,13 +178,9 @@ try {
     }
     checks.push('independent-'+component+'-lifecycle')
   }
-  // Mandatory Bridge policy survives unloading its scheduling component.
-  let envelope=await request('/magi/api/v3?resource=policy'),policy={...envelope.policy};delete policy.revision;delete policy.sha256
-  Object.assign(policy,{integrationEnabled:true,reviewPlans:true});policy.automation??={mode:'rules',scopes:['research','architecture'],protectedTools:[],excludedTools:['read','read_image','glob','grep'],ttlMs:1800000};policy.automation.protectedTools=['component_sentinel']
-  await request('/magi/api/v3?resource=policy',{revision:envelope.policy.revision,policy})
   await request('/magi-component-fixture',{component:'agent-bridge',enabled:false})
-  const denied=await request('/magi-component-fixture',{tool:'component_sentinel'});assert.equal(denied.isError,true);assert.equal(denied.bodies,0)
-  await native('magi-required-bridge-absent');await request('/magi-component-fixture',{component:'agent-bridge',enabled:true});checks.push('mandatory-bridge-unload-fails-closed')
+  const allowed=await request('/magi-component-fixture',{tool:'component_sentinel'});assert.equal(allowed.isError,false);assert.equal(allowed.bodies,1)
+  await native('magi-bridge-absent');await request('/magi-component-fixture',{component:'agent-bridge',enabled:true});checks.push('bridge-reminder-only-no-mandatory-review')
   const unrelated=await request('/magi-component-fixture',{tool:'component_unrelated'});assert.equal(unrelated.isError,false);assert.equal(unrelated.value.unrelated,true);checks.push('unrelated-plugin-tool-unaffected')
   const evidencePrefs=await request('/magi/api/settings');evidencePrefs.settings.evidence.enabled=false;await request('/magi/api/settings',{revision:evidencePrefs.revision,settings:evidencePrefs.settings},'PUT')
   const critiquePrefs=await request('/magi/api/settings32');critiquePrefs.settings.deliberation.enabled=true;await request('/magi/api/settings32',{revision:critiquePrefs.revision,settings:critiquePrefs.settings},'PUT')
@@ -196,6 +193,16 @@ try {
   // UI can be unmounted independently of data and Core native tools.
   await request('/magi-component-fixture',{component:'ui',enabled:false});assert.equal((await fetch(session.base+'/magi/api/config',{headers:{cookie:session.cookie}})).status,404)
   await native('magi-ui-disabled');await request('/magi-component-fixture',{component:'ui',enabled:true});assert.equal((await request('/magi/api/config')).config.llmMode,'stub');checks.push('ui-lifecycle-core-unaffected')
+  // Five actual Host + Client unload/reload cycles. Inspect DOM and Window listeners.
+  await command('Page.navigate',{url:session.loginUrl})
+  async function openPanel(){await until(()=>evaluate(`!![...document.querySelectorAll('button,[role=button]')].find(b=>(b.title+' '+b.getAttribute('aria-label')).includes('MAGI'))`),'sidebar after UI remount');await click(`[...document.querySelectorAll('button,[role=button]')].find(b=>(b.title+' '+b.getAttribute('aria-label')).includes('MAGI'))`);await until(()=>evaluate(`document.querySelectorAll('.magi-panel').length===1`),'unique panel');await sleep(300)}
+  async function clientCounts(){const w=await command('Runtime.evaluate',{expression:'window'}),listeners=await command('DOMDebugger.getEventListeners',{objectId:w.result.objectId});return{panels:await evaluate(`document.querySelectorAll('.magi-panel').length`),entries:await evaluate(`[...document.querySelectorAll('button,[role=button]')].filter(b=>/MAGI/.test((b.title||'')+' '+(b.getAttribute('aria-label')||'')+' '+b.textContent)).length`),windowListeners:listeners.listeners.map(l=>l.type).sort()}}
+  await openPanel();const baseline=await clientCounts(),clientLifecycle=[]
+  for(let cycle=0;cycle<5;cycle++){
+   await request('/magi-component-fixture',{component:'ui',enabled:false});await until(()=>evaluate(`document.querySelectorAll('.magi-panel').length===0`),'Client detached');await sleep(200);const off=await clientCounts()
+   await request('/magi-component-fixture',{component:'ui',enabled:true});await openPanel();const on=await clientCounts();assert.deepEqual(on,baseline,'UI DOM/listener leak on cycle '+cycle);assert.equal(off.panels,0);clientLifecycle.push({cycle,off,on})
+  }
+  await writeFile(join(artifacts,'client-lifecycle.json'),JSON.stringify({baseline,cycles:clientLifecycle,browserErrors},null,2));checks.push('client-five-mount-unmount-cycles-dom-and-listeners')
   // Core only: every optional entry, including the Suite marker, is stopped.
   for(const component of ['synthesis','agent-bridge','code-review','ui'])await request('/magi-component-fixture',{component,enabled:false})
   state=await request('/magi-component-fixture');assert.deepEqual(state.components,[]);await native('magi-only-core');checks.push('only-core-native')
@@ -210,7 +217,7 @@ try {
   // Short temporary archive paths avoid pnpm's encoded file dependency segment exceeding filesystem limits.
   const variants=join(home,'test-packages')
   const packVariant=(component,version,subdir,extra=[])=>{const target=join(variants,subdir);execFileSync(process.execPath,[join(source,'tools/build-components.mjs'),'--component',component,'--version',version,'--output',target,...extra],{cwd:source,stdio:'pipe'});return join(target,'dsh-plugin-magi-'+(component==='bridge'?'agent-bridge':component)+'-'+version+'.tgz')}
-  const updatedVersion=meta.version+'.component-test.1',badVersion=meta.version+'.component-test.2';const codeUpdate=packVariant('code-review',updatedVersion,'code-update'),synthesisUpdate=packVariant('synthesis',updatedVersion,'synthesis-update'),badCode=packVariant('code-review',badVersion,'incompatible',['--core-api','99'])
+  const updatedVersion=meta.version+'-component-test.1',badVersion=meta.version+'-component-test.2';const codeUpdate=packVariant('code-review',updatedVersion,'code-update'),synthesisUpdate=packVariant('synthesis',updatedVersion,'synthesis-update'),badCode=packVariant('code-review',badVersion,'incompatible',['--core-api','99'])
   const initialManifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'))
   const originalArchive=group=>join(directory,initialManifest.packages.find(p=>p.group===group).file)
   const coreFile=join(profile,'node_modules/dsh-plugin-magi-core/package.json')

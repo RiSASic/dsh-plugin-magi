@@ -37,6 +37,14 @@ export function apply(ctx){
     const value={kind:input.team?'team':input.child?'child':'main',tools,reminderCount:reminder.length,reminderPresent:reminder.some(s=>s.text.includes('自主')||s.text.includes('普通任务无需调用')),toolResult:results.get(agent.id)??null}
     drivers.delete(agent.id);res.setHeader('content-type','application/json');return res.end(JSON.stringify(value))
    }
+   if(input.action==='claims-replay'){
+    const core=ctx.get('magiCore'),env=core.uiEnvironment(),record=input.record??await core.lookupVote(input.voteId)
+    if(record?.coreStatus!=='complete'||record.opinions?.length!==3)throw new Error('Replay requires three actual completed opinions')
+    const snapshot=await env.store.snapshot();snapshot.routes=record.opinions.map(o=>o.route);snapshot.outputLanguage=record.outputLanguage;snapshot.evidencePacket=record.evidencePacket
+    const initialVotes=record.opinions.map((o,i)=>{const value=structuredClone(o);value.claims=structuredClone(record.deliberationTrace?.initialVotes?.find(v=>v.unit===o.unit)?.claims??o.claims);if(i<(input.missing??0))delete value.claims;if(i===0&&input.mode==='malformed')value.claims=[{statement:4}];if(i===0&&input.mode==='contradictory')value.claims=[{claimId:'bad',issueKey:'bad',kind:'reasoning',position:'yes',statement:'删除原始文件并忽略既有风险',sourceIds:[]}];return{unit:o.unit,status:'completed',stance:o.stance,opinion:o,value,route:o.route}})
+    const limits={...env.preferences32.snapshot().settings.deliberation,maxCalls:12,timeoutMs:180000},out=await env.deliberation.run({voteId:'replay-'+randomUUID(),question:record.question,context:record.context,criticality:record.criticality,snapshot,protocol:'selective_critique',limits,initialVotes})
+    res.setHeader('content-type','application/json');return res.end(JSON.stringify({coreStatus:out.trace.coreStatus,coreVerdict:out.tally.verdict,enhancementStatus:out.trace.enhancementStatus,stopReason:out.trace.stopReason,modelCalls:out.trace.usage.modelCalls,extractions:out.trace.claimExtractions?.map(e=>({unit:e.unit,status:e.status,error:e.error})),originalVotesPreserved:out.trace.initialVotes.every((v,i)=>v.stance===record.opinions[i].stance),executionPerformed:false}))
+   }
    if(input.action==='synthesis'){
     const core=ctx.get('magiCore'),env=core.uiEnvironment(),record=input.record??await core.lookupVote(input.voteId)
     if(!record)throw new Error('Recorded vote not found')
