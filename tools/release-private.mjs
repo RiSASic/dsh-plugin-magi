@@ -30,7 +30,9 @@ assert.ok(!release,'Existing release requires manual inspection; no overwrite')
 checkPrivate()
 const branch=run('git',['branch','--show-current']).trim();assert.ok(branch)
 run('git',['push','--set-upstream','origin','HEAD:refs/heads/'+branch]);assert.equal(run('git',['ls-remote','origin','refs/heads/'+branch]).split(/\s+/)[0],sha)
-run('git',['fetch','origin','main']);run('git',['merge-base','--is-ancestor','origin/main',sha])
+const mainRef=run('git',['ls-remote','--heads','origin','refs/heads/main']).trim()
+if(mainRef){run('git',['fetch','origin','main']);run('git',['merge-base','--is-ancestor','origin/main',sha])}
+else{const currentDefault=JSON.parse(run(gh,['repo','view',repo,'--json','defaultBranchRef'])).defaultBranchRef.name;run('git',['fetch','origin',currentDefault]);run('git',['merge-base','--is-ancestor','origin/'+currentDefault,sha])}
 run('git',['push','origin','HEAD:refs/heads/main']);assert.equal(run('git',['ls-remote','origin','refs/heads/main']).split(/\s+/)[0],sha)
 run(gh,['repo','edit',repo,'--default-branch','main']);assert.equal(JSON.parse(run(gh,['repo','view',repo,'--json','defaultBranchRef'])).defaultBranchRef.name,'main')
 if(!local)run('git',['tag','-a',tag,'-m','MAGI 1.0.1 stable private release'])

@@ -25,7 +25,7 @@
 | P2-1 | 删除源码/组件模板 maxTokens；兼容读取旧字段但有效设置不返回预算；正式部署备份后只清理指定 MAGI 配置，不重写历史 | cordis.patch.yml、components/*/cordis.patch.yml、lib/settings31.js、lib/settings32.js、tools/clean-legacy-config.mjs |
 | P2-2 | EVA 固定日语，独立字典；详细模式跟随语言，错误数据完整保留 | lib/client.js；日语专项报告 |
 | P2-3 | v1.0.1 发布工具明确 --target 最终 SHA，标签核对最终提交；旧 v1.0.0 target_commitish=magi3-local 原样保留，旧附件及标签不覆盖 | tools/release-private.mjs |
-| P2-4 | 确认远程默认 magi3-local，main 是正式历史祖先，无不同历史需合并；拟将 main fast-forward 到本维护线并设为默认，最终远程结果见收据 | README.md、Git 提交图、REMOTE_VERIFICATION.json |
+| P2-4 | 确认远程默认 magi3-local，远程 main 不存在，本地 origin/main 是陈旧引用；实际默认 magi3-local 是正式历史祖先，无不同历史需合并；拟将 创建 main 指向本维护线并设为默认，最终远程结果见收据 | README.md、Git 提交图、REMOTE_VERIFICATION.json |
 | P2-5 | 六包 repository 正确且 private=true；真实 npm pack 与 pnpm 离线安装通过 | components/*/package.json、tools/check-components.mjs |
 | P2-6 | 只有 UI 分发 OFL 字体与许可；其他包使用无字体专属 notice，没有悬空路径；无 FC 字体 | THIRD_PARTY_NOTICES.md、tools/build-components.mjs |
 | P2-7 | safeRegister 用 ctx.effect 持有 inject 返回的幂等 disposer；设置生命周期仍独立持有；五轮实际 Client 卸载重挂，DOM 与 Window 监听器回到基线 | lib/client.js、tools/test-components-runtime.mjs |

@@ -54,3 +54,7 @@ Client 实际卸载/重挂五轮，挂载时一个 MAGI 面板，卸载后零面
 真实意见重放五例：单缺失 completed，双缺失 incomplete，三缺失 completed，格式损坏 completed，矛盾主张 skipped。三票及原理由全部保留；双缺失中的 GLM 无可信补全时明确 insufficient-structured-claims。各例实际调用与分阶段结果见 JSON，不把 incomplete 计作质询完成。
 
 生产完整 Profile 副本安装演练通过：官方安装器更新六包，非 MAGI 文件变化 0；仅移除 MAGI patch、路由清单、Policy 的惰性字段，原账本不重写。副本的配置、人格与账本与快照核验，生产目录保持只读。
+
+生产首次默认协议实测：三票 complete、APPROVE，selective_critique 未更改；复判达到原有请求超时，stopReason=revision-incomplete，6 次实际调用，authorizationEligible=false。该结果以 PASS WITH LIMITATIONS 保留，不伪称增强已完成。
+
+发布预检发现本地 origin/main 是陈旧引用，远端只有 magi3-local、release/magi-1.0.0 和新维护分支；首次上传在创建标签前中止。发布工具已改为以 ls-remote 判断 main 是否存在：不存在时验证真实默认分支为祖先，再正常创建 main，不强推。归档重新冻结并校准安装元数据，运行逻辑未变。
