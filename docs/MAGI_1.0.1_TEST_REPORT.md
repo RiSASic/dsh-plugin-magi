@@ -58,3 +58,11 @@ Client 实际卸载/重挂五轮，挂载时一个 MAGI 面板，卸载后零面
 生产首次默认协议实测：三票 complete、APPROVE，selective_critique 未更改；复判达到原有请求超时，stopReason=revision-incomplete，6 次实际调用，authorizationEligible=false。该结果以 PASS WITH LIMITATIONS 保留，不伪称增强已完成。
 
 发布预检发现本地 origin/main 是陈旧引用，远端只有 magi3-local、release/magi-1.0.0 和新维护分支；首次上传在创建标签前中止。发布工具已改为以 ls-remote 判断 main 是否存在：不存在时验证真实默认分支为祖先，再正常创建 main，不强推。归档重新冻结并校准安装元数据，运行逻辑未变。
+
+## 最终提交与生产结果
+
+正式组件构建提交 9341e03，344/344 再次通过。最终真实生产三票 complete/APPROVE，协议仍 selective_critique；辅助 claims 无可信结构化补全时明确 insufficient-structured-claims，5 次调用，执行资格拒绝。此前默认协议的复判超时样本也保留。不能把此两次增强未完成算作增强成功。隔离三议题和真实五种缺失/损坏重放结果仍按前表分别统计。
+
+最终归档生命周期脚本 15 检查通过。外部 CDP 观察器补采 console/Log 事件：10 条受控重启期间资源失败，4 条 DSH 连接重试警告，无意外应用消息；Runtime 异常 0。该观察器不修改产品代码。
+
+生产浏览器、安装文件、旧数据、Private Release、六归档服务端 SHA256 与旧版保留均核验，收据见 maintenance101/deployment-verification.json 与 final-acceptance.json。真实第四综合器 Provider 调用没有在 1.0.1 扩大验证；本轮覆盖为原回归和实际宿主合成适配器，不冒称真实第四模型效果。

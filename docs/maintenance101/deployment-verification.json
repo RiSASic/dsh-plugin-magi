@@ -1,0 +1,279 @@
+{
+  "passed": true,
+  "acceptance": "PASS WITH LIMITATIONS",
+  "version": "1.0.1",
+  "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "host": "0.2.1-rc.3",
+  "browserPassed": true,
+  "providerPassed": true,
+  "agentToolsPassed": true,
+  "agentToolsScope": "isolated native DSH Agent with live MiMo/GLM/Qwen on efdd3b7; all runtime files proved identical to final archive except Client source marker",
+  "runtimeParity": {
+    "passed": true,
+    "fromCommit": "efdd3b740e3d7671faeafdedb5a46c8aa6d2762c",
+    "toCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+    "clientSourceMarkerOnly": true,
+    "counts": [
+      {
+        "component": "core",
+        "javascriptFiles": 52,
+        "identical": true
+      },
+      {
+        "component": "ui",
+        "javascriptFiles": 3,
+        "identical": true
+      },
+      {
+        "component": "bridge",
+        "javascriptFiles": 2,
+        "identical": true
+      },
+      {
+        "component": "synthesis",
+        "javascriptFiles": 2,
+        "identical": true
+      },
+      {
+        "component": "code-review",
+        "javascriptFiles": 4,
+        "identical": true
+      },
+      {
+        "component": "suite",
+        "javascriptFiles": 1,
+        "identical": true
+      }
+    ]
+  },
+  "regression": {
+    "original": 324,
+    "added": 20,
+    "total": 344,
+    "passed": 344
+  },
+  "japaneseBrowserStates": 42,
+  "clientLifecycleCycles": 5,
+  "files": {
+    "passed": true,
+    "version": "1.0.1",
+    "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+    "components": [
+      {
+        "name": "dsh-plugin-magi-core",
+        "version": "1.0.1",
+        "sha256": "ddf969698e8a9d8fe42b7ed7df233af319ffbe300db188ecaac9f5529400c06c"
+      },
+      {
+        "name": "dsh-plugin-magi-ui",
+        "version": "1.0.1",
+        "sha256": "acbe3f8a26b6cc9d7ad17288ab990e1e4bd53b54096636ba250b3a16a379d0dd"
+      },
+      {
+        "name": "dsh-plugin-magi-agent-bridge",
+        "version": "1.0.1",
+        "sha256": "c9c5826896eecdef61c666687b913798be1cddc3073b0a1a1622db7df39b677a"
+      },
+      {
+        "name": "dsh-plugin-magi-synthesis",
+        "version": "1.0.1",
+        "sha256": "5387b671cfee976164fdbbdcf99694075f4883d4b99ca03482a683ad02a9374c"
+      },
+      {
+        "name": "dsh-plugin-magi-code-review",
+        "version": "1.0.1",
+        "sha256": "d10c147fb045188e3737263225f46720debbb3ef1103f526225ebc1354a99d79"
+      },
+      {
+        "name": "dsh-plugin-magi-suite",
+        "version": "1.0.1",
+        "sha256": "4c31544693f1323a3daec23c72524ef6880f6b904305808811e3c829c352daeb"
+      }
+    ],
+    "installedArchiveBytesVerified": true,
+    "otherPluginChanges": 0,
+    "policySemanticsPreserved": true,
+    "hostConfigurationSemanticsPreserved": true,
+    "routeManifestSemanticsPreserved": true,
+    "legacyConfigCleanup": true,
+    "oldLedgerBytesPreserved": true,
+    "oldCheckpointsPreserved": 23,
+    "personaFilesPreserved": 6
+  },
+  "browser": {
+    "passed": true,
+    "browserPassed": true,
+    "version": "1.0.1",
+    "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+    "host": "0.2.1-rc.3",
+    "components": [
+      {
+        "service": "ui",
+        "name": "dsh-plugin-magi-ui",
+        "version": "1.0.1",
+        "coreApi": 1
+      },
+      {
+        "service": "agentBridge",
+        "name": "dsh-plugin-magi-agent-bridge",
+        "version": "1.0.1",
+        "coreApi": 1
+      },
+      {
+        "service": "codeReview",
+        "name": "dsh-plugin-magi-code-review",
+        "version": "1.0.1",
+        "coreApi": 1
+      },
+      {
+        "service": "findings",
+        "name": "dsh-plugin-magi-code-review",
+        "version": "1.0.1",
+        "coreApi": 1
+      },
+      {
+        "service": "synthesizer",
+        "name": "dsh-plugin-magi-synthesis",
+        "version": "1.0.1",
+        "coreApi": 1
+      }
+    ],
+    "settingsTabs": 5,
+    "budgetControls": 0,
+    "magiBrowserExceptions": 0,
+    "screenshotsPrivate": true,
+    "readOnly": true
+  },
+  "provider": {
+    "host": "0.2.1-rc.3",
+    "version": "1.0.1",
+    "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+    "voteId": "magi-maintenance-production-final-20261030",
+    "coreStatus": "complete",
+    "coreVerdict": "APPROVE",
+    "verdict": "APPROVE",
+    "protocol": "selective_critique",
+    "enhancementStatus": "incomplete",
+    "deliberationComplete": false,
+    "stopReason": "insufficient-structured-claims",
+    "modelCalls": 5,
+    "opinions": [
+      {
+        "unit": "MELCHIOR-1",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "xiaomi",
+          "model": "mimo-v2.6-pro",
+          "source": "unit-fixed"
+        }
+      },
+      {
+        "unit": "BALTHASAR-2",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "zai",
+          "model": "glm-5.3-flash",
+          "source": "unit-fixed",
+          "reasoningEffort": "high"
+        }
+      },
+      {
+        "unit": "CASPER-3",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "aliyun-bailian-payg",
+          "model": "qwen3.8-flash",
+          "source": "unit-fixed"
+        }
+      }
+    ],
+    "authorizationEligible": false,
+    "executionPerformed": false,
+    "elapsedMs": 66147,
+    "defaultProtocolUnchanged": true
+  },
+  "priorProductionProbe": {
+    "host": "0.2.1-rc.3",
+    "version": "1.0.1",
+    "sourceCommit": "efdd3b740e3d7671faeafdedb5a46c8aa6d2762c",
+    "voteId": "magi-maintenance-production-20261030",
+    "coreStatus": "complete",
+    "coreVerdict": "APPROVE",
+    "verdict": "APPROVE",
+    "protocol": "selective_critique",
+    "enhancementStatus": "failed",
+    "deliberationComplete": false,
+    "stopReason": "revision-incomplete",
+    "modelCalls": 6,
+    "opinions": [
+      {
+        "unit": "MELCHIOR-1",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "xiaomi",
+          "model": "mimo-v2.6-pro",
+          "source": "unit-fixed"
+        }
+      },
+      {
+        "unit": "BALTHASAR-2",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "zai",
+          "model": "glm-5.3-flash",
+          "source": "unit-fixed",
+          "reasoningEffort": "high"
+        }
+      },
+      {
+        "unit": "CASPER-3",
+        "stance": "approve",
+        "status": "completed",
+        "route": {
+          "provider": "aliyun-bailian-payg",
+          "model": "qwen3.8-flash",
+          "source": "unit-fixed"
+        }
+      }
+    ],
+    "authorizationEligible": false,
+    "executionPerformed": false,
+    "elapsedMs": 101739,
+    "defaultProtocolUnchanged": true,
+    "enhancementFailures": [
+      {
+        "unit": "MELCHIOR-1",
+        "status": "failed",
+        "errorKey": "error.timeout",
+        "errorCode": "TIMEOUT",
+        "error": "请求超时"
+      },
+      {
+        "unit": "BALTHASAR-2",
+        "status": "failed",
+        "errorKey": "error.timeout",
+        "errorCode": "TIMEOUT",
+        "error": "请求超时"
+      },
+      {
+        "unit": "CASPER-3",
+        "status": "failed",
+        "errorKey": "error.timeout",
+        "errorCode": "TIMEOUT",
+        "error": "请求超时"
+      }
+    ]
+  },
+  "limitations": [
+    "Both actual production probes retained complete core triads; enhancement failed on timeout or untrusted structured claims, so execution eligibility remained denied",
+    "Model compliance and arbitrary external Agent runtimes are not guaranteed"
+  ],
+  "backupRestoreVerified": true,
+  "newValidRecordsPreservedAcrossMetadataCalibration": true,
+  "otherPluginsChanged": 0
+}

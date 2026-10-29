@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "release": "https://github.com/Ritacuk/dsh-plugin-magi-private/releases/tag/v1.0.1",
+  "packageDigestsVerified": 6,
+  "previousReleaseMetadataAndAllAssetDigestsUnchanged": true,
+  "console": {
+    "totalMessages": 14,
+    "expectedIsolatedRestartTransportMessages": 14,
+    "unexpectedApplicationMessages": 0,
+    "classification": "10 failed resource/connection entries and 4 DSH connection retry warnings during deliberate isolated Host restarts"
+  },
+  "version": "1.0.1"
+}

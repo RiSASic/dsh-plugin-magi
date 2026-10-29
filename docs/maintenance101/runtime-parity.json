@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "fromCommit": "efdd3b740e3d7671faeafdedb5a46c8aa6d2762c",
+  "toCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "clientSourceMarkerOnly": true,
+  "counts": [
+    {
+      "component": "core",
+      "javascriptFiles": 52,
+      "identical": true
+    },
+    {
+      "component": "ui",
+      "javascriptFiles": 3,
+      "identical": true
+    },
+    {
+      "component": "bridge",
+      "javascriptFiles": 2,
+      "identical": true
+    },
+    {
+      "component": "synthesis",
+      "javascriptFiles": 2,
+      "identical": true
+    },
+    {
+      "component": "code-review",
+      "javascriptFiles": 4,
+      "identical": true
+    },
+    {
+      "component": "suite",
+      "javascriptFiles": 1,
+      "identical": true
+    }
+  ]
+}

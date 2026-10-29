@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "repository": "https://github.com/Ritacuk/dsh-plugin-magi-private",
+  "private": true,
+  "sourceCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "tag": "v1.0.1",
+  "tagCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "targetCommitish": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "defaultBranch": "main",
+  "defaultBranchCommit": "9341e03f70b77cfde6c770617a572e1aaf0a1d9e",
+  "release": "https://github.com/Ritacuk/dsh-plugin-magi-private/releases/tag/v1.0.1",
+  "previousTagPreserved": true,
+  "previousReleaseAndAssetsPreserved": true,
+  "forcePushUsed": false
+}

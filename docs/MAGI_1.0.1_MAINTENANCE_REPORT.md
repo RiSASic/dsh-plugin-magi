@@ -2,7 +2,7 @@
 
 2026-10-29 至 2026-10-30。从稳定提交 `bd9e51e65f5694999516f0ceb14e972087d430c0` 创建 `maintenance/magi-1.0.1`，没有重置既有历史。初始工作树仅有用户提供的未跟踪独立审计报告。生产核查为六包 1.0.0、相同 gitHead，运行宿主 DSH 0.2.1-rc.3；开发及隔离验证期间未替换生产包。
 
-用户最后明确要求完成后更新 DSH 并上传 GitHub，因此生产安装与 Private 发布已获授权。此文是源码/候选包冻结验收；生产与远程执行的最终事实由发行附件 `DEPLOYMENT_VERIFICATION.json` 和 `REMOTE_VERIFICATION.json` 记录，不能把本地准备当成远程已修复。
+用户最后明确要求完成后更新 DSH 并上传 GitHub，因此生产安装与 Private 发布已获授权。初稿为源码/候选包冻结验收，下表已在生产安装与远程发布后更新。发行运行源码、标签及六包统一指向 `9341e03f70b77cfde6c770617a572e1aaf0a1d9e`；本次后续文档提交只补录验收收据，不改标签或组件归档。
 
 ## 修复与失败复现
 
@@ -38,15 +38,15 @@ Slot API 已核实安装的 DSH 0.2.1-rc.3 `dsh-client-ui-renderer/lib/client.js
 
 ## 最终验收表
 
-以下为源码冻结时结果；远程动作必须另外核对同一源码提交的发布收据。
+以下同时区分本地修复与远程实际完成状态；生产和远程收据见 `maintenance101/`。
 
 | ID | 问题 | 修复提交 | 单元测试 | 隔离 DSH | 浏览器/实际组件 | 状态 |
 |---|---|---|---|---|---|---|
 | P1-1 | claims 缺失导致质询未完成 | 8e59578 b026846 | claims 矩阵及原回归 | 18 项 Core 故障、真实三模型 | 状态分离可见 | PASS WITH LIMITATIONS |
 | P2-1 | 旧预算字段 | e3ff0c4 4e39018 | 旧值无准入影响、清理测试 | 真实六包安装 | 无预算控件 | PASS |
 | P2-2 | 端末非固定日语 | 7306395 | 固定字典校验 | 三语言宿主 | 42 状态截图 | PASS |
-| P2-3 | Release target_commitish | 4e39018 | SHA/标签校验发布门禁 | 不适用 | 本地已准备 远程冻结时 NOT VERIFIED | PASS WITH LIMITATIONS |
-| P2-4 | 正式提交不在维护主线 | 4e39018 | 提交图祖先检查 | 不适用 | 本地已准备 远程冻结时 NOT VERIFIED | PASS WITH LIMITATIONS |
+| P2-3 | Release target_commitish | 4e39018 9341e03 | SHA/标签校验发布门禁 | 不适用 | 远程 target/tag 已核验 9341e03 | PASS |
+| P2-4 | 正式提交不在维护主线 | 4e39018 9341e03 | 提交图祖先检查 | 不适用 | 远程 main 已创建并设为默认 正式提交可追踪 | PASS |
 | P2-5 | repository/private 元数据 | e3ff0c4 | 归档检查 | npm pack/pnpm 安装 | 六组件加载 | PASS |
 | P2-6 | OFL 路径悬空 | e3ff0c4 | 六归档逐项检查 | UI 许可在包内 | 非 UI 无字体 | PASS |
 | P2-7 | Client disposer | 7306395 cf0af18（维护脚本） | 真实返回契约夹具 | 生命周期卸载恢复 | 五轮 DOM/监听器一致 | PASS |
@@ -63,3 +63,13 @@ Slot API 已核实安装的 DSH 0.2.1-rc.3 `dsh-client-ui-renderer/lib/client.js
 保持六包、原三贤人架构、Gateway/Policy/原生审批及简单 Bridge；没有新增产品功能、Token/费用预算、宿主源码改动或其他插件升级。
 
 生产完整副本的官方升级演练通过，六包按归档安装，非 MAGI 包文件变化 0；惰性字段清理后 Provider/Model、安全策略、人格和账本保持。原生产与全量快照比对变化 0。最终生产与远程交付收据在安装/发布后生成并随 Release 提供，以免预先宣称远程已修复。
+
+## 2026-10-30 发布后闭环
+
+生产六包 1.0.1 已安装，Host/Client/BUILD/tag/Release 源码均为 9341e03，3080 正常。原 23 检查点、6 人格文件、账本前缀与模型路由保留；非 MAGI 文件变化 0。首次生产三票 APPROVE 后复判超时；最终提交实测同样三票 complete/APPROVE，增强 insufficient-structured-claims，5 次调用，execution eligibility=false。两次均如实保留有效核心，不声称质询完成。
+
+Private Release 已发布 https://github.com/Ritacuk/dsh-plugin-magi-private/releases/tag/v1.0.1 。六个 GitHub 归档 digest 与本地/已安装归档逐一一致；旧 v1.0.0 标签、Release metadata、全部 11 附件 ID/digest 均保留。main 从已核验祖先安全创建并成为默认分支，未强推。发布后文档提交位于该正式提交之后，保持可追溯。
+
+真实浏览器五轮生命周期补采控制台：14 条消息均为受控隔离 Host 重启引起的资源/连接失败及 DSH 重连警告；应用异常 0。未将预期网络故障包装为“没有任何控制台消息”。
+
+P1 与 UI 原则修复完成，模型契约和超时的不确定性保留为 PASS WITH LIMITATIONS；P2-3/P2-4 的远程状态现为实际 PASS。详见 deployment-verification.json、remote-verification.json、final-acceptance.json。

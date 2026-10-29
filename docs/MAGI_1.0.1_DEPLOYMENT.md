@@ -53,3 +53,11 @@ node tools/clean-legacy-config.mjs PROFILE DSH_LIB_BIN BACKUP
 恢复原 preferences32 快照，防止用户在新版本将 maxCalls 调整到 12 后被旧版的 9 次设置校验拒绝。旧版本不识别的新诊断桶可导致诊断降级，不能据此删除用户账本；完整快照回滚已包含旧诊断格式。不要恢复已经消费的执行授权来重复执行。
 
 GitHub 上传失败不应自动回滚已验证的生产安装；保留本机归档和校验，单独完成远程操作。最终远程仓库必须仍为 PRIVATE，从已验证祖先的维护线安全创建 main 并设为默认；不强推、不改写 v1.0.0。
+
+## 本机实际交付
+
+2026-10-30 已按用户授权完成：生产 Profile 六组件 1.0.1，正式运行源码 9341e03，Web 3080 正常，其他插件文件变化 0。生产设置只移除 cordis.patch.yml 的 maxTokens、settings.json 的旧路由 maxTokens、Policy 的 maxTokensPerTask；其余路由/人格/策略语义及历史保持。
+
+完整稳定版备份与恢复证明保留于本机私有目录 magi101-20261029-v2；校准最终发布元数据前又备份 magi101-20261030-metadata，以保留新增有效审议。正式六包持久目录为 ~/.dsh/packages/magi/1.0.1-9341e03；1.0.0-bd9e51e 未改动。安装、浏览器和 Provider 收据公开摘要见 maintenance101/，私有日志/截图/启动环境不上传。
+
+Private v1.0.1 已创建，target_commitish 和附注标签均为 9341e03；新默认 main 可追溯该发布提交。后续验收文档提交不改变已安装组件或标签。
