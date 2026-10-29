@@ -48,7 +48,7 @@ for(const group of groups){
   }
   if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'1.0.1'",`version:'${meta.version}'`))}
   if(group==='suite'){await cp(join(root,'tools'),join(stage,'tools'),{recursive:true});meta.files.push('tools');await mkdir(join(stage,'docs'));for(const report of ['MAGI_1.0_USER_GUIDE','MAGI_1.0_ARCHITECTURE','MAGI_1.0_MIGRATION','MAGI_1.0_TEST_REPORT','MAGI_1.0_DEPLOYMENT','MAGI_1.0_ROLLBACK'])await cp(join(root,'docs',report+'.md'),join(stage,'docs',report+'.md'))}
-  if(['core','suite'].includes(group)){for(const file of await readdir(join(root,'docs')))if(file.startsWith('MAGI_1.0.1_'))await cp(join(root,'docs',file),join(stage,'docs',file));await cp(join(root,'README.md'),join(stage,'README.md'));await cp(join(root,'CHANGELOG.md'),join(stage,'CHANGELOG.md'))}
+  if(['core','suite'].includes(group)){await cp(join(root,'docs/maintenance101'),join(stage,'docs/maintenance101'),{recursive:true});for(const file of await readdir(join(root,'docs')))if(file.startsWith('MAGI_1.0.1_'))await cp(join(root,'docs',file),join(stage,'docs',file));await cp(join(root,'README.md'),join(stage,'README.md'));await cp(join(root,'CHANGELOG.md'),join(stage,'CHANGELOG.md'))}
   await mkdir(join(stage,'locale'),{recursive:true})
   for(const language of ['en','zh','ja','zh-CN']){
    const target=join(stage,'locale',language+'.json'),base=await readFile(target,'utf8').then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e;return {}})

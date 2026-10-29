@@ -75,6 +75,7 @@ try{
   checks.push({mode,...value})
  }
  if(!live)for(const kind of ['child','team']){const value=await request('/magi-stable-fixture',{action:'agent',mode:'ordinary',[kind]:true});assert.ok(value.tools.every(t=>t.visible));assert.equal(value.reminderCount,1);checks.push(value)}
+ if(!process.argv.includes('--only-native')){
  // One explicit full critique + one non-voting synthesis. No stress output.
  const pref32=await request('/magi/api/settings32');pref32.settings.deliberation.enabled=true;pref32.settings.deliberation.timeoutMs=180000
  await request('/magi/api/settings32',{revision:pref32.revision,settings:pref32.settings},'PUT')
@@ -86,6 +87,7 @@ try{
  const synthesis=await request('/magi/api/syntheses',{action:'generate',voteId:'magi-stable-critique'})
  const report=await until(async()=>{const r=await request('/magi/api/syntheses?id='+encodeURIComponent(synthesis.reportId));return !['running','queued'].includes(r.status)?r:null},'synthesis',150000)
  checks.push({mode:'synthesis',status:report.status,error:report.error,usage:report.usage});assert.equal(report.status,'completed',JSON.stringify(report.errorDetail));assert.equal(report.canonical.positions.length,3)
+ }
  await mkdir(artifacts,{recursive:true});await writeFile(join(artifacts,'result.json'),JSON.stringify({passed:true,host:'0.2.1-rc.3',version:'1.0.1',liveProviders:live,driver:'deterministic native DSH Agent; business triad '+(live?'real Providers':'stub'),checks},null,2)+'\n')
  console.log(JSON.stringify({passed:true,liveProviders:live,checks:checks.length,artifacts}))
  }

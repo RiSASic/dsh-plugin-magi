@@ -14,11 +14,12 @@ import {UsageStatistics} from '../lib/usage-statistics.js'
 import {acquireCore,assertNoLegacyConflict} from '../lib/core-conflict.js'
 const opinion=i=>({stance:i===2?'reject':'approve',confidence:.8,reason:i===2?'边界不满足 保留原文件':'边界满足 保留原文件',key_factors:[],risks:[],caveats:''})
 const claims=i=>[{claimId:'c'+i,issueKey:'boundary',kind:'reasoning',statement:opinion(i).reason,position:i===2?'no':'yes',sourceIds:[],evidenceClaimIds:[]}]
-const cases=[['all-claims',0],['one-missing',1],['two-missing',2],['all-missing',3],['malformed',1],['contradictory',1],['unrecoverable',1],['recovered-conflict',1],['recovered-no-conflict',1],['critique-failure',0],['revision-failure',0],['evidence-off',0],['call-limit',3]]
+const cases=[['all-claims',0],['one-missing',1],['two-missing',2],['all-missing',3],['malformed',1],['contradictory',1],['unrecoverable',1],['recovered-conflict',1],['recovered-no-conflict',1],['critique-failure',0],['revision-failure',0],['evidence-off',0],['call-limit',3],['omission-target',0]]
 for(const [mode,missing]of cases)test('1.0.1 claims matrix '+mode,async t=>{
  const dir=await mkdtemp(join(tmpdir(),'magi101-claims-'));t.after(()=>rm(dir,{recursive:true,force:true}));const calls=[]
  const adapter=async a=>{
   const i=PERSONAS.findIndex(p=>p.unit===a.unit);calls.push({phase:a.phase,unit:a.unit})
+  if(a.phase==='initial'&&mode==='omission-target')return{value:{...opinion(i),claims:[{...claims(i)[0],kind:i===2?'omission':'reasoning',position:'yes'}]}}
   if(a.phase==='initial')return{value:{...opinion(i),...(i>=missing?{claims:claims(i)}:mode==='malformed'?{claims:[{statement:4}]}:mode==='contradictory'?{claims:[{...claims(i)[0],statement:'边界不满足 删除原文件'}]}:{})}}
   if(a.phase==='claims-extraction')return{value:{stance:opinion(i).stance,claims:mode==='unrecoverable'?[{...claims(i)[0],statement:'编造外部证明'}]:claims(i)}}
   if(a.phase==='critique'){
@@ -38,6 +39,7 @@ for(const [mode,missing]of cases)test('1.0.1 claims matrix '+mode,async t=>{
  assert.equal(out.trace.usage.modelCalls,calls.length)
  const incomplete=['unrecoverable','critique-failure','revision-failure','call-limit'].includes(mode)
  assert.equal(out.trace.complete,!incomplete,JSON.stringify(out.trace));assert.equal(out.authorizationEligible,!incomplete)
+ if(mode==='omission-target'){assert.equal(calls.filter(c=>c.phase==='critique').length,2);assert.ok(!calls.some(c=>c.phase==='critique'&&c.unit==='CASPER-3'))}
  if(mode==='contradictory')assert.equal(out.trace.claimExtractions.length,1)
  if(mode==='unrecoverable')assert.equal(out.trace.stopReason,'insufficient-structured-claims')
  if(mode==='recovered-no-conflict')assert.equal(out.trace.enhancementStatus,'skipped')
@@ -74,4 +76,10 @@ test('1.0.1 every fixed terminal string is concise Japanese without courtesy or 
  assert.ok(Object.keys(plugin.terminalStrings).length>50)
  for(const [key,value]of Object.entries(plugin.terminalStrings)){assert.ok(!/[。、！？!?:：()（）]|です|ます|ました|ください|ございます/.test(value),key+' '+value);assert.ok(!/[\t\n\u3000]/.test(value),key)}
  assert.equal(plugin.terminalText('main.proposal'),'提訴');assert.equal(plugin.terminalText('main.submit'),'審議開始')
+})
+
+test('1.0.1 configuration cleanup preserves safety, technical limits and user text',async()=>{
+ const {cleanLegacyLimits}=await import('../tools/clean-legacy-config.mjs')
+ const original={maxTokens:2000,budgets:{dailyMaxTokens:10},unitRoutes:{melchior:{provider:'example',model:'v1',maxTokens:6144}},policy:{toolGate:true,gateMode:'enforce',maxTokensPerTask:120000},maxOutputTokens:9999,timeoutMs:90000,text:'用户原文 maxTokens:2000 ! ? /tmp/a.json'}
+ const cleaned=cleanLegacyLimits(original);assert.equal(cleaned.maxTokens,undefined);assert.equal(cleaned.budgets,undefined);assert.equal(cleaned.unitRoutes.melchior.maxTokens,undefined);assert.deepEqual(cleaned.policy,{toolGate:true,gateMode:'enforce'});assert.equal(cleaned.maxOutputTokens,9999);assert.equal(cleaned.text,original.text);assert.equal(original.maxTokens,2000)
 })
