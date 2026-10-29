@@ -14,5 +14,6 @@
   "bridge.coverage": "支持 DSH 原生工具与提示词上下文的 Agent 可主动调用 MAGI；外部 Agent 的工具可见性取决于其宿主。审议不授予执行权限。",
   "settings.automation.description": "Agent 联动、质询、综合报告和独立 Gateway 安全策略。",
   "automation.policyLimits": "超时与审批有效期",
-  "synthesis.budget": "请求与采样设置"
+  "synthesis.budget": "请求与采样设置",
+  "diagnostics.observedCost": "观测费用"
 }

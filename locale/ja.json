@@ -584,5 +584,6 @@
   "components.name.agent-bridge": "Agent 連携",
   "components.name.synthesis": "第4モデル統合器",
   "components.name.code-review": "コード審査",
-  "components.name.suite": "構成管理"
+  "components.name.suite": "構成管理",
+  "diagnostics.observedCost": "観測費用"
 }

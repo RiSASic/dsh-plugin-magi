@@ -34,19 +34,21 @@ for(const group of groups){
     let code=await readFile(join(root,'components',group,file),'utf8')
     code=code.replaceAll("'../../lib/component-sdk.js'","'dsh-plugin-magi-core/sdk'")
     code=code.replaceAll("new URL('../../assets/","new URL('../assets/")
-    code=code.replaceAll("version:'1.0.0'",`version:'${meta.version}'`)
+    code=code.replaceAll("version:'1.0.1'",`version:'${meta.version}'`)
     if(coreApiOverride)code=code.replaceAll('coreApi:1',`coreApi:${Number(coreApiOverride)}`)
     await writeFile(join(stage,'lib',file),code)
    }
   }
+  if(group!=='ui')await writeFile(join(stage,'THIRD_PARTY_NOTICES.md'),'# Third party notices\n\nThis component distributes no font assets. The MAGI UI component carries the terminal font subset and its included SIL OFL 1.1 license. No FC Mincho font is distributed.\n')
   if(group==='ui'){
    for(const dir of ['assets','locale'])await cp(join(root,dir),join(stage,dir),{recursive:true})
    let client=await readFile(join(root,'lib/client.js'),'utf8')
-   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '1.0.0'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
+   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '1.0.1'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
    await writeFile(join(stage,'lib/client.js'),client)
   }
-  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'1.0.0'",`version:'${meta.version}'`))}
-  if(group==='suite'){await mkdir(join(stage,'docs'));for(const report of ['MAGI_1.0_USER_GUIDE','MAGI_1.0_ARCHITECTURE','MAGI_1.0_MIGRATION','MAGI_1.0_TEST_REPORT','MAGI_1.0_DEPLOYMENT','MAGI_1.0_ROLLBACK'])await cp(join(root,'docs',report+'.md'),join(stage,'docs',report+'.md'))}
+  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'1.0.1'",`version:'${meta.version}'`))}
+  if(group==='suite'){await cp(join(root,'tools'),join(stage,'tools'),{recursive:true});meta.files.push('tools');await mkdir(join(stage,'docs'));for(const report of ['MAGI_1.0_USER_GUIDE','MAGI_1.0_ARCHITECTURE','MAGI_1.0_MIGRATION','MAGI_1.0_TEST_REPORT','MAGI_1.0_DEPLOYMENT','MAGI_1.0_ROLLBACK'])await cp(join(root,'docs',report+'.md'),join(stage,'docs',report+'.md'))}
+  if(['core','suite'].includes(group)){for(const file of await readdir(join(root,'docs')))if(file.startsWith('MAGI_1.0.1_'))await cp(join(root,'docs',file),join(stage,'docs',file));await cp(join(root,'README.md'),join(stage,'README.md'));await cp(join(root,'CHANGELOG.md'),join(stage,'CHANGELOG.md'))}
   await mkdir(join(stage,'locale'),{recursive:true})
   for(const language of ['en','zh','ja','zh-CN']){
    const target=join(stage,'locale',language+'.json'),base=await readFile(target,'utf8').then(JSON.parse).catch(e=>{if(e.code!=='ENOENT')throw e;return {}})
@@ -63,4 +65,6 @@ await writeFile(join(output,'BUILD.json'),JSON.stringify(manifest,null,2)+'\n')
 await cp(join(root,'tools/install-components.mjs'),join(output,'install.mjs'))
 await cp(join(root,'tools/magi34-migration.mjs'),join(output,'migrate.mjs'))
 await cp(join(root,'tools/install-stable.mjs'),join(output,'install-stable.mjs'))
+for(const file of ['backup-stable.mjs','clean-legacy-config.mjs','magi33-restart.mjs','stable-preflight.mjs'])await cp(join(root,'tools',file),join(output,file))
+await writeFile(join(output,'SHA256SUMS'),manifest.packages.map(p=>p.sha256+'  '+p.file).join('\n')+'\n')
 console.log(JSON.stringify({output,sourceCommit,sourceDirty,packages:manifest.packages.map(p=>({name:p.name,version:p.version,bytes:p.bytes}))}))

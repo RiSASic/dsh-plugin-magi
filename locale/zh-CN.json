@@ -584,5 +584,6 @@
   "components.name.agent-bridge": "Agent 联动",
   "components.name.synthesis": "第四综合器",
   "components.name.code-review": "代码审查",
-  "components.name.suite": "组合管理"
+  "components.name.suite": "组合管理",
+  "diagnostics.observedCost": "观测费用"
 }

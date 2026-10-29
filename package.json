@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -143,7 +143,9 @@
     "docs/MAGI34_DEPLOYMENT.md",
     "docs/MAGI34_SUMMARY_ZH.md",
     "docs/MAGI_1.0_*.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs/MAGI_1.0.1_*.md",
+    "tools/*.mjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -167,11 +169,11 @@
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
     "test:core:provider": "node tools/test-core-provider.mjs",
-    "build:components": "node tools/build-components.mjs --output dist/magi100",
-    "check:components": "node tools/check-components.mjs dist/magi100",
+    "build:components": "node tools/build-components.mjs --output dist/magi101",
+    "check:components": "node tools/check-components.mjs dist/magi101",
     "test:components:web": "node tools/test-components-runtime.mjs",
-    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi100",
-    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi100"
+    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi101",
+    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi101"
   },
   "engines": {
     "node": ">=22.12.0",

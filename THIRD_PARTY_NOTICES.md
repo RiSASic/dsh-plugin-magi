@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Component scope
+
+Only dsh-plugin-magi-ui distributes the font assets described below. Core, Agent Bridge, Synthesis, Code Review and Suite distribute no fonts; their generated package notices contain no local font-license path.
+
 ## MAGI Terminal Serif (subset)
 
 - Source: Source Han Serif SC Heavy, from `SourceHanSerif-Heavy.ttc` face 2.

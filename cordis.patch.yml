@@ -11,7 +11,6 @@
         model: ''
         # 计票：normal（多数决）；critical 需三票一致。三台单元只能选边，没有弃权/保留
         timeoutMs: 90000
-        maxTokens: 2000
         passTemperature: false      # 运行时若接受 temperature 再打开（0.2 / 0.5 / 0.9）
         llmMode: live               # live | stub（stub 用于离线自检，不调用模型）
         ledgerDir: .magi

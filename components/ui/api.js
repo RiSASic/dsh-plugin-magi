@@ -393,7 +393,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
       if (!report) return sendJson(res, 404, { error: '评测不存在' })
       if (format) {
         if (!['json', 'csv', 'markdown'].includes(format)) return sendJson(res, 400, { error: '导出格式无效' })
-        return sendText(res, 200, evaluations.export(id, format,url.searchParams.has('language')?Object.fromEntries(Object.entries({title:'group.evaluation',mode:'eval.mode',caseVersion:'export.caseVersion',status:'cd.status',protocol:'cd.protocol',rows:'export.rows',failure:'eval.failure',contract:'export.contract',latency:'export.latency',cost:'budget.maxCost',limitations:'evidence.limitations'}).map(([key,value])=>[key,translate(value,url.searchParams.get('language'))])):undefined), format === 'csv' ? 'text/csv; charset=utf-8' : format === 'json' ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8')
+        return sendText(res, 200, evaluations.export(id, format,url.searchParams.has('language')?Object.fromEntries(Object.entries({title:'group.evaluation',mode:'eval.mode',caseVersion:'export.caseVersion',status:'cd.status',protocol:'cd.protocol',rows:'export.rows',failure:'eval.failure',contract:'export.contract',latency:'export.latency',cost:'diagnostics.observedCost',limitations:'evidence.limitations'}).map(([key,value])=>[key,translate(value,url.searchParams.get('language'))])):undefined), format === 'csv' ? 'text/csv; charset=utf-8' : format === 'json' ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8')
       }
       return sendJson(res, 200, report)
     }

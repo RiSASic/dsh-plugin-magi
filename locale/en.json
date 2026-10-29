@@ -584,5 +584,6 @@
   "components.name.agent-bridge": "Agent Bridge",
   "components.name.synthesis": "Fourth-model Synthesis",
   "components.name.code-review": "Code Review",
-  "components.name.suite": "Suite Management"
+  "components.name.suite": "Suite Management",
+  "diagnostics.observedCost": "Observed cost"
 }

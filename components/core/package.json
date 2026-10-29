@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "负责三模型独立推理、人格、模型路由、计票及结果恢复。基础功能必需。",
   "type": "module",
   "license": "MIT",
@@ -35,5 +35,10 @@
     "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
     "@deepseek-ai/dsh-tools": "0.2.1-rc.3"
   },
-  "icon": "./icon.svg"
+  "icon": "./icon.svg",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi-private.git"
+  }
 }
