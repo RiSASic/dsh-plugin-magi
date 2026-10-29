@@ -31,7 +31,7 @@ async function fixture(t,{protocol='independent',fault,criticality='normal'}={})
       if(options.provider==='fixture-2'&&control.fault==='disconnect')throw new Error('synthetic disconnect')
       if(options.provider==='fixture-2'&&control.fault==='truncate'){yield{type:'usage',usage:{totalTokens:19}};yield{type:'finish',reason:{kind:'max-tokens'}};return}
       if(options.provider==='fixture-2'&&control.fault==='timeout'){await new Promise(r=>options.signal.addEventListener('abort',r,{once:true}));throw new Error('aborted')}
-      const value={...opinion(),claims:[{claimId:options.provider+'-c',issueKey:'boundary',kind:'reasoning',statement:'公开且未外部核验的论点',position:'yes',sourceIds:[]}]}
+      const value={...opinion(),claims:[{claimId:options.provider+'-c',issueKey:'boundary',kind:'reasoning',statement:opinion().reason,position:'yes',sourceIds:[]}]}
       yield {type:'text-delta',text:JSON.stringify(value)};yield{type:'usage',usage:{inputTokens:4,outputTokens:6,totalTokens:10}};yield{type:'finish',reason:{kind:'stop'}}
     }
   }

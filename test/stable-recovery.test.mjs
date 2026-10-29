@@ -16,7 +16,7 @@ test('Explicit critique recovery gets a fresh bounded request; first-round units
  const ctx={llm:{async *stream(o){
   const i=PERSONAS.findIndex(p=>o.model===p.temperatureKey),phase=o.system.includes('独立复判')?'revision':o.system.includes('仅对给定公开主张')?'critique':'initial';calls[phase]++
   const opinion={stance:'approve',confidence:.7,reason:'合成公开理由',key_factors:[],risks:[],caveats:''}
-  const value=phase==='initial'?{...opinion,claims:[{claimId:'c'+i,issueKey:'boundary',kind:'reasoning',statement:'合成边界主张',position:'yes',sourceIds:[]}]}:phase==='critique'?{questions:[{targetUnit:PERSONAS[(i+1)%3].unit,claimId:'c'+((i+1)%3),sourceIds:[],question:'请确认边界条件',uncertainty:'待验证'}]}:{...opinion,changeKind:'no_change',changeReason:'保留原票',basisClaimIds:[],basisSourceIds:[],unresolved:[]}
+  const value=phase==='initial'?{...opinion,claims:[{claimId:'c'+i,issueKey:'boundary',kind:'reasoning',statement:opinion.reason,position:'yes',sourceIds:[]}]}:phase==='critique'?{questions:[{targetUnit:PERSONAS[(i+1)%3].unit,claimId:'c'+((i+1)%3),sourceIds:[],question:'请确认边界条件',uncertainty:'待验证'}]}:{...opinion,changeKind:'no_change',changeReason:'保留原票',basisClaimIds:[],basisSourceIds:[],unresolved:[]}
   if(fail&&phase==='revision'&&i===0){yield{type:'finish',reason:{kind:'content-filter'}};return}
   yield{type:'text-delta',text:JSON.stringify(value)};yield{type:'finish',reason:{kind:'stop'}}
  }}}

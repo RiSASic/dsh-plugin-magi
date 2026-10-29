@@ -22,7 +22,7 @@ async function fixture(t,{conflict=false,kind='fact',block,verifyDisagreement}={
  const snapshot={config,profile:{id:'research',revision:3,sha256:'fixture-profile'},routes:PERSONAS.map(()=>({provider:'transport-fixture',model:'no-network'})),inputs:{units:PERSONAS.map(p=>({...p,sha256:digest(p.prompt)})),contract:{prompt:'binary JSON',sha256:'fixture-contract'}},policy:{sha256:'unchanged-policy',revision:5}}
  const broker=await new EvidenceBroker({dir:join(dir,'evidence'),settings:()=>({enabled:true})}).init(),packet=await broker.createEvidencePacket({profileId:'research',sources:[{sourceId:'S1',sourceType:'document',title:'Boundary',locator:'fixture:boundary',content:'Boundary material to inspect.'}],claims:[]})
  const adapter=async a=>{seen.push(a);if(block)await block(a);const ix=PERSONAS.findIndex(p=>p.unit===a.unit)
-  if(a.phase==='initial')return{value:{...opinion(conflict&&ix===2?'reject':'approve'),claims:[{claimId:'C'+ix,issueKey:'boundary',kind,statement:'公开边界判断',position:conflict&&ix===2?'no':'yes',sourceIds:['S1']}]}}
+  if(a.phase==='initial')return{value:{...opinion(conflict&&ix===2?'reject':'approve'),claims:[{claimId:'C'+ix,issueKey:'boundary',kind,statement:opinion().reason,position:conflict&&ix===2?'no':'yes',sourceIds:['S1']}]}}
   if(a.phase==='critique'){const cl=a.data.claims[0];return{value:{questions:cl?[{targetUnit:cl.unit,claimId:cl.claimId,question:'请定位S1核对边界，不按票数修改。',uncertainty:'尚需验证'}]:[]}}}
   return{value:{...a.data.original.opinion,changeKind:'no_change',changeReason:'没有新的纠错依据',basisClaimIds:[],basisSourceIds:[],unresolved:[]}}
  }
@@ -88,7 +88,7 @@ test('alpha2 paired benchmark: same evidence/persona/routes, subjective scores u
  assert.equal(r.rows.find(x=>x.scene==='general'&&x.protocol==='selective_critique').trace.usage.logicalCalls,3);assert.match(runner.export(x.runId,'csv'),/harmfulChanges/)
 })
 test('alpha2: live transport can keep money unknown with explicit bounded opt-in; no external request',async t=>{
- const f=await fixture(t);let calls=0;const runner=await new EvalRunner({dir:join(f.dir,'eval-live-fixture'),config:{llmMode:'live',provider:'transport-fixture',model:'fake'},ctx:{llm:{async *stream(){calls++;yield{type:'text-delta',text:JSON.stringify({...opinion('reject'),claims:[{claimId:'C1',issueKey:'same',kind:'fact',position:'no',statement:'contract',sourceIds:['S1']}]})};yield{type:'finish',reason:{kind:'stop'}}}}}}).init()
+ const f=await fixture(t);let calls=0;const runner=await new EvalRunner({dir:join(f.dir,'eval-live-fixture'),config:{llmMode:'live',provider:'transport-fixture',model:'fake'},ctx:{llm:{async *stream(){calls++;yield{type:'text-delta',text:JSON.stringify({...opinion('reject'),claims:[{claimId:'C1',issueKey:'same',kind:'fact',position:'no',statement:opinion().reason,sourceIds:['S1']}]})};yield{type:'finish',reason:{kind:'stop'}}}}}}).init()
  await assert.rejects(runner.start({dataset:'cross-examination-v2',mode:'live',budget:{maxCost:null}}),/confirmLive/)
  const x=await runner.start({dataset:'cross-examination-v2',mode:'live',confirmLive:true,caseIds:['CX-operations-001'],protocols:['triad','selective_critique'],budget:{maxCost:null,maxCalls:3,maxCases:1,maxTokens:1000000}}),r=await runner.wait(x.runId)
  assert.equal(calls,3);assert.equal(r.summary.modelCalls,3);assert.equal(r.rows[0].trace.usage.cost,null);assert.equal(r.rows[0].trace.usage.observedTokens,null)
@@ -97,7 +97,7 @@ test('alpha2: only two materially involved units add two critique and two revisi
  const f=await fixture(t,{conflict:true});await f.enable(true)
  const engine=await new DeliberationEngine({dir:join(f.dir,'targeted'),ctx:{},adapter:async a=>{
   const ix=PERSONAS.findIndex(p=>p.unit===a.unit)
-  if(a.phase==='initial')return{value:{...opinion(ix===1?'reject':'approve'),claims:[{claimId:'T'+ix,issueKey:ix===2?'unrelated':'same',kind:'fact',statement:'boundary',position:ix===1?'no':'yes',sourceIds:['S1']}]}}
+  if(a.phase==='initial')return{value:{...opinion(ix===1?'reject':'approve'),claims:[{claimId:'T'+ix,issueKey:ix===2?'unrelated':'same',kind:'fact',statement:opinion().reason,position:ix===1?'no':'yes',sourceIds:['S1']}]}}
   if(a.phase==='critique'){const c=a.data.claims[0];return{value:{questions:c?[{targetUnit:c.unit,claimId:c.claimId,question:'核对S1适用范围',uncertainty:'边界'}]:[]}}}
   return{value:{...a.data.original.opinion,changeKind:'no_change',changeReason:'保持原判断',basisClaimIds:[],basisSourceIds:[],unresolved:[]}}
  }}).init()

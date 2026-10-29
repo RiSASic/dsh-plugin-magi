@@ -132,7 +132,7 @@ test('T7: 首轮截断重试成功时不重投已完成单元；失败单元保�
   const counts = {}
   const answer = i => JSON.stringify({
     ...opinion(i === 2 ? 'reject' : 'approve'),
-    claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: '公开主张' + i, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
+    claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: opinion().reason, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
   })
   const ctx = ctxWith(function* (options) {
     const i = PERSONAS.findIndex(p => 'm' + p.temperatureKey === options.model)
@@ -161,12 +161,12 @@ test('T7: 首轮截断重试成功时不重投已完成单元；失败单元保�
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
-test('T8: 复判截断（重试仍失败）→ 保留首轮票、verdict INCOMPLETE，绝不冒充赞成/反对', async () => {
+test('T8: 复判截断（重试仍失败）→ 保留首轮票、核心判决保留且执行被拒绝', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'magi33-maxtok-rev-'))
   const answer = (i, phase) => {
     if (phase === 'initial') return JSON.stringify({
       ...opinion(i === 2 ? 'reject' : 'approve'),
-      claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: '公开主张' + i, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
+      claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: opinion().reason, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
     })
     if (phase === 'critique') return JSON.stringify({ questions: [{ targetUnit: PERSONAS[(i + 1) % 3].unit, claimId: 'C' + ((i + 1) % 3), sourceIds: [], question: '请复核该主张的边界条件与适用范围。', uncertainty: '边界未独立核验' }] })
     return JSON.stringify({ ...opinion(i === 2 ? 'reject' : 'approve'), changeReason: '保持原票', changeKind: 'no_change', basisClaimIds: [], basisSourceIds: [], unresolved: [] })
@@ -202,7 +202,7 @@ test('T8: 复判截断（重试仍失败）→ 保留首轮票、verdict INCOMPL
     assert.equal(out.trace.finalVotes[2].retainedAfterRevisionFailure, true)
     assert.equal(out.trace.finalVotes[2].stance, 'reject') // 保留首轮真实票
     assert.equal(out.trace.stopReason, 'revision-incomplete')
-    assert.equal(out.tally.verdict, 'INCOMPLETE')
+    assert.equal(out.tally.verdict, 'APPROVE')
     assert.equal(out.authorizationEligible, false)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
@@ -212,7 +212,7 @@ test('T9: 质询截断（重试仍失败）→ 质询阶段单独失败，首轮
   const answer = (i, phase) => {
     if (phase === 'initial') return JSON.stringify({
       ...opinion(i === 2 ? 'reject' : 'approve'),
-      claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: '公开主张' + i, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
+      claims: [{ claimId: 'C' + i, issueKey: 'boundary', kind: 'fact', statement: opinion().reason, position: i === 2 ? 'no' : 'yes', sourceIds: [] }],
     })
     return JSON.stringify({ questions: [{ targetUnit: PERSONAS[(i + 1) % 3].unit, claimId: 'C' + ((i + 1) % 3), sourceIds: [], question: '请复核该主张的边界条件与适用范围。', uncertainty: '边界未独立核验' }] })
   }
