@@ -1,6 +1,6 @@
 # MAGI 1.0.1 双渠道发布报告（GitHub Private + 百度网盘）
 
-报告日期：2026-10-31。本轮为最终交付轮：复核 1.0.1 维护修复、重跑回归、确认冻结构建与 GitHub Release 一致性，并推进百度网盘渠道。**本轮未触碰生产 DSH。**
+报告日期：2026-10-31。本轮为最终交付轮：复核 1.0.1 维护修复、重跑回归、确认冻结构建与 GitHub Release 一致性，并经官方 bdpan CLI 完成百度网盘渠道上传与验证。**本轮未触碰生产 DSH。**
 
 ## 1. 状态总表
 
@@ -11,8 +11,8 @@
 | 版本冻结 | ✅ 完成 | 构建来源 `9341e03f`，`sourceDirty:false`，发布后未改动归档 |
 | GitHub 推送完成 | ✅ 完成 | `main` 与 `maintenance/magi-1.0.1` 同步；本轮仅追加本报告文档提交 |
 | GitHub Release 完成 | ✅ 完成 | `v1.0.1` 正式 Release（非 Draft/非 Prerelease），21 附件 |
-| 百度网盘上传完成 | ❌ 未完成 | 本会话无桌面操作能力，阻塞详情见第 10 节 |
-| 百度网盘文件验证完成 | ❌ 未执行 | 依赖上传完成；不得在无文件时声称验证通过 |
+| 百度网盘上传完成 | ✅ 完成 | 经官方 bdpan CLI（v3.8.9，OAuth 授权）上传 14 个文件至沙箱 `/apps/bdpan/MAGI/Releases/v1.0.1`，见第 9 节 |
+| 百度网盘文件验证完成 | ✅ 完成 | 远端目录 14 文件名称/大小核对一致；离线整包与 core 组件包回读 SHA256 字节一致（其余 12 个文件仅核对名称与大小） |
 | 生产安装状态 | ✅ 本轮未触碰 | 生产未做任何变更（历史安装记录见第 14 节） |
 
 ## 2. 源码与版本
@@ -93,21 +93,27 @@
 - 一致性验证：本轮将 21 个附件全部下载后与本地 `dist/magi101`（或工作区 docs/）逐一 `cmp`，**全部字节一致**；远端 tgz SHA256 与本地 `SHA256SUMS` 六条全部吻合
 - `v1.0.0` 标签、Release 元数据与 11 个旧附件全部保留，未覆盖；未使用强制推送
 
-## 9. 百度网盘渠道（未完成）
+## 9. 百度网盘渠道（已完成）
 
-- 目标目录：`MAGI/Releases/v1.0.1`（网盘内尚未创建）
-- 上传状态：**未上传**。无任何"已上传"声明；本渠道无成功证据
-- 阻塞点（如实记录）：
-  1. 本会话未获得 Computer Use 桌面操作能力——运行时返回 "Computer Use is unavailable for this node_repl session"（宿主未随会话提供 CUA broker，`requestMeta.runtime_scope=main` 排除子代理限制因素）
-  2. 浏览器自动化仅有 IAB（应用内浏览器）后端，其明确不支持文件选择器/文件上传，无法通过网页版网盘上传
-  3. 百度网盘 Linux 客户端无 CLI、无同步空间目录等文件系统触发机制
-- 已就绪事项：暂存目录 `/home/ritacuk/magi-v1.0.1-release/`，14 个文件（六组件 tgz、离线整包 + sha256、SHA256SUMS、BUILD.json、RELEASE_NOTES_ZH.md、MAGI_1.0.1_DEPLOYMENT.md（含安装与回滚）、LICENSE、THIRD_PARTY_NOTICES.md），六包哈希经 `sha256sum -c SHA256SUMS` 全部通过
-- 后续安排（用户已确认）：在启用桌面操作能力的新会话中由 Agent 实际操作客户端上传至 `MAGI/Releases/v1.0.1`，随后刷新远端目录核对文件名/数量/大小，并尽量回读校验 SHA256；`v1.0.0` 若存在则保留，不创建公开分享链接
-- 两渠道一致性：GitHub 渠道与本地冻结包已证明一致；百度网盘渠道因无文件，一致性核对**不适用**，待上传后按同名二进制归档字节一致原则核对
+- 上传方式：官方 bdpan CLI v3.8.9（OAuth 授权，`bdpan whoami` 确认已登录，Token 有效期 29 天；网盘剩余容量 6.65 TiB）。操作沙箱为网盘应用目录 `/apps/bdpan/`，所有远端路径以该前缀寻址
+- 实际远程目录：`/apps/bdpan/MAGI/Releases/v1.0.1`（网盘页面显示路径：我的应用数据/bdpan/MAGI/Releases/v1.0.1）
+- 上传内容：14 个文件（六组件 tgz、离线整包 + sha256、SHA256SUMS、BUILD.json、RELEASE_NOTES_ZH.md、MAGI_1.0.1_DEPLOYMENT.md（含安装与回滚）、LICENSE、THIRD_PARTY_NOTICES.md），共 33.8 MB
+- 过程记录：
+  1. `bdpan mkdir /apps/bdpan/MAGI/Releases/v1.0.1` 创建目录
+  2. `bdpan upload /home/ritacuk/magi-v1.0.1-release /apps/bdpan/MAGI/Releases/v1.0.1` 整目录上传，报告"上传成功，14 个文件"
+  3. `bdpan ls` 刷新远端目录：**14 项（0 文件夹/14 文件）**，文件名与大小全部与本地暂存一致（core 5.6MB、suite 5.6MB、ui 3.0MB、离线整包 19.6MB、离线 sha256 98B 等）
+  4. 回读校验：`bdpan download` 取回 `magi-suite-1.0.1-offline.tar.gz` 与 `dsh-plugin-magi-core-1.0.1.tgz`，SHA256 分别为 `eafc8c8d41186ed202200f478c293e6892fa082ca720891e8f27fa7b1c01b806` 与 `ddf969698e8a9d8fe42b7ed7df233af319ffbe300db188ecaac9f5529400c06c`，与冻结哈希**完全一致**（首轮下载遇瞬时 API errno=20013 与本地路径语义问题，修正后成功，不影响上传结果）
+- 验证边界（如实说明）：其余 12 个文件仅核对远端名称与大小，未逐一回读字节哈希；如需可后续逐个 `bdpan download` 校验
+- 分享与旧版：未创建任何公开分享链接、未设提取码；网盘根目录无 v1.0.0 目录（本轮按规则未回传旧版），未删除/覆盖网盘其他文件；沙箱内既有 `_test` 目录为用户自建测试目录，未触碰
+- 两渠道一致性：GitHub Release 与百度网盘的同名二进制归档来自同一次冻结构建（六包 + 离线整包哈希同源），已回读验证的归档字节一致
+
+### 本轮前期的能力阻塞记录（如实保留）
+
+首轮执行时本会话未获得 Computer Use 桌面操作能力（运行时返回 "Computer Use is unavailable for this node_repl session"），浏览器仅有不支持文件上传的 IAB 后端，百度网盘 Linux 客户端无 CLI/同步空间机制，故曾如实报告阻塞并暂存文件。后经用户接入官方 bdpan CLI（OAuth 授权）完成上传。全程未伪造任何未发生的验证。
 
 ## 10. 本轮仍无法验证的事项
 
-1. 百度网盘远端目录、文件与哈希（上传未发生）
+1. 百度网盘远端其余 12 个文件的逐字节哈希（已核对名称与大小，并回读校验了离线整包与 core 组件包两个归档）
 2. 隔离环境本轮未重跑真实浏览器/Provider 全套运行时（历史收据完整且源码与收据对应提交逐字节一致，判定无回归迹象；如需可在新会话重跑 `npm run test:components:web` 等）
 3. 外部 Codex Agent、系统字体全量栅格化、生产 enforce 模式破坏性操作（与 1.0.1 维护报告所述限制一致，未扩大验证）
 
@@ -117,4 +123,4 @@
 
 ## 12. 结论
 
-GitHub Private 渠道发布完整且经复核：源码可追溯（tag ↔ 提交 ↔ BUILD.json ↔ 归档哈希闭环）、Release 附件与本地冻结包字节一致、回归全绿。百度网盘渠道因桌面操作能力缺失保持未完成状态，文件已暂存待新会话上传；未声称任何未完成的验证。
+双渠道发布均已完成并经复核：源码可追溯（tag ↔ 提交 ↔ BUILD.json ↔ 归档哈希闭环）、GitHub Release 附件与本地冻结包字节一致、回归全绿；百度网盘 `MAGI/Releases/v1.0.1`（沙箱 `/apps/bdpan/` 下）14 个正式发行文件上传完成，目录核对一致并回读校验两个归档哈希。未声称任何未发生的验证；仅其余 12 个网盘文件的逐字节哈希未回读（名称与大小已核对）。
