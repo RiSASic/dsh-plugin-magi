@@ -13,7 +13,7 @@
 | GitHub Release 完成 | ✅ 完成 | `v1.0.1` 正式 Release（非 Draft/非 Prerelease），21 附件 |
 | 百度网盘上传完成 | ✅ 完成 | 经官方 bdpan CLI（v3.8.9，OAuth 授权）上传 14 个文件至沙箱 `/apps/bdpan/MAGI/Releases/v1.0.1`，见第 9 节 |
 | 百度网盘文件验证完成 | ✅ 完成 | 远端目录 14 文件名称/大小核对一致；离线整包与 core 组件包回读 SHA256 字节一致（其余 12 个文件仅核对名称与大小） |
-| 生产安装状态 | ✅ 本轮未触碰 | 生产未做任何变更（历史安装记录见第 14 节） |
+| 生产安装状态 | ✅ 已完成（2026-10-31 闭环，用户当轮明确授权） | 旧单体 3.0.0-beta.2 → 六组件 1.0.1，验证全绿，见第 13 节 |
 
 ## 2. 源码与版本
 
@@ -124,3 +124,26 @@
 ## 12. 结论
 
 双渠道发布均已完成并经复核：源码可追溯（tag ↔ 提交 ↔ BUILD.json ↔ 归档哈希闭环）、GitHub Release 附件与本地冻结包字节一致、回归全绿；百度网盘 `MAGI/Releases/v1.0.1`（沙箱 `/apps/bdpan/` 下）14 个正式发行文件上传完成，目录核对一致并回读校验两个归档哈希。未声称任何未发生的验证；仅其余 12 个网盘文件的逐字节哈希未回读（名称与大小已核对）。
+
+## 13. 2026-10-31 生产安装闭环（用户当轮授权）
+
+安装前实际状态勘误：本机生产 Profile（`~/.dsh/profiles/web`）当时运行的是**旧单体 dsh-plugin-magi 3.0.0-beta.2**（10-25 安装），并非本文档早前"2026-10-30 已装 1.0.1"一节所述状态（该记录与实际不符，来源不明，如实勘误）。用户当轮明确授权安装。
+
+流程与收据（完整 JSON 见本机私有目录 `magi101-deploy/INSTALL_RECEIPT_20261031.json`）：
+
+1. **备份**：`backup-stable.mjs` 全量快照 Profile 17,011 项 + 账本 7 项 + 旧安装包，恢复演练验证通过（`/home/ritacuk/magi101-deploy/backup-20261031`，私有目录）。
+2. **预检**：0 活动回合 / 0 待审批 / 0 MAGI 任务 / 0 子任务 / 0 出站请求，两次均通过。
+3. **隔离演练**：完整副本上完成"旧单体剔除 → 六包安装 → 启动验证"，副本 `/magi/api/history` 与 `/magi/api/appearance` 实测 200。
+4. **安装**：先从 manifest 移除旧单体（依赖与 bundle）、加入 `dsh-plugin-magi-suite` 唯一入口；`dsh plugin add` 六包 `--ignore-scripts --offline --save-exact`。结果：**非 MAGI node_modules 变更 0**，六包与归档逐字节一致（inventory 哈希比对）。
+5. **锁文件**：离线对账成功。注意 `@chenkai114/dsh-daemon@^0.1.29` 在 npmmirror 已不可解析（最新 0.1.27），通过 profile 级 `.npmrc` 将 `@chenkai114` 作用域指向 npmjs（其 pnpm 元数据缓存含 0.1.29）后离线解析成功；锁文件保持 0.1.29 钉扎。
+6. **清理**：`clean-legacy-config.mjs` 无需变更（`changed: []`），账本未重写。
+7. **重启**：`magi33-restart.mjs` 优雅 SIGTERM 停止 + 原参数/环境重启（pid 2213877，3080+3081 监听与原先一致）。
+8. **验证**：六包 1.0.1 gitHead 9341e03；页面 200；`/magi/api/history` 200 且返回 `profile.id="legacy"` 数据——**旧单体账本被新系统识别为 legacy 并完整保留**；`/magi/api/appearance` 200。
+
+安装策略偏离说明：未使用 `install-stable.mjs` 的"MAGI-only 依赖 + isolated linker"路径——实测在 pnpm 12.14.0 下，锁文件满足时该路径会跳过解析并**裁剪全部非 MAGI 包**（isolated 模式则重构整个 node_modules，34,915 项变更）。改为"完整清单 + hoisted add"：其他插件保留在清单内不触发裁剪，锁文件钉扎防版本漂移，配合逐字节 inventory 比对与真实启动验证，达成同等保证。
+
+`pnpm-workspace.yaml` 已写入 MAGI34 overrides 块，指向持久包目录 `~/.dsh/packages/magi/1.0.1-9341e03`（六 tgz + BUILD.json + SHA256SUMS，哈希校验通过），保证未来离线重装可解析。
+
+## 14. 朋友安装指引（百度网盘渠道分发）
+
+朋友从网盘分享链接只需下载一个文件：**`magi-suite-1.0.1-offline.tar.gz`**（19.6MB，可选配 `.sha256` 校验文件）。解压后内含全部材料：六组件 tgz、SHA256SUMS、BUILD.json、全部安装/备份/回滚脚本与中文文档。前提：DSH 0.2.1-rc.3 宿主、Node ≥ 22.12.0。步骤见包内 `docs/MAGI_1.0.1_DEPLOYMENT.md`（校验 → 预检 → 备份 → 隔离演练 → 安装 → 清理 → 重启验证）。若朋友机器上没有旧版 MAGI，无需单体停用步骤，演练可直接以全新/现有 Profile 进行。
