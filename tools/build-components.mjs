@@ -34,7 +34,7 @@ for(const group of groups){
     let code=await readFile(join(root,'components',group,file),'utf8')
     code=code.replaceAll("'../../lib/component-sdk.js'","'dsh-plugin-magi-core/sdk'")
     code=code.replaceAll("new URL('../../assets/","new URL('../assets/")
-    code=code.replaceAll("version:'1.0.2'",`version:'${meta.version}'`)
+    code=code.replaceAll("version:'1.0.5'",`version:'${meta.version}'`)
     if(coreApiOverride)code=code.replaceAll('coreApi:1',`coreApi:${Number(coreApiOverride)}`)
     await writeFile(join(stage,'lib',file),code)
    }
@@ -43,10 +43,10 @@ for(const group of groups){
   if(group==='ui'){
    for(const dir of ['assets','locale'])await cp(join(root,dir),join(stage,dir),{recursive:true})
    let client=await readFile(join(root,'lib/client.js'),'utf8')
-   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '1.0.2'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
+   client=client.replace('id: "dsh-plugin-magi"','id: "dsh-plugin-magi-ui"').replace("const MAGI_CLIENT_VERSION = '1.0.5'",`const MAGI_CLIENT_VERSION = '${meta.version}'`).replace("const MAGI_CLIENT_SOURCE_COMMIT = 'development'",`const MAGI_CLIENT_SOURCE_COMMIT = '${sourceCommit}'`)
    await writeFile(join(stage,'lib/client.js'),client)
   }
-  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'1.0.2'",`version:'${meta.version}'`))}
+  if(group==='core'&&versionOverride){const p=join(stage,'index.js');await writeFile(p,(await readFile(p,'utf8')).replace("version:'1.0.5'",`version:'${meta.version}'`))}
   if(group==='suite'){await cp(join(root,'tools'),join(stage,'tools'),{recursive:true});meta.files.push('tools');await mkdir(join(stage,'docs'));for(const report of ['MAGI_1.0_USER_GUIDE','MAGI_1.0_ARCHITECTURE','MAGI_1.0_MIGRATION','MAGI_1.0_TEST_REPORT','MAGI_1.0_DEPLOYMENT','MAGI_1.0_ROLLBACK'])await cp(join(root,'docs',report+'.md'),join(stage,'docs',report+'.md'))}
   if(['core','suite'].includes(group)){await cp(join(root,'docs/maintenance101'),join(stage,'docs/maintenance101'),{recursive:true});for(const file of await readdir(join(root,'docs')))if(file.startsWith('MAGI_1.0.1_'))await cp(join(root,'docs',file),join(stage,'docs',file));await cp(join(root,'README.md'),join(stage,'README.md'));await cp(join(root,'CHANGELOG.md'),join(stage,'CHANGELOG.md'))}
   await mkdir(join(stage,'locale'),{recursive:true})

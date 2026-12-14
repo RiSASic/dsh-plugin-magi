@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-ui",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "提供 EVA 风格日语端末、详细审议、历史记录和统一设置页面。",
   "type": "module",
   "license": "MIT",

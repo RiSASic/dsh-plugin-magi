@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-code-review",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "提供代码问题分析、Finding、问题证据和审查结果管理。",
   "type": "module",
   "license": "MIT",
