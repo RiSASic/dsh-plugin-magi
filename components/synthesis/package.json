@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-synthesis",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。",
   "type": "module",
   "license": "MIT",
@@ -25,12 +25,13 @@
     "cordis.patch.yml"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "dsh": {},
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/dsh": "0.2.1-rc.3",
+    "@deepseek-ai/cordis": ">=4.0.5 <5",
+    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0",
     "dsh-plugin-magi-core": ">=1.0.0 <2.0.0"
   },
   "icon": "./icon.svg",

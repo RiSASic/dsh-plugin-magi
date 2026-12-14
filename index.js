@@ -18,7 +18,7 @@ import { optionalService } from './lib/optional-capabilities.js'
 
 import { dirname, join, resolve } from 'node:path'
 import { defineJsonTool as defineTool } from './lib/tool-json.js'
-import { assertHostCapabilities } from './lib/runtime-compat.js'
+import { assertHostCapabilities, connectionRejection, safeEmit } from './lib/runtime-compat.js'
 
 import { prepareV3, finishV3 } from './lib/v3.js'
 import { SettingsStore } from './lib/settings-store.js'
@@ -77,15 +77,15 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const dataDir = config.dataDir || join(dirname(ctx.settings.documentPath), '.magi', 'settings')
   const store = await new SettingsStore({ dir: dataDir, config, ctx, logger }).init()
   const preferences = await new Settings31({ dir: dataDir, config, onChange: () => {
-    ctx.emit?.('system-prompt/change')
+    safeEmit(ctx, 'system-prompt/change')
     for (const entry of v3?.gateway.pending.values() ?? []) v3.gateway.finish(entry, 'unavailable')
   } }).init()
-  const preferences32=await new Settings32(dataDir,()=>ctx.emit?.('system-prompt/change')).init()
+  const preferences32=await new Settings32(dataDir,()=>safeEmit(ctx,'system-prompt/change')).init()
   store.preferences31 = preferences
   const usage = await new UsageStatistics({ dir: dataDir }).init()
   const modelCompatibility=await optionalService('modelCompatibility',()=>new ModelCompatibility({dir:dataDir,ctx,store,usage,logger}).init(),logger)
   ctx.on?.('llm/adapters-updated',()=>modelCompatibility.invalidate())
-  const authorize = !legacy?undefined:(req) => typeof ctx.connection?.requestRejection === 'function' ? ctx.connection.requestRejection(req) : 503
+  const authorize = !legacy?undefined:(req) => connectionRejection(ctx.connection, req)
 
   const ledger = new Ledger({ dir: resolve(process.cwd(), config.ledgerDir), historyLimit: store.config().historyLimit })
   const bus = createBus({ retainVotes: true })
@@ -218,7 +218,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.0.1',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.0.2',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),

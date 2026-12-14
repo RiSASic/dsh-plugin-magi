@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+- 适配 DeepSeek Harness `v0.3.0-rc.2` 并保持 `0.2.x` 双兼容：`engines.dsh` 与所有 `@deepseek-ai/dsh*` `peerDependencies` 统一放宽为 `>=0.2.1-rc.2 <0.4.0-0`，6 个子包 `@deepseek-ai/cordis` 放宽为 `>=4.0.5 <5`。`engines.node` 维持 `>=22.12.0` 以保留 `0.2.x` 兼容（注：DSH `0.3.0-rc.2` 宿主本身要求 Node `>=24.22.3`）。
+- 移除根包与 UI 子包中的 `dsh.client.immediately: true`，兼容 DSH `0.3.0` 客户端脚本/样式隔离模式。
+- 宿主路由鉴权封装 `connectionRejection(connection, req)`，优先调用 `0.3.0` 的 `connection.admit(req)`，无 `admit` 时回退 `0.2.x` 的 `connection.requestRejection(req)`；`assertHostCapabilities` 同步兼容两者。
+- 工具执行封装 `executeSingleTool(tools, ...)`，基于参数/返回值契约自动适配 `0.3.0` / `0.2.2+` 批量 `execute({ calls })` 与 `0.2.x` 单次 `execute({ name, arguments })` 并按实例缓存模式。
+- `lib/client.js` 改为在各顶层槽位挂载组件内联渲染 `<style>`，不再直接写入宿主 `document.head`，避免 Shadow DOM 样式隔离下失样式。
+- 封装 `safeEmit(ctx, event, ...args)` 包裹所有 `ctx.emit('system-prompt/change')`，防止 Cordis 4.x 同步 listener 异常中断设置保存或 `dispose()`。
+- 补充 `test/runtime-compat-030.test.mjs` 单元测试，覆盖 `admit`/`requestRejection`、批量/单次 `tools.execute`、内联样式隔离、事件容错与 7 个 `package.json` 契约。
+
 ## 1.0.1
 
 - 将有效核心判决、质询状态、跳过原因和执行资格分开；缺失或损坏 claims 仅进行一次有界、基于公开字段的补全，不重新投票或新增证据。

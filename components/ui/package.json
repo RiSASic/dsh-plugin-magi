@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-ui",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "提供 EVA 风格日语端末、详细审议、历史记录和统一设置页面。",
   "type": "module",
   "license": "MIT",
@@ -26,12 +26,12 @@
     "cordis.patch.yml"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "dsh": {
     "client": {
       "platform": "web",
-      "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar",
@@ -44,8 +44,8 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/dsh": "0.2.1-rc.3",
+    "@deepseek-ai/cordis": ">=4.0.5 <5",
+    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0",
     "dsh-plugin-magi-core": ">=1.0.0 <2.0.0"
   },
   "icon": "./icon.svg",

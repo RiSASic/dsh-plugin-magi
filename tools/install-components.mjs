@@ -18,7 +18,7 @@ export async function prepareOverrides(profile,directory){
  const production=await realpath(join(userInfo().homedir,'.dsh/profiles/web')).catch(()=>join(userInfo().homedir,'.dsh/profiles/web'))
  if(profile===production||profile.startsWith(production+'/'))throw new Error('此安装器仅用于隔离演练，拒绝生产 Web Profile；正式部署必须另行授权')
  const manifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'))
- if(manifest.coreApi!==1||manifest.host!=='0.2.1-rc.3')throw new Error('Unsupported Suite manifest')
+ if(manifest.coreApi!==1||!['0.2.1-rc.3','>=0.2.1-rc.2 <0.4.0-0'].includes(manifest.host))throw new Error('Unsupported Suite manifest')
  const path=join(profile,'package.json'),original=await readFile(path,'utf8'),pkg=JSON.parse(original)
  if(pkg.dependencies?.['dsh-plugin-magi']||pkg.dsh?.profile?.bundles?.includes('dsh-plugin-magi'))throw Object.assign(new Error('检测到旧单体 dsh-plugin-magi 安装已中止 请先备份并显式迁移'),{code:'MAGI_CORE_CONFLICT'})
  const workspacePath=join(profile,'pnpm-workspace.yaml'),originalWorkspace=await readFile(workspacePath,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return ''})

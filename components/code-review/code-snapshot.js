@@ -1,4 +1,4 @@
-import { hostEvidenceCollectors, digest, text, actor, privacyCheck } from '../../lib/component-sdk.js'
+import { hostEvidenceCollectors, digest, text, actor, privacyCheck, executeSingleTool } from '../../lib/component-sdk.js'
 import { isAbsolute, resolve, relative } from 'node:path'
 
 
@@ -12,13 +12,13 @@ export async function nativeCommand(ctx,exec,command,signal){
  const def=ctx.tools.get('bash',exec.agent),parameter=def.parameters?.properties?.command?'command':def.parameters?.properties?.cmd?'cmd':null
  if(!parameter)throw new Error('宿主bash参数契约不兼容，拒绝猜测执行')
  const args={[parameter]:command};if(def.parameters.properties.description)args.description='MAGI inspect scoped code or run registered checks';if(def.parameters.properties.timeoutMs)args.timeoutMs=600000;if(def.parameters.properties.run_in_background)args.run_in_background=false;if(def.parameters.properties.workdir&&exec.agent.session?.header?.cwd)args.workdir=exec.agent.session.header.cwd
- const result=await ctx.tools.execute({name:'bash',arguments:args,agent:exec.agent,signal:signal??exec.signal,callId:'magi-code-'+crypto.randomUUID()})
+ const result=await executeSingleTool(ctx.tools,{name:'bash',arguments:args,agent:exec.agent,signal:signal??exec.signal,callId:'magi-code-'+crypto.randomUUID()})
  if(result.isError)throw new Error('宿主命令被拒绝或执行失败')
  const meta=result.value??result.meta
  if(meta?.kind==='promoted'||meta?.kind==='background'){
   const kill=ctx.tools.get('job_kill',exec.agent)
   if(!kill?.parameters?.properties?.job_id)throw new Error('宿主把检查提升为后台任务，未验证完成；请在原生任务中取消 '+meta.jobId)
-  const stopped=await ctx.tools.execute({name:'job_kill',arguments:{job_id:meta.jobId,...(kill.parameters.properties.reason?{reason:'MAGI bounded review cannot accept background checks'}:{})},agent:exec.agent,signal:AbortSignal.timeout(5000),callId:'magi-code-cancel-'+crypto.randomUUID()})
+  const stopped=await executeSingleTool(ctx.tools,{name:'job_kill',arguments:{job_id:meta.jobId,...(kill.parameters.properties.reason?{reason:'MAGI bounded review cannot accept background checks'}:{})},agent:exec.agent,signal:AbortSignal.timeout(5000),callId:'magi-code-cancel-'+crypto.randomUUID()})
   throw new Error(stopped.isError?'原生守卫未允许取消后台检查，请在原生任务中处理 '+meta.jobId:'已请求原生取消后台检查；没有把未完成检查记作通过')
  }
  const stdout=typeof meta?.stdout==='string'?meta.stdout:meta?.stdout?.text
