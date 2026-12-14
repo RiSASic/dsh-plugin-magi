@@ -155,7 +155,7 @@ test('支持的 reasoningEffort 真实传入 stream；目录白名单不泄漏�
   assert.ok(!JSON.stringify(await modelCatalog(f.ctx)).includes('DO-NOT-EXPOSE'))
   assert.equal((await modelCatalog({})).manual, true)
 })
-test('HTTP：无认证/跨站/null Origin/无 Origin/非法参数拒绝；认证保存可持久化', async (t) => {
+test('HTTP：无认证/跨站拒绝；无 Origin 与 null Origin 交由认证后放行；非法参数拒绝；认证保存可持久化', async (t) => {
   const f = await fixture(t)
   const authorize = (req) => req.headers.authorization === 'test-operator' ? undefined : 401
   const api = createApi({ ...f, authorize, logger })
@@ -167,7 +167,10 @@ test('HTTP：无认证/跨站/null Origin/无 Origin/非法参数拒绝；认证
   const base = 'http://127.0.0.1:' + server.address().port
   const put = (headers, payload = { unit: 'melchior', route: fixed(1), prompt: '新提示词', revision: 0 }) => fetch(base + API_PATHS.config, { method: 'PUT', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(payload) })
   assert.equal((await put({ origin: base })).status, 401)
-  for (const origin of [undefined, 'null', 'https://evil.example']) assert.equal((await put({ authorization: 'test-operator', ...(origin ? { origin } : {}) })).status, 403)
+  assert.equal((await put({ authorization: 'test-operator', origin: 'https://evil.example' })).status, 403)
+  for (const origin of [undefined, 'null']) {
+    assert.equal((await put({ authorization: 'test-operator', ...(origin ? { origin } : {}) }, { unit: '../evil', prompt: 'x', revision: 0 })).status, 400)
+  }
   assert.equal((await put({ authorization: 'test-operator', origin: base }, { unit: '../evil', prompt: 'x', revision: 0 })).status, 400)
   assert.equal((await put({ authorization: 'test-operator', origin: base })).status, 200)
   assert.equal(f.store.state.revision, 1)

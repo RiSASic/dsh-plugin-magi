@@ -1,17 +1,17 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi-private.git"
+    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi.git"
   },
-  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi-private#readme",
+  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi#readme",
   "bugs": {
-    "url": "https://github.com/Ritacuk/dsh-plugin-magi-private/issues"
+    "url": "https://github.com/Ritacuk/dsh-plugin-magi/issues"
   },
   "icon": "./icon.svg",
   "main": "index.js",

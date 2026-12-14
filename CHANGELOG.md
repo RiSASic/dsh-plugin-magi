@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6
+
+- 修复 1.0.5 的 npm 发布不完整：五个组件包未发布，且 suite@1.0.5 仍固定依赖 1.0.2 组件；在 DSH 0.3.0-rc.2 上会装到不含双兼容适配的旧组件。六个组件现统一为 1.0.6，suite 依赖同步固定为 1.0.6。
+- 合入 1.0.3/1.0.4 的 Windows DSH Desktop（dsh-app://app）写入修复：ui 的配置/设置写入与 core v3 写入路径改用 isCrossSite 并精确放行桌面壳；原修复只存在于公开暂存构建，本次进入源码。
+- 组件包元数据改为可公开发布：移除 private 标记，repository/homepage/bugs 指向公开仓库，补充 author。
+
+## 1.0.5
+
+- 统一六个组件版本号以对应 DSH 0.3.0-rc.2 双兼容代码（该次发布不完整，请使用 1.0.6）。
+
 ## 1.0.2
 
 - 适配 DeepSeek Harness `v0.3.0-rc.2` 并保持 `0.2.x` 双兼容：`engines.dsh` 与所有 `@deepseek-ai/dsh*` `peerDependencies` 统一放宽为 `>=0.2.1-rc.2 <0.4.0-0`，6 个子包 `@deepseek-ai/cordis` 放宽为 `>=4.0.5 <5`。`engines.node` 维持 `>=22.12.0` 以保留 `0.2.x` 兼容（注：DSH `0.3.0-rc.2` 宿主本身要求 Node `>=24.22.3`）。

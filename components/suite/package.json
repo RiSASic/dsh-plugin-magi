@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-suite",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "三贤人多模型决策系统",
   "type": "module",
   "license": "MIT",
@@ -38,15 +38,20 @@
     "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "dependencies": {
-    "dsh-plugin-magi-core": "1.0.2",
-    "dsh-plugin-magi-ui": "1.0.2",
-    "dsh-plugin-magi-agent-bridge": "1.0.2",
-    "dsh-plugin-magi-synthesis": "1.0.2",
-    "dsh-plugin-magi-code-review": "1.0.2"
+    "dsh-plugin-magi-core": "1.0.6",
+    "dsh-plugin-magi-ui": "1.0.6",
+    "dsh-plugin-magi-agent-bridge": "1.0.6",
+    "dsh-plugin-magi-synthesis": "1.0.6",
+    "dsh-plugin-magi-code-review": "1.0.6"
   },
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi-private.git"
-  }
+    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi.git"
+  },
+  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi#readme",
+  "bugs": {
+    "url": "https://github.com/Ritacuk/dsh-plugin-magi/issues"
+  },
+  "author": "Ritacuk"
 }

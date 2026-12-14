@@ -2,7 +2,7 @@ import {createApi,API_PATHS} from './api.js'
 import {assertComponentCompatibility,connectionRejection} from '../../lib/component-sdk.js'
 export const name='magi-ui'
 export const inject=['magiCore','webServer','connection','settings','llm','agentDefaultModel']
-export const manifest={name:'dsh-plugin-magi-ui',version:'1.0.5',coreApi:1,coreLine:'1.0'}
+export const manifest={name:'dsh-plugin-magi-ui',version:'1.0.6',coreApi:1,coreLine:'1.0'}
 export function apply(ctx){
  const core=ctx.magiCore;assertComponentCompatibility(core,manifest)
  const authorize=req=>connectionRejection(ctx.connection,req)

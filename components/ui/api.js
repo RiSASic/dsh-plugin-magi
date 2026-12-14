@@ -248,8 +248,9 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
   const write = async (req, res) => {
     if (!store || !authorize) return sendJson(res, 503, { error: '宿主认证写入服务不可用，配置只读' })
     if (ctx?.settings?.writable !== true) return sendJson(res, 403, { error: 'DSH 设置禁止写入' })
-    const origin = req.headers?.origin, host = req.headers?.host
-    if (typeof origin !== 'string' || !/^https?:\/\//.test(origin) || new URL(origin).host !== host || req.headers?.['sec-fetch-site'] === 'cross-site') return sendJson(res, 403, { error: '仅允许有 Origin 的同源设置写入' })
+    // 桌面壳（dsh-app://app）写入：宿主 forwardWebRequest 在协议层验证 origin（仅接受 dsh-app://app）后转发前会剥除 origin/host/sec-fetch-site 头，因此桌面路径不存在 Origin 头；跨站防护沿用 core 的 isCrossSite + sec-fetch-site。
+    const desktopShell = req.headers?.origin === 'dsh-app://app' && req.headers?.['sec-fetch-site'] !== 'cross-site'
+    if (!desktopShell && (isCrossSite(req) || req.headers?.['sec-fetch-site'] === 'cross-site')) return sendJson(res, 403, { error: '仅允许有 Origin 的同源设置写入' })
     if (!String(req.headers?.['content-type'] ?? '').toLowerCase().startsWith('application/json')) return sendJson(res, 415, { error: '只接受 application/json' })
     try { return sendJson(res, 200, await store.save(await readJsonBody(req))) }
     catch (e) { return sendJson(res, e.status ?? 400, { error: e.message }) }
@@ -294,8 +295,8 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
 
   const requireWrite = req => {
     if (!authorize || ctx?.settings?.writable !== true) throw Object.assign(new Error('DSH 设置当前不可写'), { status: 403 })
-    const origin = req.headers?.origin
-    if (typeof origin !== 'string' || !/^https?:\/\//.test(origin) || new URL(origin).host !== req.headers?.host || req.headers?.['sec-fetch-site'] === 'cross-site') throw Object.assign(new Error('仅允许同源 Origin 写入'), { status: 403 })
+    const desktopShell = req.headers?.origin === 'dsh-app://app' && req.headers?.['sec-fetch-site'] !== 'cross-site'
+    if (!desktopShell && (isCrossSite(req) || req.headers?.['sec-fetch-site'] === 'cross-site')) throw Object.assign(new Error('仅允许同源 Origin 写入'), { status: 403 })
     if (!String(req.headers?.['content-type']).toLowerCase().startsWith('application/json')) throw Object.assign(new Error('只接受 application/json'), { status: 415 })
   }
   const settings = claim(async (req, res) => {

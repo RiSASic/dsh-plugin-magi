@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-code-review",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "提供代码问题分析、Finding、问题证据和审查结果管理。",
   "type": "module",
   "license": "MIT",
@@ -37,9 +37,13 @@
     "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "icon": "./icon.svg",
-  "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi-private.git"
-  }
+    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi.git"
+  },
+  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi#readme",
+  "bugs": {
+    "url": "https://github.com/Ritacuk/dsh-plugin-magi/issues"
+  },
+  "author": "Ritacuk"
 }
