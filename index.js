@@ -218,7 +218,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.0.6',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.0.7',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),

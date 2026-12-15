@@ -1,17 +1,17 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi.git"
+    "url": "git+https://github.com/RiSASic/dsh-plugin-magi.git"
   },
-  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi#readme",
+  "homepage": "https://github.com/RiSASic/dsh-plugin-magi#readme",
   "bugs": {
-    "url": "https://github.com/Ritacuk/dsh-plugin-magi/issues"
+    "url": "https://github.com/RiSASic/dsh-plugin-magi/issues"
   },
   "icon": "./icon.svg",
   "main": "index.js",
@@ -54,9 +54,9 @@
     "panel"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0"
   },
   "devDependencies": {
     "@deepseek-ai/dsh": "0.2.1-rc.3",
@@ -168,11 +168,11 @@
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
     "test:core:provider": "node tools/test-core-provider.mjs",
-    "build:components": "node tools/build-components.mjs --output dist/magi-1.0.6",
-    "check:components": "node tools/check-components.mjs dist/magi-1.0.6",
+    "build:components": "node tools/build-components.mjs --output dist/magi-1.0.7",
+    "check:components": "node tools/check-components.mjs dist/magi-1.0.7",
     "test:components:web": "node tools/test-components-runtime.mjs",
-    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi-1.0.6",
-    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi-1.0.6"
+    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi-1.0.7",
+    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi-1.0.7"
   },
   "engines": {
     "node": ">=22.12.0",

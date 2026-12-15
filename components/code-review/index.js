@@ -5,7 +5,7 @@ import {assertComponentCompatibility} from '../../lib/component-sdk.js'
 import {defineJsonTool} from '../../lib/component-sdk.js'
 export const name='magi-code-review'
 export const inject=['magiCore','tools','llm']
-export const manifest={name:'dsh-plugin-magi-code-review',version:'1.0.6',coreApi:1,coreLine:'1.0'}
+export const manifest={name:'dsh-plugin-magi-code-review',version:'1.0.7',coreApi:1,coreLine:'1.0'}
 export async function apply(ctx){
  const core=ctx.magiCore;assertComponentCompatibility(core,manifest)
  const env=core.codeReviewEnvironment(),findings=await new FindingStore(env.dir).init()

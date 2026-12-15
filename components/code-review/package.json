@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-code-review",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "提供代码问题分析、Finding、问题证据和审查结果管理。",
   "type": "module",
   "license": "MIT",
@@ -31,19 +31,19 @@
   "dsh": {},
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5",
-    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
     "dsh-plugin-magi-core": ">=1.0.0 <2.0.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0"
   },
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ritacuk/dsh-plugin-magi.git"
+    "url": "git+https://github.com/RiSASic/dsh-plugin-magi.git"
   },
-  "homepage": "https://github.com/Ritacuk/dsh-plugin-magi#readme",
+  "homepage": "https://github.com/RiSASic/dsh-plugin-magi#readme",
   "bugs": {
-    "url": "https://github.com/Ritacuk/dsh-plugin-magi/issues"
+    "url": "https://github.com/RiSASic/dsh-plugin-magi/issues"
   },
   "author": "Ritacuk"
 }

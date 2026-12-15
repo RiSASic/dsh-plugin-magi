@@ -198,6 +198,7 @@ test('client.js renders inline <style> in slot roots instead of mutating documen
 
 test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', async () => {
   const expectedRange = '>=0.2.1-rc.2 <0.4.0-0'
+  const expectedPeerRange = '>=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0'
   const paths = [
     'package.json',
     'components/core/package.json',
@@ -209,16 +210,16 @@ test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', a
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.0.6', `${rel} version`)
+    assert.equal(pkg.version, '1.0.7', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.6', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.7', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {
-      if (dep.startsWith('@deepseek-ai/dsh')) assert.equal(range, expectedRange, `${rel} peer ${dep}`)
+      if (dep.startsWith('@deepseek-ai/dsh')) assert.equal(range, expectedPeerRange, `${rel} peer ${dep}`)
       if (dep === '@deepseek-ai/cordis') assert.equal(range, '>=4.0.5 <5', `${rel} peer cordis`)
     }
   }

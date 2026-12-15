@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+- 修复 DSH `0.3.0-rc.2` 无法安装套件的问题：`dsh-plugin-magi-suite@1.0.6` 固定依赖的 `dsh-plugin-magi-code-review@1.0.6` 只发布到了 npm 官方源，未同步到 npmmirror；本机 DSH 默认使用 npmmirror，安装时报 `ERR_PNPM_NO_MATCHING_VERSION`（`No matching version found for dsh-plugin-magi-code-review@1.0.6`），导致套件直接安装失败。六个组件统一升至 1.0.7，套件依赖同步固定为 1.0.7；发布时同时发布全部六个组件并为六包逐一触发国内镜像同步。
+- 修复 npm 10 在同时安装 `@deepseek-ai/dsh@0.3.0-rc.2` 与套件时的 `ERESOLVE`：SemVer 默认规则不接受不带同版本预发布标识的 `>=0.2.1-rc.2 <0.4.0-0` 匹配 `0.3.0-rc.2`。所有 `@deepseek-ai/dsh*` 的 `peerDependencies` 增加 `>=0.3.0-rc.2 <0.4.0-0` 预发布段（`engines.dsh` 仍保持 `>=0.2.1-rc.2 <0.4.0-0`，`@deepseek-ai/cordis` 仍为 `>=4.0.5 <5`），保留 0.2.x 与 0.3.0-rc.2 双兼容。
+- 将根包与六个组件包的 `repository`/`homepage`/`bugs` 更新为当前公开仓库 `https://github.com/RiSASic/dsh-plugin-magi`。
+
 ## 1.0.6
 
 - 修复 1.0.5 的 npm 发布不完整：五个组件包未发布，且 suite@1.0.5 仍固定依赖 1.0.2 组件；在 DSH 0.3.0-rc.2 上会装到不含双兼容适配的旧组件。六个组件现统一为 1.0.6，suite 依赖同步固定为 1.0.6。
