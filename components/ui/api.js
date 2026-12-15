@@ -1,4 +1,4 @@
-import { errorKey, DEFAULT_DELIBERATOR_PROMPT, fields, translate, reportLabels, isCrossSite, readJsonBody, sendJson, sendText, startSse, writeSse, modelCatalog, defaultRoute, routeFor, publicConfig, describeContract, describePersonas, callUnit, PERSONAS } from '../../lib/component-sdk.js'
+import { errorKey, DEFAULT_DELIBERATOR_PROMPT, fields, translate, reportLabels, isCrossSite, readJsonBody, sendJson, sendText, startSse, writeSse, modelCatalog, defaultRoute, routeFor, publicConfig, describeContract, describePersonas, callUnit, hostService, PERSONAS } from '../../lib/component-sdk.js'
 
 
 
@@ -247,7 +247,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
   const currentConfig = () => store ? store.config() : config
   const write = async (req, res) => {
     if (!store || !authorize) return sendJson(res, 503, { error: '宿主认证写入服务不可用，配置只读' })
-    if (ctx?.settings?.writable !== true) return sendJson(res, 403, { error: 'DSH 设置禁止写入' })
+    if (hostService(ctx,'settings')?.writable !== true) return sendJson(res, 403, { error: 'DSH 设置禁止写入' })
     // 桌面壳（dsh-app://app）写入：宿主 forwardWebRequest 在协议层验证 origin（仅接受 dsh-app://app）后转发前会剥除 origin/host/sec-fetch-site 头，因此桌面路径不存在 Origin 头；跨站防护沿用 core 的 isCrossSite + sec-fetch-site。
     const desktopShell = req.headers?.origin === 'dsh-app://app' && req.headers?.['sec-fetch-site'] !== 'cross-site'
     if (!desktopShell && (isCrossSite(req) || req.headers?.['sec-fetch-site'] === 'cross-site')) return sendJson(res, 403, { error: '仅允许有 Origin 的同源设置写入' })
@@ -266,7 +266,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
         return [key, route]
       } catch (e) { return [key, { error: e.message }] }
     }))
-    return sendJson(res, 200, { config: publicConfig(effective), routes, revision: store?.state.revision ?? 0, writable: !!store && !!authorize && ctx?.settings?.writable === true })
+    return sendJson(res, 200, { config: publicConfig(effective), routes, revision: store?.state.revision ?? 0, writable: !!store && !!authorize && hostService(ctx,'settings')?.writable === true })
   })
   const models = claim(async (req, res) => {
     if (req.method === 'POST') {
@@ -294,7 +294,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
   })
 
   const requireWrite = req => {
-    if (!authorize || ctx?.settings?.writable !== true) throw Object.assign(new Error('DSH 设置当前不可写'), { status: 403 })
+    if (!authorize || hostService(ctx,'settings')?.writable !== true) throw Object.assign(new Error('DSH 设置当前不可写'), { status: 403 })
     const desktopShell = req.headers?.origin === 'dsh-app://app' && req.headers?.['sec-fetch-site'] !== 'cross-site'
     if (!desktopShell && (isCrossSite(req) || req.headers?.['sec-fetch-site'] === 'cross-site')) throw Object.assign(new Error('仅允许同源 Origin 写入'), { status: 403 })
     if (!String(req.headers?.['content-type']).toLowerCase().startsWith('application/json')) throw Object.assign(new Error('只接受 application/json'), { status: 415 })
@@ -302,7 +302,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
   const settings = claim(async (req, res) => {
     if (!preferences) return sendJson(res, 503, { error: 'MAGI31设置不可用' })
     if (req.method === 'GET') {
-      if(new URL(req.url,'http://127.0.0.1').searchParams.get('view')==='presentation'){const pref=preferences.snapshot();return sendJson(res,200,{revision:pref.revision,writable:!!authorize&&ctx?.settings?.writable===true,settings:{language:pref.settings.language,appearance:pref.settings.appearance,deliberator:{enabled:pref.settings.deliberator?.enabled??false,mode:pref.settings.deliberator?.mode??'on_demand'}}})}
+      if(new URL(req.url,'http://127.0.0.1').searchParams.get('view')==='presentation'){const pref=preferences.snapshot();return sendJson(res,200,{revision:pref.revision,writable:!!authorize&&hostService(ctx,'settings')?.writable===true,settings:{language:pref.settings.language,appearance:pref.settings.appearance,deliberator:{enabled:pref.settings.deliberator?.enabled??false,mode:pref.settings.deliberator?.mode??'on_demand'}}})}
       const records = typeof ledger?.read === 'function' ? await ledger.read(500) : []
       const unitUsage = Object.fromEntries(PERSONAS.map(p => {
         const opinions = records.flatMap(r => r.opinions ?? []).filter(o => o.unit === p.unit)
@@ -311,9 +311,9 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
           knownTokens: known.reduce((n, o) => n + o.tokens.totalTokens, 0), unknownUsage: opinions.length - known.length,
           totalTokens: opinions.length && known.length === opinions.length ? known.reduce((n, o) => n + o.tokens.totalTokens, 0) : null, cost: null }]
       }))
-      return sendJson(res, 200, { ...preferences.snapshot(), components:v3?.components?.()??[],version:metadata?.version,defaults:{deliberatorPrompt:DEFAULT_DELIBERATOR_PROMPT}, writable: !!authorize && ctx?.settings?.writable === true, diagnostics: {
+      return sendJson(res, 200, { ...preferences.snapshot(), components:v3?.components?.()??[],version:metadata?.version,defaults:{deliberatorPrompt:DEFAULT_DELIBERATOR_PROMPT}, writable: !!authorize && hostService(ctx,'settings')?.writable === true, diagnostics: {
       components:v3?.components?.(),version: metadata?.version, sourceCommit: metadata?.gitHead ?? 'development', deliberatorRoute:synthesizer?.unavailable ? null : synthesizer?.freezeSettings().configuredRoute, dataDir: store?.dir, settingsAuthority: 'MAGI SettingsStore / preferences31 + profiles + policy; DSH authentication and writable capability',
-      collectorTypes: Object.keys(evidenceBroker?.collectors ?? {}), hostSettingsWritable: ctx?.settings?.writable === true,
+      collectorTypes: Object.keys(evidenceBroker?.collectors ?? {}), hostSettingsWritable: hostService(ctx,'settings')?.writable === true,
       modelCosts: null, evidenceCosts: null, evaluationRuns: evaluations?.unavailable ? null : evaluations?.list().length ?? 0,
       businessUsage: usage?.snapshot() ?? null,
       unitUsage, usageScope: '最近500条已落账投票；不含三单元全失败、连接测试或评测；非完整账单',
@@ -335,7 +335,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
     if (!preferences) return sendJson(res, 503, { error: 'MAGI设置不可用' })
     if (req.method === 'GET') {
       const value = preferences.snapshot()
-      return sendJson(res, 200, { revision: value.revision, appearance: value.settings.appearance, writable: !!authorize && ctx?.settings?.writable === true })
+      return sendJson(res, 200, { revision: value.revision, appearance: value.settings.appearance, writable: !!authorize && hostService(ctx,'settings')?.writable === true })
     }
     if (req.method !== 'PUT') return sendJson(res, 405, { error: '只接受 GET/PUT' })
     requireWrite(req)
@@ -433,7 +433,7 @@ export function createApi({ runner, ledger, bus, config, logger, ctx, store, aut
   })
   const settings32=claim(async(req,res)=>{
     if(!preferences32)return sendJson(res,503,{error:'MAGI32服务不可用'})
-    if(req.method==='GET')return sendJson(res,200,{...preferences32.snapshot(),writable:!!authorize&&ctx?.settings?.writable===true})
+    if(req.method==='GET')return sendJson(res,200,{...preferences32.snapshot(),writable:!!authorize&&hostService(ctx,'settings')?.writable===true})
     if(req.method!=='PUT')return sendJson(res,405,{error:'只接受GET/PUT'})
     requireWrite(req);try{return sendJson(res,200,await preferences32.save(await readJsonBody(req)))}catch(e){return sendJson(res,e.status??400,{error:e.message})}
   })

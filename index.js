@@ -18,7 +18,7 @@ import { optionalService } from './lib/optional-capabilities.js'
 
 import { dirname, join, resolve } from 'node:path'
 import { defineJsonTool as defineTool } from './lib/tool-json.js'
-import { assertHostCapabilities, connectionRejection, safeEmit } from './lib/runtime-compat.js'
+import { assertHostCapabilities, connectionRejection, hostService, safeEmit } from './lib/runtime-compat.js'
 
 import { prepareV3, finishV3 } from './lib/v3.js'
 import { SettingsStore } from './lib/settings-store.js'
@@ -38,9 +38,10 @@ import { createVoteRunner } from './lib/vote.js'
 import { exportPersonaFiles } from './lib/persona-files.js'
 
 export const name = 'magi'
-// agentDefaultModel 必须显式注入：cordis 里访问未注入的服务会直接抛
-// `cannot get property "agentDefaultModel" without inject`，而不是返回 undefined。
-export const inject = ['tools', 'llm', 'webServer', 'agentDefaultModel', 'connection', 'settings']
+// Only required services are listed. Cordis 4.2 rejects undeclared property
+// reads, while optional services (agentDefaultModel, approval, agents, ...) are
+// read through ctx.get()/hostService() instead of being required here.
+export const inject = ['tools', 'llm', 'webServer', 'connection', 'settings']
 
 const VOTE_DESCRIPTION = [
   '把一件待决事项提交 MAGI（三贤人）表决，返回三台独立单元各自的判断、理由与最终判决。',
@@ -85,7 +86,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const usage = await new UsageStatistics({ dir: dataDir }).init()
   const modelCompatibility=await optionalService('modelCompatibility',()=>new ModelCompatibility({dir:dataDir,ctx,store,usage,logger}).init(),logger)
   ctx.on?.('llm/adapters-updated',()=>modelCompatibility.invalidate())
-  const authorize = !legacy?undefined:(req) => connectionRejection(ctx.connection, req)
+  const authorize = !legacy?undefined:(req) => connectionRejection(hostService(ctx,'connection'), req)
 
   const ledger = new Ledger({ dir: resolve(process.cwd(), config.ledgerDir), historyLimit: store.config().historyLimit })
   const bus = createBus({ retainVotes: true })
@@ -218,7 +219,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.0.7',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.0.8',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
@@ -227,7 +228,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   }
   v3.components=()=>components.list()
   ctx.provide('magiCore',core)
-  if(legacy){const {createApi,API_PATHS}=await import('./lib/api.js');const api=createApi({...uiEnvironment(),ctx,authorize});for(const [key,path]of Object.entries(API_PATHS)){if(typeof api[key]==='function')ctx.effect(()=>ctx.webServer.register({kind:'exact',path,handler:api[key]}),'magi: '+path)}}
+  if(legacy){const {createApi,API_PATHS}=await import('./lib/api.js');const api=createApi({...uiEnvironment(),ctx,authorize});const webServer=hostService(ctx,'webServer');for(const [key,path]of Object.entries(API_PATHS)){if(typeof api[key]==='function')ctx.effect(()=>webServer.register({kind:'exact',path,handler:api[key]}),'magi: '+path)}}
 
   logger.info?.(
     `[magi] 三贤人就绪：MELCHIOR-1 / BALTHASAR-2 / CASPER-3 · ` +

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-core",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "负责三模型独立推理、人格、模型路由、计票及结果恢复。基础功能必需。",
   "type": "module",
   "license": "MIT",

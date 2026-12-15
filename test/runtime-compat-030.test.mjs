@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import vm from 'node:vm'
 import {
   assertHostCapabilities,
@@ -210,17 +211,132 @@ test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', a
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.0.7', `${rel} version`)
+    assert.equal(pkg.version, '1.0.8', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.7', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.8', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {
       if (dep.startsWith('@deepseek-ai/dsh')) assert.equal(range, expectedPeerRange, `${rel} peer ${dep}`)
       if (dep === '@deepseek-ai/cordis') assert.equal(range, '>=4.0.5 <5', `${rel} peer cordis`)
     }
+  }
+})
+
+/**
+ * A strict Cordis 4.2.0-style context: reading a service property that is not
+ * declared in the plugin's `inject` throws exactly like Cordis does. `ctx.get`
+ * remains the supported way to read optional services.
+ */
+function strictCordisContext(services, { inject = [], disposers } = {}) {
+  const allowed = new Set(inject)
+  const cleanup = disposers ?? []
+  const builtins = {
+    get(name) { return services.get(name) },
+    provide(name, value) { services.set(name, value) },
+    effect(fn) {
+      const result = fn()
+      if (typeof result === 'function') {
+        cleanup.push(result)
+        return () => {
+          const index = cleanup.indexOf(result)
+          if (index >= 0) cleanup.splice(index, 1)
+          result()
+        }
+      }
+      return () => {}
+    },
+    on() { return () => {} },
+    emit() {},
+    inject(deps, callback) {
+      const scope = strictCordisContext(services, { inject: [...allowed, ...deps], disposers: cleanup })
+      const result = callback(scope)
+      if (typeof result === 'function') cleanup.push(result)
+      return () => { if (typeof result === 'function') result() }
+    },
+    logger: { info() {}, warn() {}, error() {}, debug() {} },
+  }
+  return new Proxy({}, {
+    get(_target, property) {
+      if (typeof property === 'symbol' || property === 'then') return undefined
+      if (Object.hasOwn(builtins, property)) return builtins[property]
+      if (allowed.has(property)) return services.get(property)
+      throw new Error(`cannot get property "${String(property)}" without inject`)
+    },
+    has(_target, property) {
+      if (typeof property === 'symbol') return false
+      return Object.hasOwn(builtins, property) || allowed.has(property)
+    },
+  })
+}
+
+test('Cordis 4.2 strict inject proxy: all five MAGI components activate without undeclared ctx reads', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'magi-strict-inject-'))
+  const cleanup = []
+  t.after(async () => {
+    for (const dispose of cleanup.splice(0).reverse()) {
+      try { await dispose() } catch { /* best-effort fixture cleanup */ }
+    }
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const services = new Map()
+  const tools = new Map()
+  services.set('tools', {
+    register(definition) {
+      tools.set(definition.name, definition)
+      const off = () => { if (tools.get(definition.name) === definition) tools.delete(definition.name) }
+      cleanup.push(off)
+      return off
+    },
+    get(name) { return tools.get(name) },
+    guard() { return () => {} },
+    async execute() { throw new Error('strict fixture does not execute tools') },
+  })
+  services.set('llm', {
+    async *stream() { throw new Error('strict fixture runs in stub mode') },
+    listProviders: async () => [],
+    listModels: async () => [],
+  })
+  services.set('settings', { documentPath: join(dir, 'patch.yml'), writable: true })
+  services.set('webServer', { register() { return () => {} } })
+  services.set('connection', { admit: () => ({ peer: { id: 'strict-fixture' } }), requestRejection: () => undefined })
+  services.set('agentDefaultModel', { currentSelection: () => ({ provider: 'stub', model: 'stub' }) })
+  services.set('approval', { request: async () => ({ approved: false }) })
+  services.set('systemPrompt', { section() { return () => {} }, tools() { return [] }, getSectionOrder: () => 9000 })
+
+  const guard = strictCordisContext(services, { inject: [], disposers: cleanup })
+  assert.throws(() => guard.connection, /cannot get property "connection" without inject/)
+  assert.notEqual(guard.get('connection'), undefined)
+
+  const coreEntry = await import('../core-entry.js')
+  assert.ok(Array.isArray(coreEntry.inject), 'core-entry inject must use the Cordis inject array form')
+  for (const optional of ['connection', 'webServer', 'agentDefaultModel']) {
+    assert.ok(!coreEntry.inject.includes(optional), `core-entry keeps ${optional} optional`)
+  }
+  const coreCtx = strictCordisContext(services, { inject: coreEntry.inject, disposers: cleanup })
+  await coreEntry.apply(coreCtx, { llmMode: 'stub', stubDelayMs: 0, dataDir: join(dir, 'settings'), ledgerDir: join(dir, 'ledger') })
+  const core = services.get('magiCore')
+  assert.ok(core && core.apiVersion === 1, 'magi-core must provide magiCore')
+
+  const ui = await import('../components/ui/index.js')
+  assert.ok(ui.inject.includes('webServer') && ui.inject.includes('connection'), 'magi-ui declares webServer and connection required')
+  const others = [
+    ['magi-agent-bridge', await import('../components/bridge/index.js')],
+    ['magi-synthesis', await import('../components/synthesis/index.js')],
+    ['magi-code-review', await import('../components/code-review/index.js')],
+  ]
+  for (const [label, component] of [['magi-ui', ui], ...others]) {
+    assert.ok(Array.isArray(component.inject), `${label} inject must use the Cordis inject array form`)
+    const ctx = strictCordisContext(services, { inject: component.inject, disposers: cleanup })
+    await component.apply(ctx)
+  }
+
+  const registered = core.components().map((entry) => entry.name)
+  for (const name of ['dsh-plugin-magi-ui', 'dsh-plugin-magi-agent-bridge', 'dsh-plugin-magi-synthesis', 'dsh-plugin-magi-code-review']) {
+    assert.ok(registered.includes(name), `component not activated: ${name}`)
   }
 })

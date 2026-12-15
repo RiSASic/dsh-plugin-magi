@@ -12,8 +12,8 @@ MAGI 3.4 插件/机器人核心工作区（Node.js / Cordis 生态）。
 
 | 文件 / 子目录 | 作用说明 |
 | :--- | :--- |
-| `package.json` / `index.js` / `core-entry.js` | 工程入口与依赖配置（`v1.0.7`，双兼容 DSH `0.2.x` 与 `0.3.0-rc.2`） |
-| `components/` / `lib/` / `dist/` / `evals/` | 功能组件、核心库、构建产物（`dist/magi-1.0.7`）与评测 |
+| `package.json` / `index.js` / `core-entry.js` | 工程入口与依赖配置（`v1.0.8`，双兼容 DSH `0.2.x` 与 `0.3.0-rc.2`） |
+| `components/` / `lib/` / `dist/` / `evals/` | 功能组件、核心库、构建产物（`dist/magi-1.0.8`）与评测 |
 | `docs/` / `CHANGELOG.md` / `WORKLOG.md` | 开发文档、变更记录与工作日志 |
 
 ## 3. 运行 / 编译 / 使用方式

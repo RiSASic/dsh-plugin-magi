@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.8
+
+- 修复 Cordis 4.2.0 严格 inject 访问导致的启用失败：`dsh-plugin-magi-core@1.0.7` 激活时 `assertHostCapabilities()` 无条件读取 `ctx.connection`，而 core 入口未注入该服务，抛出 `Error: cannot get property "connection" without inject`，并让依赖 `magiCore` 的其余四个组件全部停留在「等待依赖」。
+- 新增 `hostService(ctx,name)` 安全读取助手：Cordis 4.2.0 没有可选的 `inject` 声明形式（`inject` 只接受必需服务的数组/映射），因此 `connection`、`webServer`、`agents`、`agentDefaultModel`、`approval` 等可选服务一律经 `ctx.get()` 读取，不再通过 `ctx.<service>` 触发 getter 异常。`lib/runtime-compat.js`、`lib/routes.js`、`lib/v3.js`、`lib/gateway.js`、`lib/evidence-host.js`、`lib/core-conflict.js`、`lib/model-output.js`、`lib/usage-statistics.js`、`lib/eval-runner.js`、`lib/eval32.js`、`components/ui/api.js`、`components/ui/index.js` 及 core 入口已同步改造。
+- 入口 `inject` 对齐：`magi-core` 只声明必需服务 `tools`/`llm`/`settings`（`connection`、`webServer`、`agentDefaultModel` 改为可选读取）；`magi-ui` 显式声明必需的 `magiCore`/`webServer`/`connection`；根入口（旧单体模式）保留 `tools`/`llm`/`webServer`/`connection`/`settings`。
+- 新增严格模式 Proxy 测试：按 Cordis 4.2.0 语义（未注入属性读取直接抛 `cannot get property ... without inject`）依次激活 `magi-core`、`magi-ui`、`magi-agent-bridge`、`magi-synthesis`、`magi-code-review`，确认 0 异常激活，并断言 `magi-ui` 声明了 `webServer`/`connection`、`magi-core` 将上述三个服务保持为可选。
+- 六个组件统一升至 `1.0.8`，suite 依赖同步固定 `1.0.8`。
+
 ## 1.0.7
 
 - 修复 DSH `0.3.0-rc.2` 无法安装套件的问题：`dsh-plugin-magi-suite@1.0.6` 固定依赖的 `dsh-plugin-magi-code-review@1.0.6` 只发布到了 npm 官方源，未同步到 npmmirror；本机 DSH 默认使用 npmmirror，安装时报 `ERR_PNPM_NO_MATCHING_VERSION`（`No matching version found for dsh-plugin-magi-code-review@1.0.6`），导致套件直接安装失败。六个组件统一升至 1.0.7，套件依赖同步固定为 1.0.7；发布时同时发布全部六个组件并为六包逐一触发国内镜像同步。
