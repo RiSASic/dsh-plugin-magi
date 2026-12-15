@@ -105,12 +105,12 @@
 ### 验证结果
 - `npm test`：**354/354 通过**（`PYTHONPATH=/tmp/magi-py`，本机 Python 默认无 `jsonschema` 的既有环境问题已用临时外部依赖绕过，未改项目依赖）。`npm run check` 8/8、`npm run security:check`（findings=0）、`npm run locale:check`、`node tools/check-components.mjs dist/magi-1.0.9`（`secretFindings=0`、`privateCoreImports=0`）均通过。
 - `node tools/build-components.mjs --output dist/magi-1.0.9` 成功；六包 tgz 的 `engines.dsh`、`peerDependencies`、`private` 缺失、`repository` 指向新公仓均由 check-components 校验。
-- **真实 DSH 0.3.0-rc.2 隔离启动验证（1.0.9）**：`DSH_HOME=/tmp/magi-dsh-109`、新 profile `magi109`，通过 npmmirror 安装本地产出的 suite 1.0.9 tgz（依赖解析到六个 1.0.9）；`dsh --profile magi109 --no-open --port 39888` 启动后带 token 请求 `/magi/api/config`、`/magi/api/v3`、`/magi/api/models`、`/magi/api/settings` 全部 **200**；`/magi/api/settings` 返回组件注册表 `ui/agent-bridge/synthesis/code-review/findings` 均 1.0.9；`/magi/api/v3` 返回完整场景数据。这同时验证了 activation、路由注册、连接鉴权与可选服务读取。
+- **真实 DSH 0.3.0-rc.2 隔离启动验证（1.0.9）**：`DSH_HOME=/tmp/magi-dsh-109`、profile `magi109` 安装本地产出的 suite 1.0.9 tgz（依赖解析到六个 1.0.9）；`dsh --profile magi109 --no-open --port 39888` 启动后带 token 请求 `/magi/api/config`、`/magi/api/v3`、`/magi/api/models`、`/magi/api/settings` 全部 **200**；`/magi/api/settings` 返回组件注册表 `ui/agent-bridge/synthesis/code-review/findings` 均 1.0.9。随后另起 `DSH_HOME=/tmp/magi-dsh-109m`、profile `magi109m`，**直接从 npmmirror 安装 `dsh-plugin-magi-suite@1.0.9`**（原始失败路径），六包均 1.0.9，`dsh --profile magi109m --no-open --port 39889` 启动后 `/magi/api/config`、`/magi/api/v3`、`/magi/api/settings` 全部 **200**，组件注册表五个条目均 1.0.9。两轮真机验证覆盖 activation、路由注册、`connection` 鉴权、可选服务读取与 npmmirror 安装链路。
 - 1.0.8 现场复现：在隔离 profile 安装 1.0.8 后 `/magi/api/v3` 返回 `400 cannot get property "connection.authentication" without inject`、`/magi/api/config` 500；把 1.0.9 的 `connectionRejection` 补丁应用到该隔离 profile 的 core 副本后，上述端点全部恢复 200。
 
 ### 发布、同步与公仓
 - npm 官方源（`registry.npmjs.org`）：先发布六包 **1.0.8**（发现 API 鉴权问题后立即标记 deprecated），随后发布六包 **1.0.9**：`dsh-plugin-magi-{core,ui,agent-bridge,synthesis,code-review,suite}@1.0.9`，六个 latest 均为 1.0.9。1.0.8 的 deprecate 消息统一为 `1.0.8 has incomplete Cordis 4.2 inject/auth compatibility; use 1.0.9.`
-- npmmirror：六包逐一 `PUT https://registry-direct.npmmirror.com/<pkg>/sync`，core/ui/agent-bridge/synthesis/code-review 已确认 1.0.9；suite 多次触发 sync，写入 WORKLOG 时仍在镜像排队/传播（稍后复查）。
+- npmmirror：六包逐一触发同步，最终 `npm view` 六个 latest 均已为 1.0.9。suite 通过 `PUT https://registry-direct.npmmirror.com/-/package/dsh-plugin-magi-suite/syncs`（body `{"version":"1.0.9"}`）入队，并用 `GET https://registry-direct.npmmirror.com/dsh-plugin-magi-suite/sync/log/<logId>` 轮询到 `syncDone:true`（`state:"success"`），随后元数据确认 latest=1.0.9。
 - Git：1.0.8 代码提交 `97468fc`（tag `v1.0.8`）、1.0.9 代码提交 `1c6e5a5`（tag `v1.0.9`）；公仓 `main` 与 `maintenance/magi-1.0.1` 均已推送到 `1c6e5a5`，`v1.0.8`/`v1.0.9` 标签已推送；私有 origin 同步。GitHub Release `v1.0.9`：https://github.com/RiSASic/dsh-plugin-magi/releases/tag/v1.0.9 （六包 tgz + `SHA256SUMS`）。
 
 ### 改动文件
@@ -123,6 +123,5 @@
 
 ### 遗留问题与下一步
 - WORKLOG 本条提交位于 `v1.0.9` 标签之后；npm 1.0.9 tarball 内 README/CHANGELOG 为发布前文本。
-- npmmirror 的 `dsh-plugin-magi-suite@1.0.9` 同步若在本条之后仍未完成，需再触发一次 `PUT /dsh-plugin-magi-suite/sync`；其余五包已确认 1.0.9。
 - 生产 `~/.dsh/profiles/web` 未改动；用户升级到 1.0.9 可执行 `dsh plugin --profile web add dsh-plugin-magi-suite@1.0.9`。
 - 三个历史审计文档（`docs/MAGI_{NPM_INSTALLABILITY,PUBLICATION_READINESS,THIRD_PARTY_PROVENANCE}*.md`）仍为未跟踪文件，本次未纳入提交。
