@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.9
+
+- 修复 Cordis 4.2.0 嵌套服务追踪导致的 MAGI HTTP API 鉴权失败：`connection.admit()` 内部会读取 `connection.authentication`（DSH 0.3.0 的 `connection` 子服务），Cordis 按调用方 fiber 的 `inject` 校验。`magi-ui@1.0.8` 只声明了 `connection`，因此 `/magi/api/*` 请求报 `cannot get property "connection.authentication" without inject`。`connectionRejection()` 现在先取服务底层实例（Cordis 的 `Symbol.for('cordis.original')`，DSH 自身也使用该符号）再调用 `admit()`/`requestRejection()`，让鉴权在 connection 插件自身的 inject 作用域内执行；0.2.x 没有该子服务，保持兼容。
+- 六包统一升至 `1.0.9`。`1.0.8` 仅修复了组件启用、API 鉴权仍失败，已发布版本由 `1.0.9` 替代并标记 deprecated。
+
 ## 1.0.8
 
 - 修复 Cordis 4.2.0 严格 inject 访问导致的启用失败：`dsh-plugin-magi-core@1.0.7` 激活时 `assertHostCapabilities()` 无条件读取 `ctx.connection`，而 core 入口未注入该服务，抛出 `Error: cannot get property "connection" without inject`，并让依赖 `magiCore` 的其余四个组件全部停留在「等待依赖」。

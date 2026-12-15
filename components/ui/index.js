@@ -4,7 +4,7 @@ export const name='magi-ui'
 // Cordis 4.2 has no optional inject declaration: required host services only.
 // settings / llm / agentDefaultModel are optional here and read with hostService().
 export const inject=['magiCore','webServer','connection']
-export const manifest={name:'dsh-plugin-magi-ui',version:'1.0.8',coreApi:1,coreLine:'1.0'}
+export const manifest={name:'dsh-plugin-magi-ui',version:'1.0.9',coreApi:1,coreLine:'1.0'}
 export function apply(ctx){
  const core=ctx.magiCore;assertComponentCompatibility(core,manifest)
  const webServer=hostService(ctx,'webServer'),connection=hostService(ctx,'connection')

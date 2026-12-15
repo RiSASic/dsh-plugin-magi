@@ -25,6 +25,22 @@ test('connectionRejection prefers 0.3.0 admit() and falls back to 0.2.x requestR
   assert.equal(connectionRejection({}, req), 503)
 })
 
+test('connectionRejection unwraps Cordis service tracking before calling admit()', () => {
+  // Cordis 0.3.0 resolves connection.authentication through the caller's inject
+  // while connection.admit() runs. Calling the underlying service instance keeps
+  // that sub-service requirement out of this plugin (0.2.x has no such service).
+  let called = false
+  const raw = { admit() { called = true; return {} } }
+  const tracked = new Proxy({}, {
+    get(_target, property) {
+      if (property === Symbol.for('cordis.original')) return raw
+      throw new Error(`cannot get property "${String(property)}" without inject`)
+    },
+  })
+  assert.equal(connectionRejection(tracked, { headers: {} }), undefined)
+  assert.equal(called, true)
+})
+
 test('assertHostCapabilities accepts either connection.admit or connection.requestRejection', () => {
   const base = {
     tools: { register() {}, get() {} },
@@ -211,12 +227,12 @@ test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', a
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.0.8', `${rel} version`)
+    assert.equal(pkg.version, '1.0.9', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.8', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.9', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {

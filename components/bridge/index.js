@@ -2,7 +2,7 @@ import {AgentBridge} from './agent-bridge.js'
 import {assertComponentCompatibility} from '../../lib/component-sdk.js'
 export const name='magi-agent-bridge'
 export const inject=['magiCore','tools']
-export const manifest={name:'dsh-plugin-magi-agent-bridge',version:'1.0.8',coreApi:1,coreLine:'1.0'}
+export const manifest={name:'dsh-plugin-magi-agent-bridge',version:'1.0.9',coreApi:1,coreLine:'1.0'}
 export async function apply(ctx){
  const core=ctx.magiCore;assertComponentCompatibility(core,manifest)
  const bridge=await new AgentBridge({...core.bridgeEnvironment(),ctx}).init()
