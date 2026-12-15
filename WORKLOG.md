@@ -85,3 +85,44 @@
 - 旧版 `dsh-plugin-magi-suite@1.0.5` 已 deprecated、`1.0.6` 在 npmmirror 上依赖仍不完整；若希望老用户不踩坑，可考虑将 `1.0.6` 一并 `npm deprecate` 指向 1.0.7。
 - 三个审计文档（`docs/MAGI_{NPM_INSTALLABILITY,PUBLICATION_READINESS,THIRD_PARTY_PROVENANCE}*.md`）仍为未跟踪文件，本次未纳入提交。
 - 生产 `~/.dsh/profiles/web` 未做任何变更；用户如需使用新版，执行 `dsh plugin --profile web add dsh-plugin-magi-suite@1.0.7` 即可（npmmirror 已同步）。
+
+## 2026-12-15 23:30 — `v1.0.9` 修复 DSH `0.3.0-rc.2`（Cordis 4.2.0）严格 inject 启用与 API 鉴权失败（@dsh）
+
+### 故障现象与根因
+- 现场（DSH `0.3.0-rc.2` 桌面端，1.0.7）`magi-core (dsh-plugin-magi-core)` 激活报：
+  `Error: cannot get property "connection" without inject`；其余 `magi-agent-bridge`/`magi-synthesis`/`magi-code-review`/`magi-ui` 因依赖 `magiCore` 全部停在「等待依赖」。
+- **根因 1（组件启用）**：`lib/runtime-compat.js` 的 `assertHostCapabilities(ctx,{web})` 在 `web=false` 时仍无条件计算 `ctx?.connection`；Cordis 4.2.0 的 Context 是 Proxy，读取未在插件 `inject` 声明的服务属性会直接抛 `cannot get property "<name>" without inject`（`ctx?.connection` 同样抛错），而 `magi-core` 入口只声明了 `tools`/`llm`/`agentDefaultModel`/`settings`。`magi-core` 激活中断后 `ctx.provide('magiCore')` 未发生，四个组件 natural 等待。
+- **根因 2（API 鉴权，1.0.8 真实 DSH 冒烟发现）**：激活修复后 `/magi/api/*` 返回 `cannot get property "connection.authentication" without inject`。DSH 0.3.0 的 `connection.admit()` 内部会读取 `connection.authentication` 子服务；Cordis 4.2 的 service tracking 会按**调用方 fiber 的 inject** 校验嵌套读取，`magi-ui` 只注入 `connection` 时失败。DSH 0.2.x 的 `connection` 没有该子服务，因此不能把它写成必需 `inject`（否则 0.2.x 永远 PENDING）。1.0.8 仅修复启用，已发布但 API 仍坏；1.0.9 修复鉴权并把 1.0.8 标记 deprecated。
+- 说明：Cordis 4.2.0 的 `Inject` 只有数组或 `服务名→拦截配置` 映射，没有 `{required, optional}` 形式；所谓 optional 服务只能不写入 `inject`，并用 `ctx.get(name)` 读取。已按真实 API 实现。
+
+### 修复
+- `lib/runtime-compat.js` 新增并导出 `hostService(ctx,name)`（按需读取 `ctx.get()`，兼容无 `get` 的普通测试对象）；`assertHostCapabilities` 仅在 `web=true` 时探测 `connection`/`webServer`，`gatewayCapabilities` 也改走 `hostService`。
+- `connectionRejection()` 先用 Cordis 的 `Symbol.for('cordis.original')` 解包服务底层实例再调用 `admit()`/`requestRejection()`（DSH 自身也用该符号），让 `connection.authentication` 在 connection 插件自己的 inject 作用域内解析，0.2.x 无需该子服务。
+- 将防御性/可选读取统一改为 `hostService`/`ctx.get`：`lib/routes.js`（`agentDefaultModel`、`llm`）、`lib/v3.js`（`uiCtx.connection`、`settings`）、`lib/gateway.js`（`tools`、`approval`）、`lib/evidence-host.js`、`lib/core-conflict.js`、`lib/model-output.js`、`lib/usage-statistics.js`、`lib/eval-runner.js`、`lib/eval32.js`、`components/ui/api.js`（`settings`）、`components/ui/index.js`（`webServer`/`connection`）；`lib/component-sdk.js` 导出 `hostService`。
+- 入口 `inject` 对齐：`core-entry.js` 仅 `['tools','llm','settings']`（`agentDefaultModel` 改可选读取）；`components/ui/index.js` 为 `['magiCore','webServer','connection']`；根 `index.js`（旧单体模式）保留 `tools`/`llm`/`webServer`/`connection`/`settings`。未使用 Cordis 不支持的 `{required, optional}` 对象（已用代码与测试核实该形式会使插件停在 PENDING）。
+- 新增严格模式 Proxy 测试（`test/runtime-compat-030.test.mjs`）：模拟 Cordis 4.2.0 Proxy 语义，依次激活 `magi-core`、`magi-ui`、`magi-agent-bridge`、`magi-synthesis`、`magi-code-review` 五组件，断言 0 异常且四个组件注册成功；另加 `connectionRejection` tracking 解包测试。全量测试从 352 增至 **354 项**。
+
+### 验证结果
+- `npm test`：**354/354 通过**（`PYTHONPATH=/tmp/magi-py`，本机 Python 默认无 `jsonschema` 的既有环境问题已用临时外部依赖绕过，未改项目依赖）。`npm run check` 8/8、`npm run security:check`（findings=0）、`npm run locale:check`、`node tools/check-components.mjs dist/magi-1.0.9`（`secretFindings=0`、`privateCoreImports=0`）均通过。
+- `node tools/build-components.mjs --output dist/magi-1.0.9` 成功；六包 tgz 的 `engines.dsh`、`peerDependencies`、`private` 缺失、`repository` 指向新公仓均由 check-components 校验。
+- **真实 DSH 0.3.0-rc.2 隔离启动验证（1.0.9）**：`DSH_HOME=/tmp/magi-dsh-109`、新 profile `magi109`，通过 npmmirror 安装本地产出的 suite 1.0.9 tgz（依赖解析到六个 1.0.9）；`dsh --profile magi109 --no-open --port 39888` 启动后带 token 请求 `/magi/api/config`、`/magi/api/v3`、`/magi/api/models`、`/magi/api/settings` 全部 **200**；`/magi/api/settings` 返回组件注册表 `ui/agent-bridge/synthesis/code-review/findings` 均 1.0.9；`/magi/api/v3` 返回完整场景数据。这同时验证了 activation、路由注册、连接鉴权与可选服务读取。
+- 1.0.8 现场复现：在隔离 profile 安装 1.0.8 后 `/magi/api/v3` 返回 `400 cannot get property "connection.authentication" without inject`、`/magi/api/config` 500；把 1.0.9 的 `connectionRejection` 补丁应用到该隔离 profile 的 core 副本后，上述端点全部恢复 200。
+
+### 发布、同步与公仓
+- npm 官方源（`registry.npmjs.org`）：先发布六包 **1.0.8**（发现 API 鉴权问题后立即标记 deprecated），随后发布六包 **1.0.9**：`dsh-plugin-magi-{core,ui,agent-bridge,synthesis,code-review,suite}@1.0.9`，六个 latest 均为 1.0.9。1.0.8 的 deprecate 消息统一为 `1.0.8 has incomplete Cordis 4.2 inject/auth compatibility; use 1.0.9.`
+- npmmirror：六包逐一 `PUT https://registry-direct.npmmirror.com/<pkg>/sync`，core/ui/agent-bridge/synthesis/code-review 已确认 1.0.9；suite 多次触发 sync，写入 WORKLOG 时仍在镜像排队/传播（稍后复查）。
+- Git：1.0.8 代码提交 `97468fc`（tag `v1.0.8`）、1.0.9 代码提交 `1c6e5a5`（tag `v1.0.9`）；公仓 `main` 与 `maintenance/magi-1.0.1` 均已推送到 `1c6e5a5`，`v1.0.8`/`v1.0.9` 标签已推送；私有 origin 同步。GitHub Release `v1.0.9`：https://github.com/RiSASic/dsh-plugin-magi/releases/tag/v1.0.9 （六包 tgz + `SHA256SUMS`）。
+
+### 改动文件
+- `lib/runtime-compat.js`、`lib/routes.js`、`lib/v3.js`、`lib/gateway.js`、`lib/evidence-host.js`、`lib/core-conflict.js`、`lib/model-output.js`、`lib/usage-statistics.js`、`lib/eval-runner.js`、`lib/eval32.js`、`lib/component-sdk.js`
+- `core-entry.js`、`index.js`、`lib/client.js`
+- `components/ui/index.js`、`components/ui/api.js`
+- `components/{core,ui,bridge,synthesis,code-review,suite}/package.json`、`components/{ui,bridge,synthesis,code-review}/index.js`
+- `test/runtime-compat-030.test.mjs`
+- `tools/build-components.mjs`、`README.md`、`CHANGELOG.md`、`INDEX.md`、`WORKLOG.md`
+
+### 遗留问题与下一步
+- WORKLOG 本条提交位于 `v1.0.9` 标签之后；npm 1.0.9 tarball 内 README/CHANGELOG 为发布前文本。
+- npmmirror 的 `dsh-plugin-magi-suite@1.0.9` 同步若在本条之后仍未完成，需再触发一次 `PUT /dsh-plugin-magi-suite/sync`；其余五包已确认 1.0.9。
+- 生产 `~/.dsh/profiles/web` 未改动；用户升级到 1.0.9 可执行 `dsh plugin --profile web add dsh-plugin-magi-suite@1.0.9`。
+- 三个历史审计文档（`docs/MAGI_{NPM_INSTALLABILITY,PUBLICATION_READINESS,THIRD_PARTY_PROVENANCE}*.md`）仍为未跟踪文件，本次未纳入提交。
