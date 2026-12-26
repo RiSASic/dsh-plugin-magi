@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-synthesis",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。",
   "type": "module",
   "license": "MIT",
@@ -26,12 +26,20 @@
   ],
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+    "dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0"
   },
-  "dsh": {},
+  "dsh": {
+    "catalog": {
+      "category": "workflow",
+      "summary": {
+        "en": "Summarize MAGI opinions without changing the vote.",
+        "zh": "调用第四模型总结三贤人的意见、分歧、风险和建议，不参与表决。"
+      }
+    }
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5",
-    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0",
     "dsh-plugin-magi-core": ">=1.0.0 <2.0.0"
   },
   "icon": "./icon.svg",
@@ -43,5 +51,11 @@
   "bugs": {
     "url": "https://github.com/RiSASic/dsh-plugin-magi/issues"
   },
-  "author": "Ritacuk"
+  "author": "Ritacuk",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "magi",
+    "decision"
+  ]
 }

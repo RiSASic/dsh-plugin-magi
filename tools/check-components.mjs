@@ -13,6 +13,8 @@ for(const entry of build.packages){
  const names=execFileSync('tar',['-tzf',archive],{encoding:'utf8'}).trim().split('\n').filter(n=>!n.endsWith('/'))
  assert.ok(names.every(n=>n.startsWith('package/')&&!n.includes('../')&&!/\/(?:node_modules|test|release-artifacts|\.git|\.env|\.credentials)(?:\/|\.|$)/.test(n)))
  const metadata=JSON.parse(execFileSync('tar',['-xOzf',archive,'package/package.json'],{encoding:'utf8'}));assert.equal(metadata.name,entry.name);assert.equal(metadata.version,entry.version);assert.equal(metadata.gitHead,build.sourceCommit)
+ for(const tag of ["dsh-plugin","deepseek-harness"])assert.ok(metadata.keywords.includes(tag))
+ for(const locale of ["en","zh"])assert.match(metadata.dsh.catalog.summary[locale],/^.{1,200}$/)
  assert.equal(metadata.private,undefined);assert.equal(metadata.repository?.url,'git+https://github.com/RiSASic/dsh-plugin-magi.git')
  const notice=execFileSync('tar',['-xOzf',archive,'package/THIRD_PARTY_NOTICES.md'],{encoding:'utf8'})
  if(entry.group==='ui'){assert.ok(names.includes('package/assets/fonts/OFL.txt'));assert.ok(names.includes('package/assets/fonts/MAGI-Terminal-Serif-Heavy.subset.woff2'))}else{assert.ok(!notice.includes('`assets/fonts/OFL.txt`'));assert.ok(!names.some(n=>/\.(woff2|ttc|ttf|otf)$/.test(n)))}

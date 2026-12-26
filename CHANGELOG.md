@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- 新增标准 Cordis `magi` v1 服务（`ctx.get('magi')?.decide()`）与 TypeScript 裁决契约及运行时校验（`dsh-plugin-magi-core/decision`），保留旧 `magiCore` SDK 兼容。
+- 支持快速表决（`fast`，3 个原生子会话）与匿名同行互评（`peer-review`，6 个原生子会话），并在 `DSH 设置 → MAGI → 自动化` 提供开关；评分仅影响论证排名，不改变多数决与关键事项否决规则。
+- 新增原生 Child Sessions 子会话溯源与审计卡展示（论证排名、质疑、子会话 ID）；宿主缺少子会话能力时自动降级并标记 `degraded`。
+- 支持按贤人配置模型、复用宿主 Provider 认证路由及通过 `projectConfig` 指定项目 JSON 覆盖配置。
+- 统一六个组件的 DSH 目录分发元数据，完成 DSH `0.2.1-rc.3` / `0.3.0-rc.4` 与 Cordis `4.2.0 / 4.2.1` 兼容验证。
+- 新增 GitHub Pages 官方主页（`docs/index.html`）并更新 README 与发行文档；六包统一升至 `1.1.0`。
+
 ## 1.0.9
 
 - 修复 Cordis 4.2.0 嵌套服务追踪导致的 MAGI HTTP API 鉴权失败：`connection.admit()` 内部会读取 `connection.authentication`（DSH 0.3.0 的 `connection` 子服务），Cordis 按调用方 fiber 的 `inject` 校验。`magi-ui@1.0.8` 只声明了 `connection`，因此 `/magi/api/*` 请求报 `cannot get property "connection.authentication" without inject`。`connectionRejection()` 现在先取服务底层实例（Cordis 的 `Symbol.for('cordis.original')`，DSH 自身也使用该符号）再调用 `admit()`/`requestRejection()`，让鉴权在 connection 插件自身的 inject 作用域内执行；0.2.x 没有该子服务，保持兼容。

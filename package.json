@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "MAGI（三贤人）决策系统 —— 三台独立人格单元各自表决，敏感/重要事项需三票一致。",
@@ -22,9 +22,6 @@
     "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
     "client": {
       "platform": "web",
       "inject": [
@@ -43,33 +40,27 @@
     "description": "三贤人多模型决策系统"
   },
   "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek",
-    "deepseek-harness",
-    "cordis",
-    "plugin",
     "magi",
-    "decision",
-    "panel"
+    "development"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0"
   },
   "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
     "@deepseek-ai/dsh": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-app-boot": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-fs-local": "0.2.1-rc.3",
     "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-scope": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-session": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-tool-bash": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-tool-fs": "0.2.1-rc.3",
     "@deepseek-ai/dsh-tools": "0.2.1-rc.3",
     "@deepseek-ai/dsh-user-approval": "0.2.1-rc.3",
-    "@deepseek-ai/dsh-session": "0.2.1-rc.3",
-    "@deepseek-ai/dsh-fs-local": "0.2.1-rc.3",
-    "@deepseek-ai/dsh-tool-fs": "0.2.1-rc.3",
-    "@deepseek-ai/dsh-scope": "0.2.1-rc.3",
-    "@deepseek-ai/dsh-app-boot": "0.2.1-rc.3",
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/dsh-tool-bash": "0.2.1-rc.3"
+    "typescript": "5.9.3"
   },
   "files": [
     "index.js",
@@ -168,15 +159,15 @@
     "build:verified": "node tools/build-verified.mjs",
     "test:core:web": "node tools/test-core-runtime.mjs",
     "test:core:provider": "node tools/test-core-provider.mjs",
-    "build:components": "node tools/build-components.mjs --output dist/magi-1.0.9",
-    "check:components": "node tools/check-components.mjs dist/magi-1.0.9",
+    "build:components": "node tools/build-components.mjs --output dist/magi-1.1.0",
+    "check:components": "node tools/check-components.mjs dist/magi-1.1.0",
     "test:components:web": "node tools/test-components-runtime.mjs",
-    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi-1.0.9",
-    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi-1.0.9"
+    "test:stable:web": "node tools/test-single-entry-runtime.mjs dist/magi-1.1.0",
+    "test:stable:agent": "node tools/test-stable-runtime.mjs dist/magi-1.1.0"
   },
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+    "dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0"
   },
   "packageManager": "pnpm@10.32.1"
 }

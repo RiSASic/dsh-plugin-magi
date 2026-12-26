@@ -213,9 +213,9 @@ test('client.js renders inline <style> in slot roots instead of mutating documen
   }
 })
 
-test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', async () => {
-  const expectedRange = '>=0.2.1-rc.2 <0.4.0-0'
-  const expectedPeerRange = '>=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0'
+test('all package.json manifests match 0.2.x + 0.3.0-rc.x dual-compat policy', async () => {
+  const expectedRange = '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0'
+  const expectedPeerRange = '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0'
   const paths = [
     'package.json',
     'components/core/package.json',
@@ -227,12 +227,12 @@ test('all package.json manifests match 0.2.x + 0.3.0-rc.2 dual-compat policy', a
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.0.9', `${rel} version`)
+    assert.equal(pkg.version, '1.1.0', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.0.9', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.1.0', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {
@@ -355,4 +355,10 @@ test('Cordis 4.2 strict inject proxy: all five MAGI components activate without 
   for (const name of ['dsh-plugin-magi-ui', 'dsh-plugin-magi-agent-bridge', 'dsh-plugin-magi-synthesis', 'dsh-plugin-magi-code-review']) {
     assert.ok(registered.includes(name), `component not activated: ${name}`)
   }
+})
+
+test('failed batch execution never replays a tool after a provider error', async () => {
+  let calls = 0
+  await assert.rejects(executeSingleTool({ async execute() { calls++; throw Error('denied') } }, {name:'write'}), /denied/)
+  assert.equal(calls,1)
 })

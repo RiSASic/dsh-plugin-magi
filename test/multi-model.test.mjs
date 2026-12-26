@@ -207,3 +207,61 @@ test('重试输入输出 token 分单元累计，不公开 reasoning', async (t)
   const result = await f.runner.runVote({ question: '重试用量' })
   assert.ok(result.opinions.every(o=>o.tokens.inputTokens===20 && o.tokens.outputTokens===10 && o.attempts.length===2))
 })
+
+test('v1 service isolates six calls, hides reviewer identities, disposes each activation and validates scores',async t=>{
+  const {runner,ctx,store,calls}=await fixture(t,{llmMode:'live'})
+  const {decisionService}=await import('../lib/decision-service.js')
+  const {parseDecision,parseRequest}=await import('../lib/decision-contract.js')
+  const seen=[],disposed=[]
+  ctx.tools={guard:()=>()=>{}}
+  ctx.subagents={async startActivation(spec){
+    seen.push(spec)
+    const review=spec.label.endsWith('peerReview')
+    const response=review?{reviews:['A','B'].map(id=>({id,score:.85,critique:'核对来源'})),blindSpots:['来源可靠性']}:output
+    return {childId:spec.childId,result:Promise.resolve({stopReason:'completed',output:[{type:'text',text:JSON.stringify(response)}]}),async dispose(){disposed.push(spec.childId)}}
+  }}
+  const service=decisionService(runner,store,'test',new AbortController().signal)
+  const card=await service.decide({question:'是否继续',mode:'peer-review'},{parent:{session:{id:'parent'}}})
+  assert.equal(card.status,'completed')
+  assert.equal(calls.length,0)
+  assert.equal(seen.length,6)
+  assert.equal(new Set(disposed).size,6)
+  assert.ok(seen.every(x=>x.delivery==='caller'&&x.provider==='spawn'&&x.parent.session.id==='parent'))
+  for(const spec of seen.slice(3))assert.doesNotMatch(JSON.stringify(spec.prompt),/melchior|balthasar|casper/i)
+  assert.equal(card.rankings.length,3)
+  assert.deepEqual(card.blindSpots,['来源可靠性'])
+  assert.throws(()=>parseDecision({...card,confidence:2}))
+  assert.throws(()=>parseRequest({question:'x',context:{secret:'private'}}))
+  assert.equal((await service.decide({question:'是否继续'})).mode,'fast')
+})
+
+test('trusted project settings only accept role routes and decision mode',async t=>{
+  const {projectSettings}=await import('../lib/child-sessions.js')
+  const dir=await mkdtemp(join(tmpdir(),'magi-project-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const path=join(dir,'magi.json')
+  const ok={mode:'peer-review',models:{casper:{provider:'local',model:'test'}}}
+  await writeFile(path,JSON.stringify(ok))
+  assert.deepEqual(await projectSettings(path),ok)
+  await writeFile(path,JSON.stringify({...ok,apiKey:'invalid'}))
+  await assert.rejects(projectSettings(path),/Invalid MAGI/)
+})
+
+test('cancelling a native child disposes only the requested activation',async()=>{
+  const {openSessions}=await import('../lib/child-sessions.js')
+  const ac=new AbortController()
+  let stopped=0,notify
+  const result=new Promise(resolve=>{notify=resolve})
+  const ctx={tools:{guard:()=>()=>{}},subagents:{async startActivation(spec){
+    assert.equal(spec.request.parent,spec.parent)
+    return {childId:spec.childId,result,async dispose(){stopped++;notify({stopReason:'cancelled'})}}
+  }}}
+  const sessions=await openSessions(ctx,{key:'magi-cancel'},{parent:{session:{id:'p'}}},true)
+  const stream=sessions.wrap(ctx,'CASPER-3','independent').llm.stream({messages:[],signal:ac.signal})
+  const pending=stream.next()
+  await new Promise(resolve=>setImmediate(resolve))
+  ac.abort()
+  await assert.rejects(pending,/did not complete/)
+  await sessions.close()
+  assert.equal(stopped,1)
+})

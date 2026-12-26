@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-core",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "负责三模型独立推理、人格、模型路由、计票及结果恢复。基础功能必需。",
   "type": "module",
   "license": "MIT",
@@ -9,7 +9,11 @@
     ".": "./core-entry.js",
     "./package.json": "./package.json",
     "./sdk": "./lib/component-sdk.js",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./decision": {
+      "types": "./lib/decision-contract.d.ts",
+      "default": "./lib/decision-contract.js"
+    }
   },
   "files": [
     "core-entry.js",
@@ -27,14 +31,22 @@
   ],
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+    "dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0"
   },
-  "dsh": {},
+  "dsh": {
+    "catalog": {
+      "category": "workflow",
+      "summary": {
+        "en": "Route three independent votes, validate decisions and retain audit records.",
+        "zh": "负责三模型独立推理、人格、模型路由、计票及结果恢复。基础功能必需。"
+      }
+    }
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5",
-    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0"
   },
   "icon": "./icon.svg",
   "repository": {
@@ -45,5 +57,11 @@
   "bugs": {
     "url": "https://github.com/RiSASic/dsh-plugin-magi/issues"
   },
-  "author": "Ritacuk"
+  "author": "Ritacuk",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "magi",
+    "decision"
+  ]
 }

@@ -18,7 +18,7 @@ export async function prepareOverrides(profile,directory){
  const production=await realpath(join(userInfo().homedir,'.dsh/profiles/web')).catch(()=>join(userInfo().homedir,'.dsh/profiles/web'))
  if(profile===production||profile.startsWith(production+'/'))throw new Error('此安装器仅用于隔离演练，拒绝生产 Web Profile；正式部署必须另行授权')
  const manifest=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'))
- if(manifest.coreApi!==1||!['0.2.1-rc.3','>=0.2.1-rc.2 <0.4.0-0'].includes(manifest.host))throw new Error('Unsupported Suite manifest')
+ if(manifest.coreApi!==1||!['>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0','0.2.1-rc.3','>=0.2.1-rc.2 <0.4.0-0'].includes(manifest.host))throw new Error('Unsupported Suite manifest')
  const path=join(profile,'package.json'),original=await readFile(path,'utf8'),pkg=JSON.parse(original)
  if(pkg.dependencies?.['dsh-plugin-magi']||pkg.dsh?.profile?.bundles?.includes('dsh-plugin-magi'))throw Object.assign(new Error('检测到旧单体 dsh-plugin-magi 安装已中止 请先备份并显式迁移'),{code:'MAGI_CORE_CONFLICT'})
  const workspacePath=join(profile,'pnpm-workspace.yaml'),originalWorkspace=await readFile(workspacePath,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return ''})
@@ -32,7 +32,7 @@ export async function prepareOverrides(profile,directory){
 }
 export async function installSuite({profile,directory,cli,env=process.env}){
  const actualHost=execFileSync(process.execPath,[cli,'--version'],{cwd:dirname(profile),env,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000}).trim()
- if(!actualHost.includes('0.2.1-rc.3'))throw new Error('隔离安装拒绝未经验证的宿主版本：'+actualHost)
+ if(!/^0\.(?:2\.\d+(?:-rc\.\d+)?|3\.(?:0-rc\.\d+|\d+))$/.test(actualHost.trim()))throw new Error('隔离安装拒绝未经验证的宿主版本：'+actualHost)
  const prepared=await prepareOverrides(profile,directory)
  const suite=prepared.manifest.packages.find(p=>p.group==='suite');if(!suite)throw new Error('Suite archive missing')
  try{execFileSync(process.execPath,[cli,'plugin','--profile',basename(profile),'add',...prepared.manifest.packages.map(p=>join(directory,p.file)),'--ignore-scripts','--offline','--save-exact'],{cwd:dirname(profile),env:{...env,DSH_HOME:resolve(profile,'../..')},stdio:['ignore','pipe','pipe'],timeout:120000})}

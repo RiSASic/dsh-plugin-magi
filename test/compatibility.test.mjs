@@ -27,14 +27,14 @@ test('Compatibility: beta.1 exact peers explain the three 0.2.1 rejections', () 
   assert.equal(issue.exempted, false)
 })
 test('Compatibility: bounded 0.2.x + 0.3.x policy accepts tested releases and excludes 0.4.0-rc.x', () => {
-  assert.equal(meta.engines.dsh, '>=0.2.1-rc.2 <0.4.0-0')
-  for (const range of Object.values(meta.peerDependencies)) assert.equal(range, '>=0.2.1-rc.2 <0.4.0-0 || >=0.3.0-rc.2 <0.4.0-0')
+  assert.equal(meta.engines.dsh, '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0')
+  for (const range of Object.values(meta.peerDependencies)) assert.equal(range, '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0')
   const peersOnly = structuredClone(meta); delete peersOnly.engines.dsh
-  for (const version of ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.5', '0.3.0-rc.2', '0.3.0']) {
+  for (const version of ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.5', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0']) {
     assert.equal(evaluatePluginCompatibility(meta, {}, version), undefined)
     assert.equal(evaluatePluginCompatibility(peersOnly, {}, version), undefined)
   }
-  for (const version of ['0.2.0-rc.1', '0.2.1-rc.1', '0.4.0-rc.1', '0.4.0']) {
+  for (const version of ['0.2.0-rc.1', '0.1.9', '0.4.0-rc.1', '0.4.0']) {
     assert.ok(evaluatePluginCompatibility(meta, {}, version))
     assert.ok(evaluatePluginCompatibility(peersOnly, {}, version))
   }

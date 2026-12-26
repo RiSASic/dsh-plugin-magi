@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAGI v1.1.0 — 三贤人多模型决策系统 · DSH 插件套件</title>
+  <meta name="description" content="MAGI v1.1.0：DeepSeek Harness 三贤人多模型决策系统。MELCHIOR-1 / BALTHASAR-2 / CASPER-3 独立表决、匿名同行互评、标准 Cordis magi.decide() 服务与原生 Child Sessions 子会话溯源。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d12'/%3E%3Cpolygon points='32,10 54,50 10,50' fill='none' stroke='%23f59e0b' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='38' r='4' fill='%2334d399'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080a0f;
+      --bg-panel: rgba(15, 19, 28, 0.86);
+      --card: rgba(17, 22, 33, 0.82);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --soft: #d1d5db;
+      --border: rgba(245, 158, 11, 0.22);
+      --border-dim: rgba(148, 163, 184, 0.16);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --sky: #38bdf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(245, 158, 11, 0.16), transparent 60%),
+        radial-gradient(ellipse 45% 35% at 88% 20%, rgba(52, 211, 153, 0.08), transparent 55%),
+        radial-gradient(ellipse 45% 35% at 10% 55%, rgba(248, 113, 113, 0.07), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    button { font: inherit; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: rgba(8, 10, 15, 0.82);
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 850; font-size: 1.08rem; text-decoration: none; letter-spacing: 0.04em; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      border: 1px solid var(--amber); background: rgba(245, 158, 11, 0.12);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 0.78rem; color: var(--amber-bright); font-weight: 900;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; color: var(--muted); }
+    .nav-links a { text-decoration: none; transition: color .15s; }
+    .nav-links a:hover { color: var(--amber-bright); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .pill-btn {
+      border: 1px solid var(--border-dim); background: rgba(255,255,255,0.03); color: var(--text);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: all .18s; white-space: nowrap;
+    }
+    .pill-btn:hover { border-color: var(--amber); color: var(--amber-bright); background: rgba(245, 158, 11, 0.08); }
+
+    .hero { padding: 80px 0 48px; text-align: center; }
+    .version-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid var(--border);
+      color: var(--amber-bright); font-size: 0.82rem; font-weight: 700; font-family: var(--mono);
+      margin-bottom: 22px;
+    }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.12; letter-spacing: 0.02em; font-weight: 900;
+      margin-bottom: 18px;
+      background: linear-gradient(180deg, #ffffff 15%, #fde68a 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .subtitle { max-width: 760px; margin: 0 auto 30px; font-size: clamp(1rem, 1.8vw, 1.14rem); color: var(--muted); }
+    .subtitle strong { color: var(--soft); font-weight: 600; }
+
+    .install-box {
+      max-width: 680px; margin: 0 auto 24px;
+      display: flex; align-items: center; gap: 10px;
+      background: #05070c; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px 10px 18px; box-shadow: 0 18px 40px -24px rgba(245, 158, 11, 0.45);
+      text-align: left;
+    }
+    .install-box code { flex: 1; font-family: var(--mono); font-size: 0.9rem; color: #fde68a; overflow-x: auto; white-space: nowrap; }
+    .copy-btn {
+      border: 1px solid var(--border-dim); background: rgba(17, 24, 39, 0.9); color: var(--text);
+      padding: 8px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      transition: all .16s; white-space: nowrap;
+    }
+    .copy-btn:hover { border-color: var(--amber); color: var(--amber-bright); }
+
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #090a0e; text-decoration: none;
+      padding: 13px 24px; border-radius: 12px; font-weight: 800; font-size: 0.96rem;
+      box-shadow: 0 12px 30px -10px rgba(245, 158, 11, 0.55); transition: transform .15s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border-dim);
+      text-decoration: none; padding: 13px 22px; border-radius: 12px; font-weight: 600; font-size: 0.96rem;
+      transition: border-color .15s, background .15s;
+    }
+    .btn-secondary:hover { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+
+    section { padding: 60px 0; }
+    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 38px; }
+    .sec-kicker { font-family: var(--mono); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+    .sec-title { font-size: clamp(1.55rem, 3vw, 2.15rem); font-weight: 800; margin-bottom: 10px; }
+    .sec-desc { color: var(--muted); font-size: 0.98rem; }
+
+    /* Terminal Preview */
+    .terminal {
+      background: linear-gradient(180deg, rgba(16, 20, 30, 0.96), rgba(9, 11, 17, 0.98));
+      border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+    }
+    .term-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 13px 18px; border-bottom: 1px solid var(--border); background: rgba(245, 158, 11, 0.06);
+      font-family: var(--mono); font-size: 0.8rem;
+    }
+    .term-bar .sys { color: var(--amber-bright); font-weight: 800; letter-spacing: 0.06em; }
+    .mode-switch { display: flex; gap: 8px; }
+    .mode-btn {
+      border: 1px solid var(--border-dim); background: rgba(0, 0, 0, 0.35); color: var(--muted);
+      padding: 5px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { border-color: var(--amber); color: var(--amber-bright); background: rgba(245, 158, 11, 0.14); }
+    .term-body { padding: 22px; }
+    .triad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .unit {
+      border: 1px solid var(--border-dim); border-radius: 14px; padding: 16px;
+      background: rgba(5, 8, 14, 0.72);
+    }
+    .unit.approve { border-color: rgba(52, 211, 153, 0.4); }
+    .unit.caution { border-color: rgba(245, 158, 11, 0.45); }
+    .unit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-family: var(--mono); }
+    .unit-name { font-size: 0.86rem; font-weight: 800; color: var(--amber-bright); }
+    .unit-role { font-size: 0.72rem; color: var(--muted); margin-bottom: 10px; }
+    .vote-pill { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .vote-pill.ok { color: var(--green); background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .vote-pill.no { color: var(--red); background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .unit-meta { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .unit-meta b { color: var(--soft); }
+    .verdict-bar {
+      border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06);
+      border-radius: 12px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 0.86rem; color: var(--soft);
+    }
+    .verdict-bar strong { color: var(--green); font-family: var(--mono); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border-dim);
+      border-radius: 16px; padding: 22px; transition: border-color .2s, transform .2s;
+    }
+    .card:hover { border-color: var(--border); transform: translateY(-2px); }
+    .card-kicker { font-family: var(--mono); font-size: 0.72rem; color: var(--amber); margin-bottom: 8px; font-weight: 700; }
+    .card h3 { font-size: 1.04rem; margin-bottom: 8px; font-weight: 750; }
+    .card p { font-size: 0.9rem; color: var(--muted); }
+    .card p b { color: var(--soft); font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-dim); border-radius: 16px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.1); font-size: 0.88rem; }
+    th { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber-bright); background: rgba(245, 158, 11, 0.06); }
+    tr:last-child td { border-bottom: 0; }
+    td code { font-family: var(--mono); font-size: 0.82rem; color: #fde68a; }
+
+    .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .code-card { background: var(--card); border: 1px solid var(--border-dim); border-radius: 16px; padding: 22px; }
+    .code-card h3 { font-size: 1rem; margin-bottom: 10px; }
+    pre {
+      background: #05070c; border: 1px solid var(--border-dim); border-radius: 12px;
+      padding: 14px; overflow-x: auto; font-family: var(--mono); font-size: 0.8rem; color: #e5e7eb; line-height: 1.65;
+    }
+
+    footer { border-top: 1px solid var(--border-dim); padding: 34px 0 46px; margin-top: 24px; color: var(--muted); font-size: 0.86rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--amber-bright); }
+
+    @media (max-width: 860px) {
+      .triad, .code-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .install-box { flex-direction: column; align-items: stretch; }
+      .copy-btn { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <span class="brand-mark">M3</span>
+        <span>MAGI SYSTEM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#terminal">表决模式</a>
+        <a href="#upgrades">v1.1.0 升级</a>
+        <a href="#components">六组件架构</a>
+        <a href="#integration">服务联动</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill-btn" href="https://www.npmjs.com/package/dsh-plugin-magi-suite" target="_blank" rel="noopener">npm</a>
+        <a class="pill-btn" href="https://github.com/RiSASic/dsh-plugin-magi" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="version-tag">
+          <span class="dot-live"></span>
+          <span>MAGI SUITE v1.1.0 · MIT · DSH 0.2.x &amp; 0.3.0-rc.4</span>
+        </div>
+        <h1>MAGI 三贤人决策系统</h1>
+        <p class="subtitle">
+          <strong>MELCHIOR-1、BALTHASAR-2、CASPER-3</strong> 独立人格与模型路由表决。支持快速表决、匿名同行互评、标准 Cordis <code>magi.decide()</code> 服务与原生 Child Sessions 子会话溯源。
+        </p>
+
+        <div class="install-box">
+          <code id="installCmd">dsh plugin add dsh-plugin-magi-suite@1.1.0</code>
+          <button class="copy-btn" type="button" id="copyInstall">复制</button>
+        </div>
+
+        <div class="cta-row">
+          <a class="btn-primary" href="#terminal">查看快速表决与互评模式</a>
+          <a class="btn-secondary" href="https://github.com/RiSASic/dsh-plugin-magi/releases/tag/v1.1.0" target="_blank" rel="noopener">v1.1.0 Release</a>
+          <a class="btn-secondary" href="https://risasic.github.io/dsh-yinkai-decision/" target="_blank" rel="noopener">联动：Yinkai决策</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="terminal">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">DECISION MODES</div>
+          <h2 class="sec-title">快速表决与匿名同行互评</h2>
+          <p class="sec-desc">在「DSH 设置 → MAGI → 自动化」或单次调用中切换模式。互评排名仅辅助阅读，绝不篡改多数决与 critical 一票否决规则。</p>
+        </div>
+
+        <div class="terminal">
+          <div class="term-bar">
+            <span class="sys">MAGI // NERV-STYLE TERMINAL · v1.1.0</span>
+            <div class="mode-switch">
+              <button class="mode-btn active" type="button" data-mode="fast">快速表决 · 3 子会话（默认）</button>
+              <button class="mode-btn" type="button" data-mode="peer">完整互评 · 6 子会话</button>
+            </div>
+          </div>
+          <div class="term-body">
+            <div class="triad" id="triadCards"></div>
+            <div class="verdict-bar" id="verdictBar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="upgrades">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">WHAT'S NEW IN 1.1.0</div>
+          <h2 class="sec-title">六项核心能力升级</h2>
+          <p class="sec-desc">保留 EVA 日语端末与三语设置界面，在内核、服务契约与子会话溯源上完成全面升级。</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-kicker">CORDIS SERVICE v1</div>
+            <h3>标准 magi.decide() 服务</h3>
+            <p>向 DSH 生态暴露标准 <b>Cordis magi v1</b> 服务与 TypeScript 裁决契约（<code>dsh-plugin-magi-core/decision</code>），支持运行时校验，旧 <code>magiCore</code> SDK 保持兼容。</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">PEER REVIEW</div>
+            <h3>匿名同行互评与论证排名</h3>
+            <p>开启互评后，三位贤人分别审阅其余两份匿名意见并给出评分与质疑，汇总共识与盲区；评分仅决定展示排序，不改变既有计票与安全否决。</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">CHILD SESSIONS</div>
+            <h3>原生子会话双向溯源</h3>
+            <p>每次表决与互评对应真实 DSH 原生子会话，审计卡完整记录子会话 ID；宿主不支持子会话时自动回退独立 LLM 请求并标记 <b>degraded</b>。</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">MODEL ROUTING</div>
+            <h3>按贤人路由与项目级覆盖</h3>
+            <p>三位贤人各自复用 DSH 已认证 Provider，无须复制 API Key；可在 <code>magi-core</code> 中配置 <code>projectConfig</code>，按项目 JSON 覆盖模式与模型。</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">YINKAI INTEGRATION</div>
+            <h3>与 Yinkai决策结构化联动</h3>
+            <p>Yinkai v0.2.0 可自动发现兼容的 <b>magi v1</b> 服务，将分歧映射为风险、盲区映射为待补充问题，并保留裁决编号与子会话双向溯源。</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">HOST COMPAT</div>
+            <h3>DSH 0.2.x / 0.3.0-rc.4 双兼容</h3>
+            <p>通过 DSH 0.2.1-rc.3 与 0.3.0-rc.4 三种安装组合及 Cordis 4.2.0 / 4.2.1 严格 inject 验证，空缓存离线安装与 Chromium 回归全部通过。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="components">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">MODULAR ARCHITECTURE</div>
+          <h2 class="sec-title">六组件独立封装，统一版本 1.1.0</h2>
+          <p class="sec-desc">安装 <code>dsh-plugin-magi-suite@1.1.0</code> 即可一次性拉齐全部五个组件，并统一补齐 DSH 目录分发元数据。</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>npm 包名</th>
+                <th>版本</th>
+                <th>职责</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>dsh-plugin-magi-suite</code></td><td>1.1.0</td><td>六组件组合、唯一插件入口、安装与迁移维护工具</td></tr>
+              <tr><td><code>dsh-plugin-magi-core</code></td><td>1.1.0</td><td>三票表决、人格、模型路由、匿名互评、子会话、Cordis <code>magi</code> v1 服务</td></tr>
+              <tr><td><code>dsh-plugin-magi-ui</code></td><td>1.1.0</td><td>EVA 日语端末、裁决卡溯源、历史记录与统一设置页面</td></tr>
+              <tr><td><code>dsh-plugin-magi-agent-bridge</code></td><td>1.1.0</td><td>向 Agent 提供原生 MAGI 工具提醒，无隐藏自动审议</td></tr>
+              <tr><td><code>dsh-plugin-magi-synthesis</code></td><td>1.1.0</td><td>无投票权的第四综合器，提炼共识、分歧与行动建议</td></tr>
+              <tr><td><code>dsh-plugin-magi-code-review</code></td><td>1.1.0</td><td>代码审查、Finding 证据管理与验证</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="integration">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">DEVELOPER API</div>
+          <h2 class="sec-title">服务调用与项目配置覆盖</h2>
+          <p class="sec-desc">外部插件可直接消费 Cordis <code>magi</code> 服务；团队或个人项目也可通过 <code>projectConfig</code> 固定决策模式与席位模型。</p>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-card">
+            <h3>Cordis magi.decide() 调用</h3>
+            <pre><code>import type { DecisionResult } from 'dsh-plugin-magi-core/decision'
+
+const magi = ctx.get('magi')
+const result: DecisionResult | undefined = await magi?.decide(
+  {
+    question: '是否将核心接口迁移到双活部署？',
+    mode: 'peer-review',
+    context: {
+      goal: '降低单点故障风险',
+      constraints: ['停机窗口 <= 10 分钟'],
+      options: ['双活迁移', '维持主备并加强演练'],
+    },
+  },
+  { signal, parent },
+)</code></pre>
+          </div>
+          <div class="code-card">
+            <h3>项目级配置覆盖（projectConfig）</h3>
+            <pre><code>{
+  "mode": "peer-review",
+  "models": {
+    "melchior": {
+      "provider": "provider-id",
+      "model": "model-id"
+    },
+    "balthasar": {
+      "provider": "provider-id",
+      "model": "model-id"
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>MAGI Suite v1.1.0 · MIT License · Maintained by <a href="https://github.com/RiSASic" target="_blank" rel="noopener">RiSASic</a></div>
+      <div class="footer-links">
+        <a href="https://github.com/RiSASic/dsh-plugin-magi" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.npmjs.com/package/dsh-plugin-magi-suite" target="_blank" rel="noopener">npm</a>
+        <a href="https://github.com/RiSASic/dsh-plugin-magi/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://risasic.github.io/dsh-yinkai-decision/" target="_blank" rel="noopener">Yinkai决策</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const modes = {
+        fast: {
+          units: [
+            { name: 'MELCHIOR-1', role: '科学者 · 理性与可验证性', stance: '賛成', cls: 'ok', card: 'approve', meta: ['模式: 快速表决 (fast)', '子会话: child-mel-01a', '置信度: 0.84'] },
+            { name: 'BALTHASAR-2', role: '母性 · 风险边界与稳健性', stance: '賛成', cls: 'ok', card: 'approve', meta: ['模式: 快速表决 (fast)', '子会话: child-bal-02b', '置信度: 0.78'] },
+            { name: 'CASPER-3', role: '女性 · 现实落地与代价', stance: '反対', cls: 'no', card: 'caution', meta: ['模式: 快速表决 (fast)', '子会话: child-cas-03c', '置信度: 0.72'] },
+          ],
+          verdict: '<strong>決議: 承認 (2/3 normal)</strong><span>原生子会话: 3 · 耗时更低，适合日常高频决策</span>'
+        },
+        peer: {
+          units: [
+            { name: 'MELCHIOR-1', role: '科学者 · 互评排名 #1 (均分 8.8)', stance: '賛成', cls: 'ok', card: 'approve', meta: ['初评子会话: child-mel-01a', '互评子会话: child-mel-r1', '质疑盲区: 回滚演练耗时未量化'] },
+            { name: 'BALTHASAR-2', role: '母性 · 互评排名 #2 (均分 8.5)', stance: '賛成', cls: 'ok', card: 'approve', meta: ['初评子会话: child-bal-02b', '互评子会话: child-bal-r2', '质疑盲区: 缺少灰度熔断指标'] },
+            { name: 'CASPER-3', role: '女性 · 互评排名 #3 (均分 7.9)', stance: '反対', cls: 'no', card: 'caution', meta: ['初评子会话: child-cas-03c', '互评子会话: child-cas-r3', '质疑盲区: 人力值守成本偏高'] },
+          ],
+          verdict: '<strong>決議: 承認 (2/3 normal · 互评完成)</strong><span>原生子会话: 6 · 产出论证排名、共识与 3 项盲区，不改变计票规则</span>'
+        }
+      };
+
+      const cardsEl = document.getElementById('triadCards');
+      const verdictEl = document.getElementById('verdictBar');
+      const btns = Array.from(document.querySelectorAll('.mode-btn'));
+
+      function render(modeKey) {
+        const data = modes[modeKey];
+        btns.forEach((b) => b.classList.toggle('active', b.dataset.mode === modeKey));
+        cardsEl.innerHTML = data.units.map((u) => `
+          <div class="unit ${u.card}">
+            <div class="unit-head">
+              <span class="unit-name">${u.name}</span>
+              <span class="vote-pill ${u.cls}">${u.stance}</span>
+            </div>
+            <div class="unit-role">${u.role}</div>
+            <div class="unit-meta">${u.meta.map((m) => `<div>${m}</div>`).join('')}</div>
+          </div>
+        `).join('');
+        verdictEl.innerHTML = data.verdict;
+      }
+      btns.forEach((b) => b.addEventListener('click', () => render(b.dataset.mode)));
+      render('fast');
+
+      const copyBtn = document.getElementById('copyInstall');
+      const cmd = document.getElementById('installCmd');
+      copyBtn.addEventListener('click', async () => {
+        const text = cmd.textContent.trim();
+        let ok = false;
+        try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+        copyBtn.textContent = ok ? '已复制' : '请手动复制';
+        setTimeout(() => { copyBtn.textContent = '复制'; }, 1600);
+      });
+    })();
+  </script>
+</body>
+</html>

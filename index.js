@@ -34,6 +34,7 @@ import { digest } from './lib/v3-state.js'
 import { normalizeConfig } from './lib/config.js'
 import { Ledger } from './lib/ledger.js'
 import { createBus } from './lib/bus.js'
+import { decisionService } from './lib/decision-service.js'
 import { createVoteRunner } from './lib/vote.js'
 import { exportPersonaFiles } from './lib/persona-files.js'
 
@@ -110,7 +111,9 @@ async function applyRuntime(ctx,rawConfig,legacy){
   }
   ctx.provide('magi32',{deliberation,codeReview,findings})
   ctx.effect(()=>()=>deliberation.dispose(),'magi: critique lifetime')
-  const runner = createVoteRunner({ ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
+  const lifetime=new AbortController()
+  ctx.effect(()=>()=>lifetime.abort(),'magi: stop active votes')
+  const runner = createVoteRunner({ projectConfig:rawConfig?.projectConfig,shutdown:lifetime.signal,ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
   const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,componentLookup:legacy?undefined:name=>components.evaluator(name),presentation:()=>preferences.snapshot().settings }).init(), logger)
   components.onEvaluatorRemoved=()=>evaluations.dispose()
   ctx.effect(() => () => evaluations.dispose(), 'magi31: cancel evaluations')
@@ -129,6 +132,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
     name: 'magi_vote',
     description: VOTE_DESCRIPTION,
     parameters: {
+      mode: {type:'string',description:'fast 快速表决或 peer-review 匿名互评'},
       retryEnhancement: { type:'string',description:'仅允许 critique：沿指定 voteId 对保留首轮重试质询，不重新调用首轮。' },
       retryUnit: { type: 'string', description: '仅恢复指定 voteId 的失败单元（完整名称），成功单元不重新调用；单次有界恢复。' },
       voteId: { type: 'string', description: '可选幂等 ID（magi- 开头）；失败重试时沿用，先检查已有结果，避免重复模型调用。' },
@@ -145,7 +149,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
     },
     output: {
       schema: { type: 'json' },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value.decision ?? value) }],
     },
     async execute(args, exec) {
       if (args.retryUnit || args.retryEnhancement) {
@@ -157,7 +161,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
         }
       }
       if (args.retryUnit) return runner.retryUnit(args.voteId, args.retryUnit, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
-      return runner.runVote(args, { signal: exec?.signal, sessionId: resolveSessionId(exec) })
+      return runner.runVote(args, { parent:exec?.agent,signal: exec?.signal, sessionId: resolveSessionId(exec) })
     },
   }))
 
@@ -219,7 +223,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.0.9',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.1.0',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
@@ -228,6 +232,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   }
   v3.components=()=>components.list()
   ctx.provide('magiCore',core)
+  ctx.provide('magi',decisionService(runner,store,core.version,lifetime.signal))
   if(legacy){const {createApi,API_PATHS}=await import('./lib/api.js');const api=createApi({...uiEnvironment(),ctx,authorize});const webServer=hostService(ctx,'webServer');for(const [key,path]of Object.entries(API_PATHS)){if(typeof api[key]==='function')ctx.effect(()=>webServer.register({kind:'exact',path,handler:api[key]}),'magi: '+path)}}
 
   logger.info?.(
