@@ -1,7 +1,7 @@
 /** Synthetic adapters for a disposable DSH_HOME only. Never loaded in production. */
 import { LlmAdapter } from '@deepseek-ai/dsh-llm'
 export const name = 'magi-critique-runtime-fixture'
-export const inject = ['llm', 'magi32', 'webServer', 'connection', 'agents', 'tools']
+export const inject = ['llm', 'magi32', 'webServer', 'connection','connection:authentication', 'agents', 'tools']
 export function apply(ctx) {
   const calls = []
   const actors = new Map()
@@ -36,12 +36,12 @@ export function apply(ctx) {
     return { value: { ...data.original.opinion, changeReason: 'Retain original position without new evidence', changeKind: 'no_change', basisClaimIds: [], basisSourceIds: [], unresolved: ['No external verification'] } }
   }
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-test/stats', handler(req, res) {
-    const rejection = ctx.connection.requestRejection(req)
+    const rejection = ctx.connection.admit(req).rejection
     if (rejection !== undefined) { res.writeHead(rejection); res.end(); return }
     res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ calls }))
   } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-test/proposal', async handler(req, res) {
-    const rejected = ctx.connection.requestRejection(req)
+    const rejected = ctx.connection.admit(req).rejection
     if (rejected !== undefined) { res.writeHead(rejected); res.end(); return }
     if (req.method !== 'POST') { res.writeHead(405); res.end(); return }
     const chunks = []; for await (const c of req) chunks.push(c)
@@ -51,7 +51,7 @@ export function apply(ctx) {
       owned.agent.session.append('turn/start', {})
       actors.set(scenario, owned)
     }
-    const result = await ctx.tools.execute({ name: 'magi_review_proposal', arguments: proposal, agent: actors.get(scenario).agent, signal: new AbortController().signal, callId: 'json-fixture-' + scenario + '-' + Date.now() })
+    const result = (await ctx.tools.execute({calls:[{type:'tool-call',id:'json-fixture-' + scenario + '-' + Date.now(),name:'magi_review_proposal',arguments:JSON.stringify(proposal)}],agent: actors.get(scenario).agent, signal: new AbortController().signal})).results[0].result
     res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(result))
   } }))
 }

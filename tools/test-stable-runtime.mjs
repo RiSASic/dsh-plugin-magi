@@ -44,7 +44,7 @@ try{
  if(process.argv.includes('--claims-matrix')){
   const version=(await request('/magi-stable-fixture')).coreVersion
   const pref=await request('/magi/api/settings32');pref.settings.deliberation.enabled=true;pref.settings.deliberation.defaultProtocol='selective_critique';pref.settings.deliberation.timeoutMs=180000
-  if(version==='1.0.1')pref.settings.deliberation.maxCalls=12
+  if(version==='1.2.0-rc.1')pref.settings.deliberation.maxCalls=12
   await request('/magi/api/settings32',{revision:pref.revision,settings:pref.settings},'PUT')
   const topics=['将公开测试笔记按日期归档并保留原文件是否可行 请说明边界条件','比较先备份再整理与直接整理公开示例文件的可验证性','为公开科研示例记录输入参数与运行日期是否有助于复现 请指出局限']
   const rows=[];await mkdir(artifacts,{recursive:true})
@@ -52,7 +52,7 @@ try{
    const started=Date.now(),submitted=await request('/magi/api/vote',{voteId:'magi-101-live-'+index,question,protocol:'selective_critique',criticality:'normal'})
    const r=await until(async()=>{const f=await fetch(base+'/magi/api/result?id='+submitted.id,{headers:{cookie}});return f.ok?f.json():null},'real claims '+index,240000)
    const row={index,question,coreStatus:r.coreStatus,verdict:r.verdict,coreVerdict:r.coreVerdict,enhancementStatus:r.enhancementStatus??(r.deliberationComplete?'completed-or-skipped':'incomplete'),deliberationComplete:r.deliberationComplete,stopReason:r.deliberationTrace?.stopReason,modelCalls:r.deliberationTrace?.usage?.modelCalls,extractions:r.deliberationTrace?.claimExtractions?.map(e=>({unit:e.unit,status:e.status,error:e.error,originalReason:e.originalReason})),authorizationEligible:r.authorizationEligible,elapsedMs:Date.now()-started,opinions:r.opinions.map(o=>({unit:o.unit,route:o.route,stance:o.stance,errorKey:o.errorKey,attempts:o.attempts?.length})),initialClaims:r.deliberationTrace?.initialVotes?.map(v=>({unit:v.unit,available:v.structuredClaimsAvailable,error:v.claimsError,origin:v.claimsOrigin})),enhancementErrors:[...(r.deliberationTrace?.critiques??[]),...(r.deliberationTrace?.revisions??[])].filter(x=>x.status==='failed').map(x=>({stage:x.stage,error:x.error}))}
-   rows.push(row);await writeFile(join(artifacts,'result.json'),JSON.stringify({version,host:'0.2.1-rc.3',realProviders:true,executionPerformed:false,rows},null,2));await writeFile(join(artifacts,'vote-'+index+'.json'),JSON.stringify(r,null,2));console.log(JSON.stringify(row));assert.equal(r.coreStatus,'complete')
+   rows.push(row);await writeFile(join(artifacts,'result.json'),JSON.stringify({version,host:'0.4.0-rc.1',realProviders:true,executionPerformed:false,rows},null,2));await writeFile(join(artifacts,'vote-'+index+'.json'),JSON.stringify(r,null,2));console.log(JSON.stringify(row));assert.equal(r.coreStatus,'complete')
   }
   if(process.argv.includes('--replay-claims')){
    const record=process.env.MAGI_REPLAY_RECORD?JSON.parse(await readFile(process.env.MAGI_REPLAY_RECORD,'utf8')):undefined,replays=[]
@@ -67,7 +67,7 @@ try{
   const result=await request('/magi-stable-fixture',{action:'synthesis',record});assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(result.positions.length,3)
   await mkdir(artifacts,{recursive:true});await writeFile(join(artifacts,'synthesis-replay.json'),JSON.stringify({passed:true,realProvider:live,sourceVoteId:i.voteId,originalThreeVotesPreserved:true,...result},null,2));console.log(JSON.stringify({passed:true,synthesisReplay:true,artifacts}))
  }else{
- const status=await request('/magi-stable-fixture');assert.equal(status.coreVersion,'1.0.1');assert.equal(status.promptSections.filter(s=>s.name==='magi:agent-reminder'&&s.present).length,1)
+ const status=await request('/magi-stable-fixture');assert.equal(status.coreVersion,'1.2.0-rc.1');assert.equal(status.promptSections.filter(s=>s.name==='magi:agent-reminder'&&s.present).length,1)
  for(const mode of (process.argv.includes('--only-critique')?[]:['vote','proposal','ordinary'])){
   const value=await request('/magi-stable-fixture',{action:'agent',mode});assert.ok(value.tools.every(t=>t.visible));assert.equal(value.reminderCount,1);assert.equal(value.reminderPresent,true)
   if(mode==='ordinary')assert.equal(value.toolResult,null)
@@ -88,7 +88,7 @@ try{
  const report=await until(async()=>{const r=await request('/magi/api/syntheses?id='+encodeURIComponent(synthesis.reportId));return !['running','queued'].includes(r.status)?r:null},'synthesis',150000)
  checks.push({mode:'synthesis',status:report.status,error:report.error,usage:report.usage});assert.equal(report.status,'completed',JSON.stringify(report.errorDetail));assert.equal(report.canonical.positions.length,3)
  }
- await mkdir(artifacts,{recursive:true});await writeFile(join(artifacts,'result.json'),JSON.stringify({passed:true,host:'0.2.1-rc.3',version:'1.0.1',liveProviders:live,driver:'deterministic native DSH Agent; business triad '+(live?'real Providers':'stub'),checks},null,2)+'\n')
+ await mkdir(artifacts,{recursive:true});await writeFile(join(artifacts,'result.json'),JSON.stringify({passed:true,host:'0.4.0-rc.1',version:'1.2.0-rc.1',liveProviders:live,driver:'deterministic native DSH Agent; business triad '+(live?'real Providers':'stub'),checks},null,2)+'\n')
  console.log(JSON.stringify({passed:true,liveProviders:live,checks:checks.length,artifacts}))
  }
 }catch(e){await cp(join(home,'data'),join(artifacts,'failure-data-private'),{recursive:true}).catch(()=>{});await mkdir(artifacts,{recursive:true});await writeFile(join(artifacts,'failure-private.log'),log+'\n'+e.stack);console.error(String(e.message).slice(0,2000));process.exitCode=1}

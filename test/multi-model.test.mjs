@@ -240,11 +240,19 @@ test('trusted project settings only accept role routes and decision mode',async 
   const dir=await mkdtemp(join(tmpdir(),'magi-project-'))
   t.after(()=>rm(dir,{recursive:true,force:true}))
   const path=join(dir,'magi.json')
+  const ctx = {
+    workspaceRegistry: {
+      resolveBySession: id => id === 'parent' && ({defaultEnvironmentId:'second'}),
+      environments: { mainDirectory(id) { assert.equal(id,'second'); return dir } },
+    },
+    fs: { resolve: (name,{cwd}) => join(cwd,name), readText: async file => (await import('node:fs/promises')).readFile(file,'utf8') },
+  }
+  const load = () => projectSettings('magi.json',ctx,{sessionId:'parent'})
   const ok={mode:'peer-review',models:{casper:{provider:'local',model:'test'}}}
   await writeFile(path,JSON.stringify(ok))
-  assert.deepEqual(await projectSettings(path),ok)
+  assert.deepEqual(await load(),ok)
   await writeFile(path,JSON.stringify({...ok,apiKey:'invalid'}))
-  await assert.rejects(projectSettings(path),/Invalid MAGI/)
+  await assert.rejects(load(),/Invalid MAGI/)
 })
 
 test('cancelling a native child disposes only the requested activation',async()=>{
@@ -253,7 +261,7 @@ test('cancelling a native child disposes only the requested activation',async()=
   let stopped=0,notify
   const result=new Promise(resolve=>{notify=resolve})
   const ctx={tools:{guard:()=>()=>{}},subagents:{async startActivation(spec){
-    assert.equal(spec.request.parent,spec.parent)
+    assert.ok(!('request' in spec))
     return {childId:spec.childId,result,async dispose(){stopped++;notify({stopReason:'cancelled'})}}
   }}}
   const sessions=await openSessions(ctx,{key:'magi-cancel'},{parent:{session:{id:'p'}}},true)
@@ -261,7 +269,7 @@ test('cancelling a native child disposes only the requested activation',async()=
   const pending=stream.next()
   await new Promise(resolve=>setImmediate(resolve))
   ac.abort()
-  await assert.rejects(pending,/did not complete/)
+  await assert.rejects(pending,{name:"AbortError"})
   await sessions.close()
   assert.equal(stopped,1)
 })

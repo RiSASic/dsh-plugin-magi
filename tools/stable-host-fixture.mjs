@@ -2,7 +2,7 @@
 import {randomUUID} from 'node:crypto'
 import {LlmAdapter,createUserMessage} from '@deepseek-ai/dsh-llm'
 export const name='magi-stable-acceptance'
-export const inject=['webServer','connection','agents','tools','systemPrompt','llm']
+export const inject=['webServer','connection','connection:authentication','agents','tools','systemPrompt','llm']
 const opinionSummary=r=>({voteId:r.key??r.vote_id,coreStatus:r.coreStatus,verdict:r.verdict,criticality:r.criticality,nextAction:r.nextAction,error:r.error,opinions:(r.opinions??r.votes??[]).map(o=>({unit:o.unit,stance:o.stance,status:o.status,errorKey:o.errorKey,errorCode:o.errorDetail?.code,modelStatus:o.modelStatus,route:o.route,tokens:o.tokens,attempts:o.attempts?.length})),deliberationComplete:r.deliberationComplete,phases:r.deliberationTrace?{initial:r.deliberationTrace.initialVotes?.map(v=>v.status),critique:r.deliberationTrace.critiques?.map(v=>v.status),revision:r.deliberationTrace.revisions?.map(v=>v.status),stopReason:r.deliberationTrace.stopReason,errors:[...r.deliberationTrace.critiques,...r.deliberationTrace.revisions].filter(v=>v.status==='failed').map(v=>({unit:v.unit,stage:v.stage,error:v.error,errorKey:v.errorKey,errorDetail:v.errorDetail}))}:null,executionAuthorized:r.executionAuthorized})
 export function apply(ctx){
  const handles=[],results=new Map(),drivers=new Map();let teams
@@ -22,7 +22,7 @@ export function apply(ctx){
  }
  ctx.effect(()=>ctx.llm.registerAdapter(['magi-acceptance-driver'],new Driver()))
  ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/magi-stable-fixture',handler:async(req,res)=>{
-  const rejected=ctx.connection.requestRejection(req);if(rejected!==undefined){res.writeHead(rejected);return res.end()}
+  const rejected=ctx.connection.admit(req).rejection;if(rejected!==undefined){res.writeHead(rejected);return res.end()}
   try{
    let input={};if(req.method==='POST'){let text='';for await(const c of req)text+=c;input=JSON.parse(text)}
    if(input.action==='agent'){
@@ -55,7 +55,7 @@ export function apply(ctx){
    }
    if(input.action==='tool'){
     const owned=await ctx.agents.create({sessionId:'magi-stable-direct-'+randomUUID(),meta:{cwd:process.env.HOME}});handles.push(owned)
-    const r=await ctx.tools.execute({name:input.name??'magi_vote',arguments:input.args,agent:owned.agent,callId:randomUUID(),signal:AbortSignal.timeout(180000)})
+    const r=(await ctx.tools.execute({calls:[{type:'tool-call',id:randomUUID(),name:input.name??'magi_vote',arguments:JSON.stringify(input.args)}],agent:owned.agent,signal:AbortSignal.timeout(180000)})).results[0].result
     res.setHeader('content-type','application/json');return res.end(JSON.stringify({isError:r.isError,result:r.value?opinionSummary(r.value):null,error:r.error}))
    }
    const agents=ctx.agents.list(),core=ctx.get('magiCore');res.setHeader('content-type','application/json');res.end(JSON.stringify({activeAgents:agents.filter(a=>a.state?.status==='running'||a.status==='running'||a.running===true).length,agentStates:agents.map(a=>({state:a.state,status:a.status,running:a.running})),coreVersion:core?.version,components:core?.components(),promptSections:(await ctx.systemPrompt.assemble()).sections.filter(s=>s.name.startsWith('magi')).map(s=>({name:s.name,present:!!s.text}))}))

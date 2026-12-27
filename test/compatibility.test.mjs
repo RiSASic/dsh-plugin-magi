@@ -15,34 +15,18 @@ import { join } from 'node:path'
 import { assertHostCapabilities, gatewayCapabilities } from '../lib/runtime-compat.js'
 import { Gateway } from '../lib/gateway.js'
 const meta = JSON.parse(await readFile(new URL('../package.json', import.meta.url)))
-const supported = ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3']
 test('Compatibility: test runtime is the declared dev runtime, never a stale shared host', () => {
   assert.equal(getDshRuntimeVersion(), meta.devDependencies['@deepseek-ai/dsh'], 'Use an isolated build with matching locked dev dependencies')
 })
-test('Compatibility: beta.1 exact peers explain the three 0.2.1 rejections', () => {
-  const old = { name: meta.name, version: '3.0.0-beta.1', peerDependencies: Object.fromEntries(Object.keys(meta.peerDependencies).map(n => [n, supported[0]])) }
-  const issue = evaluatePluginCompatibility(old, {}, supported[1])
-  // 0.2.0 reports `peers`; 0.2.1 reports unified `requirements` (engines.dsh or peers).
-  assert.deepEqual(issue.requirements ?? issue.peers, old.peerDependencies)
-  assert.equal(issue.exempted, false)
-})
-test('Compatibility: bounded 0.2.x + 0.3.x policy accepts tested releases and excludes 0.4.0-rc.x', () => {
-  assert.equal(meta.engines.dsh, '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0')
-  for (const range of Object.values(meta.peerDependencies)) assert.equal(range, '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0')
-  const peersOnly = structuredClone(meta); delete peersOnly.engines.dsh
-  for (const version of ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.2-rc.5', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0']) {
-    assert.equal(evaluatePluginCompatibility(meta, {}, version), undefined)
-    assert.equal(evaluatePluginCompatibility(peersOnly, {}, version), undefined)
-  }
-  for (const version of ['0.2.0-rc.1', '0.1.9', '0.4.0-rc.1', '0.4.0']) {
-    assert.ok(evaluatePluginCompatibility(meta, {}, version))
-    assert.ok(evaluatePluginCompatibility(peersOnly, {}, version))
-  }
+test('Compatibility: native DSH 0.4 only', () => {
+  assert.equal(meta.engines.dsh, '>=0.4.0-rc.1')
+  assert.ok(evaluatePluginCompatibility(meta, {}, '0.3.0'))
+  assert.equal(evaluatePluginCompatibility(meta, {}, '0.4.0-rc.1'), undefined)
 })
 test('Compatibility: missing essential host APIs fail before touching settings', () => {
-  const ctx={tools:{register(){},get(){}},llm:{stream(){}},webServer:{register(){}},connection:{requestRejection(){}},on(){},effect(){}}
+  const ctx={tools:{register(){},get(){}},llm:{stream(){}},webServer:{register(){}},connection:{admit(){}},on(){},effect(){}}
   assert.doesNotThrow(()=>assertHostCapabilities(ctx))
-  for(const [owner,key] of [[ctx.tools,'register'],[ctx.llm,'stream'],[ctx.connection,'requestRejection']]){
+  for(const [owner,key] of [[ctx.tools,'register'],[ctx.llm,'stream'],[ctx.connection,'admit']]){
     const prior=owner[key];delete owner[key];assert.throws(()=>assertHostCapabilities(ctx),/宿主接口不兼容/);owner[key]=prior
   }
 })

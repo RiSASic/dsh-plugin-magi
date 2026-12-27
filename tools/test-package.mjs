@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { ToolRuntime } from '@deepseek-ai/dsh-tools'
+import { nativeTools } from '../test/native-tools.mjs'
 import { initProfile } from '@deepseek-ai/dsh-app-boot'
 const source = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const meta = JSON.parse(await readFile(join(source, 'package.json')))
@@ -49,11 +49,11 @@ try {
   assert.deepEqual(await readFile(join(profile, 'cordis.patch.yml')), patch)
   context = new Context()
   context.provide('systemPrompt', { tools() {}, section() {}, getSectionOrder: () => 1000 })
-  new ToolRuntime(context, { mode: 'native' })
+  nativeTools(context)
   context.provide('settings', { documentPath: join(profile, 'cordis.patch.yml') })
   context.provide('llm', { stream() { throw new Error('Network model calls forbidden in package test') } })
   context.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'fixture', model: 'stub' }) })
-  context.provide('connection', { requestRejection: () => 401 })
+  context.provide('connection', { admit: () => ({rejection:401}) })
   const routes = new Map()
   context.provide('webServer', { register: r => { routes.set(r.path, r.handler); return () => routes.delete(r.path) } })
   const plugin = await import(pathToFileURL(join(installed, 'index.js')))
@@ -70,7 +70,7 @@ try {
     ['magi_vote', { question: 'Synthetic native JSON verification', voteId: 'magi-package-json' }],
     ['magi_history', {}], ['magi_personas', {}], ['magi_policy_status', {}],
   ]) {
-    const native = await context.tools.execute({ name, arguments: args, callId: 'package-json-' + name, signal: new AbortController().signal })
+    const native = (await context.tools.execute({calls:[{type:'tool-call',id:'package-json-' + name,name:name,arguments:JSON.stringify(args)}],signal: new AbortController().signal})).results[0].result
     assert.equal(native.isError, false, 'Actual native output validation: ' + name)
     assert.ok(native.value)
   }

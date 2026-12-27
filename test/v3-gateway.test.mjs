@@ -1,9 +1,10 @@
+import { executeSingleTool } from '../lib/runtime-compat.js'
+import { mountAgentLoopTestDependencies, createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { ToolRuntime, defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import { ApprovalService } from '@deepseek-ai/dsh-user-approval'
-import { Session } from '@deepseek-ai/dsh-session'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
 import { apply as fsTools } from '@deepseek-ai/dsh-tool-fs'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
@@ -15,14 +16,18 @@ import { AuditStore } from '../lib/audit.js'
 const tick=()=>new Promise(r=>setTimeout(r,10))
 async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='ask',mode='enforce',autoMode=false,autoOutcome='allow'}={}){
  const f=await profileFixture(t),workspace=join(f.dir,'workspace');await mkdir(workspace)
- const ctx=new Context();ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000});const tools=new ToolRuntime(ctx,{mode:'native'})
- // 0.2.1 resolves agent paths through workingDirectory and makes FS tools individually selectable.
+ const ctx = new Context()
+ await mountAgentLoopTestDependencies(ctx)
+ f.cleanup.push(() => ctx.fiber.dispose())
+ const tools = ctx.tools
  ctx.provide('workingDirectory',{ensure:async()=>workspace})
  new LocalFileSystem(ctx,{cwd:workspace,diffBasisMaxBytes:1000000});fsTools(ctx,{read:true,write:true,edit:true,readImage:false,readLimit:2000,readMaxLineLength:2000,readMaxBytes:100000,readStreamMinSize:100000})
- const nativeApproval=new ApprovalService(ctx,{policy:approvalPolicy})
+ await ctx.plugin(ApprovalService,{policy:approvalPolicy})
+ const nativeApproval=ctx.approval
  let bodies=0,votes=0
  for(const name of ['bash','exec','mcp_external_write'])tools.register(defineTool({name,description:name,parameters:{command:{type:'string'}},output:{schema:{type:'json'},render:(_a,v)=>[{type:'text',text:JSON.stringify(v)}]},execute:()=>({executed:++bodies})}))
- const session=Session.create('S',[],{...Session.create('S').header,cwd:workspace});session.append('turn/start',{})
+ const session = await createLiveSession(ctx,{id:'S',meta:{cwd:workspace}})
+ session.append('turn/start',{})
  const agent={id:'S',session,ctx}
  const autoState={mode:autoMode?'auto':'custom',outcome:autoOutcome,calls:0}
  if(autoMode!==undefined){
@@ -44,7 +49,7 @@ async function fixture(t,{automatic=false,enable=true,approve=3,approvalPolicy='
  const gate=new Gateway({ctx,policy:f.policy,profiles:f.profiles,runner,audit,dir:join(f.dir,'v3')});gate.install()
  // Runtime result auditing is intentionally asynchronous; drain it before deleting its data directory.
  f.cleanup.push(async()=>{gate.dispose();await audit.doc.queue})
- const execute=(name='write',args={file_path:join(workspace,'out.txt'),content:'new'},extra={})=>tools.execute({name,arguments:args,callId:'call-'+Math.random(),agent,signal:new AbortController().signal,...extra})
+ const execute=(name='write',args={file_path:join(workspace,'out.txt'),content:'new'},extra={})=>executeSingleTool(tools, {name,arguments:args,callId:'call-'+Math.random(),agent,signal:new AbortController().signal,...extra})
  const waitPending=async()=>{for(let i=0;i<100;i++){const p=gate.list().find(p=>p.status==='pending');if(p)return p;await tick()}throw new Error('no pending approval')}
  const decide=(p,decision='approve',overrides={})=>gate.decide({id:p.id,actionHash:p.actionHash,nonce:p.nonce,sessionId:p.sessionId,policyVersion:p.policyVersion,decision,...overrides})
  return{...f,ctx,tools,workspace,session,agent,audit,gate,execute,waitPending,decide,bodies:()=>bodies,votes:()=>votes,nativeApproval,runner,autoState}
@@ -111,7 +116,7 @@ test('Stage D: Agent 作用域内的原生 FS 工具可识别',async t=>{
  const f=await fixture(t,{automatic:true})
  const {createScope}=await import('@deepseek-ai/dsh-scope')
  const scopedAgent={id:'scoped-S',session:f.session},scope=createScope(f.ctx,scopedAgent);scopedAgent.ctx=scope.ctx;t.after(()=>scope.dispose())
- fsTools(scope.ctx,{read:true,write:true,edit:true,readImage:false,readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000})
+ await scope.ctx.inject(['tools','fs','workingDirectory'],ctx=>fsTools(ctx,{read:true,write:true,edit:true,readImage:false,readLimit:100,readMaxLineLength:1000,readMaxBytes:10000,readStreamMinSize:10000}))
  f.ctx.emit('agent/created',{agent:scopedAgent,source:'startup'})
  const result=await f.execute('write',{file_path:join(f.workspace,'scoped.txt'),content:'scoped'}, {agent:scopedAgent})
  assert.ok(!result.isError,JSON.stringify(result));assert.equal(await readFile(join(f.workspace,'scoped.txt'),'utf8'),'scoped')

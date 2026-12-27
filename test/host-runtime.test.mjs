@@ -14,34 +14,15 @@ import { hostEvidenceCollectors } from '../lib/evidence-host.js'
 
 const ROOT = new URL('..', import.meta.url).pathname
 
-test('connectionRejection prefers 0.3.0 admit() and falls back to 0.2.x requestRejection()', () => {
+test('connectionRejection checks peer admission', () => {
   const req = { headers: {} }
   assert.equal(connectionRejection({ admit: () => ({ peer: { id: 'p1' } }) }, req), undefined)
   assert.equal(connectionRejection({ admit: () => ({ rejection: 401 }) }, req), 401)
-  assert.equal(connectionRejection({ admit: () => ({ rejection: { status: 403, message: 'denied' } }) }, req), 403)
   assert.equal(connectionRejection({ admit: () => null }, req), 403)
-  assert.equal(connectionRejection({ requestRejection: () => undefined }, req), undefined)
-  assert.equal(connectionRejection({ requestRejection: () => 401 }, req), 401)
   assert.equal(connectionRejection({}, req), 503)
 })
 
-test('connectionRejection unwraps Cordis service tracking before calling admit()', () => {
-  // Cordis 0.3.0 resolves connection.authentication through the caller's inject
-  // while connection.admit() runs. Calling the underlying service instance keeps
-  // that sub-service requirement out of this plugin (0.2.x has no such service).
-  let called = false
-  const raw = { admit() { called = true; return {} } }
-  const tracked = new Proxy({}, {
-    get(_target, property) {
-      if (property === Symbol.for('cordis.original')) return raw
-      throw new Error(`cannot get property "${String(property)}" without inject`)
-    },
-  })
-  assert.equal(connectionRejection(tracked, { headers: {} }), undefined)
-  assert.equal(called, true)
-})
-
-test('assertHostCapabilities accepts either connection.admit or connection.requestRejection', () => {
+test('assertHostCapabilities requires connection.admit', () => {
   const base = {
     tools: { register() {}, get() {} },
     llm: { stream() {} },
@@ -50,11 +31,10 @@ test('assertHostCapabilities accepts either connection.admit or connection.reque
     effect() {},
   }
   assert.doesNotThrow(() => assertHostCapabilities({ ...base, connection: { admit() {} } }))
-  assert.doesNotThrow(() => assertHostCapabilities({ ...base, connection: { requestRejection() {} } }))
-  assert.throws(() => assertHostCapabilities({ ...base, connection: {} }), /connection\.admit\|requestRejection/)
+  assert.throws(() => assertHostCapabilities({ ...base, connection: {} }), /connection\.admit/)
 })
 
-test('executeSingleTool supports 0.3.0 batch execute({ calls }) and caches batch mode', async () => {
+test('executeSingleTool supports 0.4 batch execute({ calls })', async () => {
   const received = []
   const tools = {
     async execute(input) {
@@ -80,27 +60,7 @@ test('executeSingleTool supports 0.3.0 batch execute({ calls }) and caches batch
   assert.equal(received.length, 2)
 })
 
-test('executeSingleTool falls back to 0.2.x single execute({ name, arguments }) and caches single mode', async () => {
-  const calls = []
-  const tools = {
-    async execute(input) {
-      calls.push(input)
-      if (!input.name) throw new TypeError('missing name in single execute')
-      return { isError: false, meta: { path: input.arguments.file_path, totalLines: 1, lines: [{ number: 1, text: 'hello' }] } }
-    },
-  }
-  const signal = new AbortController().signal
-  const first = await executeSingleTool(tools, { name: 'read', arguments: { file_path: 'x.js' }, agent: { id: 'a1' }, signal, callId: 's1' })
-  const second = await executeSingleTool(tools, { name: 'read', arguments: { file_path: 'y.js' }, agent: { id: 'a1' }, signal, callId: 's2' })
-  assert.equal(first.isError, false)
-  assert.equal(first.meta.path, 'x.js')
-  assert.equal(second.meta.path, 'y.js')
-  // First call probed batch -> fell back to single (2); second call used cached single (1).
-  assert.equal(calls.length, 3)
-  assert.equal(calls[2].name, 'read')
-})
-
-test('hostEvidenceCollectors works with 0.3.0 batch tools.execute', async () => {
+test('hostEvidenceCollectors works with 0.4 batch tools.execute', async () => {
   const ctx = {
     tools: {
       get: (name) => (name === 'read' ? { name: 'read' } : undefined),
@@ -213,9 +173,9 @@ test('client.js renders inline <style> in slot roots instead of mutating documen
   }
 })
 
-test('all package.json manifests match 0.2.x + 0.3.0-rc.x dual-compat policy', async () => {
-  const expectedRange = '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0'
-  const expectedPeerRange = '>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0'
+test('all package.json manifests match native DSH policy', async () => {
+  const expectedRange = '>=0.4.0-rc.1'
+  const expectedPeerRange = '>=0.4.0-rc.1'
   const paths = [
     'package.json',
     'components/core/package.json',
@@ -227,23 +187,23 @@ test('all package.json manifests match 0.2.x + 0.3.0-rc.x dual-compat policy', a
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.1.0', `${rel} version`)
+    assert.equal(pkg.version, '1.2.0-rc.1', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.1.0', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.2.0-rc.1', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {
       if (dep.startsWith('@deepseek-ai/dsh')) assert.equal(range, expectedPeerRange, `${rel} peer ${dep}`)
-      if (dep === '@deepseek-ai/cordis') assert.equal(range, '>=4.0.5 <5', `${rel} peer cordis`)
+      if (dep === '@deepseek-ai/cordis') assert.equal(range, '>=4.3.0 <5', `${rel} peer cordis`)
     }
   }
 })
 
 /**
- * A strict Cordis 4.2.0-style context: reading a service property that is not
+ * A strict Cordis 4.3.0-style context: reading a service property that is not
  * declared in the plugin's `inject` throws exactly like Cordis does. `ctx.get`
  * remains the supported way to read optional services.
  */
@@ -251,6 +211,7 @@ function strictCordisContext(services, { inject = [], disposers } = {}) {
   const allowed = new Set(inject)
   const cleanup = disposers ?? []
   const builtins = {
+    fiber: {signal: new AbortController().signal, task: fn => fn()},
     get(name) { return services.get(name) },
     provide(name, value) { services.set(name, value) },
     effect(fn) {
@@ -289,7 +250,7 @@ function strictCordisContext(services, { inject = [], disposers } = {}) {
   })
 }
 
-test('Cordis 4.2 strict inject proxy: all five MAGI components activate without undeclared ctx reads', async (t) => {
+test('Cordis 4.3 strict inject proxy: all five MAGI components activate without undeclared ctx reads', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'magi-strict-inject-'))
   const cleanup = []
   t.after(async () => {
@@ -319,7 +280,7 @@ test('Cordis 4.2 strict inject proxy: all five MAGI components activate without 
   })
   services.set('settings', { documentPath: join(dir, 'patch.yml'), writable: true })
   services.set('webServer', { register() { return () => {} } })
-  services.set('connection', { admit: () => ({ peer: { id: 'strict-fixture' } }), requestRejection: () => undefined })
+  services.set('connection', { admit: () => ({ peer: { id: 'strict-fixture' } }) })
   services.set('agentDefaultModel', { currentSelection: () => ({ provider: 'stub', model: 'stub' }) })
   services.set('approval', { request: async () => ({ approved: false }) })
   services.set('systemPrompt', { section() { return () => {} }, tools() { return [] }, getSectionOrder: () => 9000 })

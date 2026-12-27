@@ -1,3 +1,5 @@
+import { executeSingleTool } from '../lib/runtime-compat.js'
+import { nativeTools } from './native-tools.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, mkdir, writeFile, readFile } from 'node:fs/promises'
@@ -143,23 +145,23 @@ test('FI cancel during unresponsive critique returns intact opinions and no exec
   expectCore(r);assert.equal(r.cancelled,true);assert.equal(r.enhancements.critique.code,'CANCELLED');assert.equal(r.authorizationEligible,false)
 })
 test('FI plugin initialization: unavailable optional services still register native core; broken policy denies execution',async t=>{
-  const {ToolRuntime,defineTool}=await import('@deepseek-ai/dsh-tools'),{apply}=await import('../index.js')
+  const {defineTool}=await import('@deepseek-ai/dsh-tools'),{apply}=await import('../index.js')
   const {FindingStore}=await import('../lib/findings.js'),{EvalRunner}=await import('../lib/eval-runner.js'),{DeliberatorService}=await import('../lib/deliberator.js'),{PolicyStore}=await import('../lib/policy.js'),{AuditStore}=await import('../lib/audit.js'),{ReviewService}=await import('../lib/review.js')
   const dir=await mkdtemp(join(tmpdir(),'magi-init-fi-')),ctx=new Context(),routes=new Map()
   t.after(async()=>{await ctx.fiber.dispose();await rm(dir,{recursive:true,force:true})})
   const classes=[EvidenceBroker,DeliberationEngine,FindingStore,EvalRunner,DeliberatorService,PolicyStore,AuditStore,ReviewService]
   for(const C of classes){const original=C.prototype.init;C.prototype.init=async()=>{throw new Error('synthetic init outage')};t.after(()=>{C.prototype.init=original})}
-  ctx.provide('settings',{documentPath:join(dir,'patch.yml'),writable:true});ctx.provide('llm',{stream(){throw new Error('stub has no network')}});ctx.provide('connection',{requestRejection(){return undefined}});ctx.provide('webServer',{register:r=>{routes.set(r.path,r.handler);return()=>routes.delete(r.path)}})
+  ctx.provide('settings',{documentPath:join(dir,'patch.yml'),writable:true});ctx.provide('llm',{stream(){throw new Error('stub has no network')}});ctx.provide('connection',{admit(){return {peer:{}}}});ctx.provide('webServer',{register:r=>{routes.set(r.path,r.handler);return()=>routes.delete(r.path)}})
   ctx.provide('approval',{request(){throw new Error('approval unavailable')}})
   ctx.provide('systemPrompt',{tools(){},section(){},getSectionOrder:()=>1000})
-  new ToolRuntime(ctx,{mode:'native'})
+  nativeTools(ctx)
   await apply(ctx,{llmMode:'stub',stubDelayMs:0,dataDir:join(dir,'settings'),ledgerDir:join(dir,'ledger')})
   assert.ok(routes.has(API_PATHS.vote));assert.ok(ctx.tools.get('magi_vote'))
-  const result=await ctx.tools.execute({name:'magi_vote',arguments:{question:'初始化故障仍可咨询',voteId:'magi-init-fi'},callId:'init-fi',signal:new AbortController().signal})
+  const result=await executeSingleTool(ctx.tools, {name:'magi_vote',arguments:{question:'初始化故障仍可咨询',voteId:'magi-init-fi'},callId:'init-fi',signal:new AbortController().signal})
   assert.equal(result.isError,false,JSON.stringify(result));assert.equal(result.value.coreStatus,'complete');assert.equal(result.value.opinions.length,3);assert.equal(result.value.executionAuthorized,false);assert.equal(result.value.authorizationEligible,false)
   let executed=false
   ctx.tools.register(defineTool({name:'mutation_sentinel',description:'never execute',parameters:{},output:{schema:{type:'string'},render:(_a,v)=>[{type:'text',text:v}]},execute(){executed=true;return 'forbidden'}}))
-  const blocked=await ctx.tools.execute({name:'mutation_sentinel',arguments:{},callId:'blocked-fi',signal:new AbortController().signal})
+  const blocked=await executeSingleTool(ctx.tools, {name:'mutation_sentinel',arguments:{},callId:'blocked-fi',signal:new AbortController().signal})
   assert.equal(executed,false);assert.equal(blocked.isError,true)
 })
 test('FI direct adapter and modelJson delegate output defaults to DSH',async()=>{

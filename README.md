@@ -5,7 +5,7 @@
 [![DSH Plugin](https://img.shields.io/badge/DSH-plugin-111827.svg)](https://github.com/RiSASic/dsh-plugin-magi)
 [![Website](https://img.shields.io/badge/website-risasic.github.io%2Fdsh--plugin--magi-f59e0b.svg)](https://risasic.github.io/dsh-plugin-magi/)
 
-三贤人多模型决策系统 · **v1.1.0**
+三贤人多模型决策系统 · **v1.2.0-rc.1**
 
 MELCHIOR-1、BALTHASAR-2、CASPER-3 使用独立人格和模型路由表决。`normal` 多数决，`critical` 必须三票一致。模型失败保留真实状态，不伪造否决票。核心判决、质询增强和执行资格分别展示；辅助 claims 不完整不抹掉三票，要求完整质询的受保护操作继续拒绝执行。
 
@@ -13,7 +13,9 @@ MELCHIOR-1、BALTHASAR-2、CASPER-3 使用独立人格和模型路由表决。`n
 
 EVA 主终端始终使用简短日语；设置与详细解释跟随 DSH 中英日语言。保留 EvidenceBroker、Finding、第四综合器、Gateway/Policy/原生审批、历史和恢复。
 
-## v1.1.0 核心升级
+## v1.2.0-rc.1 核心能力
+
+DSH 0.4 使用平铺的子会话请求。独立投票和互评都受宿主取消信号及 Cordis Fiber 管理，卸载时等待子会话释放。
 
 - **标准 Cordis `magi.decide()` 服务**：对外暴露 `magi` v1 服务（`ctx.get('magi')?.decide(...)`），可供 [Yinkai决策](https://github.com/RiSASic/dsh-yinkai-decision) 等插件自动发现并结构化联动；原有 `magiCore` SDK 保持兼容。
 - **TypeScript 裁决契约与运行时校验**：通过 `dsh-plugin-magi-core/decision` 导出类型定义与运行时校验。
@@ -30,26 +32,27 @@ EVA 主终端始终使用简短日语；设置与详细解释跟随 DSH 中英�
 
 | 组件包 | 版本 | 职责 |
 |---|---|---|
-| `dsh-plugin-magi-core` | 1.1.0 | 三票、人格、路由、账本、恢复、安全边界、Cordis `magi` v1 服务 |
-| `dsh-plugin-magi-ui` | 1.1.0 | EVA 端末、详细结果、裁决卡溯源、唯一设置入口 |
-| `dsh-plugin-magi-agent-bridge` | 1.1.0 | Agent 原生使用提醒 |
-| `dsh-plugin-magi-synthesis` | 1.1.0 | 无投票权的第四综合器 |
-| `dsh-plugin-magi-code-review` | 1.1.0 | Finding 审查与验证 |
-| `dsh-plugin-magi-suite` | 1.1.0 | 六组件组合、唯一插件入口、维护工具 |
+| `dsh-plugin-magi-core` | 1.2.0-rc.1 | 三票、人格、路由、账本、恢复、安全边界、Cordis `magi` v1 服务 |
+| `dsh-plugin-magi-ui` | 1.2.0-rc.1 | EVA 端末、详细结果、裁决卡溯源、唯一设置入口 |
+| `dsh-plugin-magi-agent-bridge` | 1.2.0-rc.1 | Agent 原生使用提醒 |
+| `dsh-plugin-magi-synthesis` | 1.2.0-rc.1 | 无投票权的第四综合器 |
+| `dsh-plugin-magi-code-review` | 1.2.0-rc.1 | Finding 审查与验证 |
+| `dsh-plugin-magi-suite` | 1.2.0-rc.1 | 六组件组合、唯一插件入口、维护工具 |
 
 ## 安装与兼容性
 
-宿主兼容 DSH `>=0.2.0 <0.4.0-0 || >=0.2.1-rc.2 <0.2.1 || >=0.3.0-rc.0 <0.3.0`（保留 `0.2.x` 兼容，重点验证 `0.2.1-rc.3` 与 `0.3.0-rc.4` 及 Cordis `4.2.0 / 4.2.1`），Node `>=22.12.0`（DSH `0.3.0-rc.4` 宿主需 Node `^24.22.3 || >=26.13.1`），Core SDK API 1。
+本预发布版面向 DSH `>=0.4.0-rc.1`，开发和测试锁定 `0.4.0-rc.1`、Cordis 4.3.0 和 TypeScript 7.1.2。Node.js 需满足 `^24.22.3 || >=26.13.1`。六个组件必须同版。Core SDK 和可选的 `magi` 服务继续使用 API 1。
 
-从公共 npm 安装六包（推荐）：
+发布到 npm 后，在独立的 0.4 桌面端首次启动并完全退出后，使用**该桌面端配套的 CLI** 执行下列命令。npm 安装的通用 CLI 只能管理非桌面 profile。
 
 ```bash
-dsh plugin add dsh-plugin-magi-suite@1.1.0
-# 指定 profile 时：
-dsh plugin --profile <profile> add dsh-plugin-magi-suite@1.1.0
+dsh --version
+dsh plugin --profile desktop add dsh-plugin-magi-suite@1.2.0-rc.1 --save-exact
 ```
 
-也可从 [GitHub Release `v1.1.0`](https://github.com/RiSASic/dsh-plugin-magi/releases/tag/v1.1.0) 下载六个经校验的 `.tgz` 离线安装。旧单体 `dsh-plugin-magi` 必须先备份并显式停用或迁移，安装器不会静默卸载它。部署与回滚步骤见 [部署与回滚指南](docs/MAGI_1.0.1_DEPLOYMENT.md)，详细变更见 [CHANGELOG.md](CHANGELOG.md)。
+本地预发布验证可用 `pnpm install --frozen-lockfile && npm run build && npm run check:components` 生成并检查六包，输出在 `dist/magi-1.2.0-rc.1/`。运行 `node tools/test-dsh04.mjs /path/to/dsh-yinkai-decision` 可用已构建的 Yinkai 复核三种组合，测试只使用离线模型。
+
+旧单体 `dsh-plugin-magi` 必须先备份并显式停用或迁移，安装器不会静默卸载它。部署与回滚步骤见 [部署与回滚指南](docs/MAGI_1.0.1_DEPLOYMENT.md)，详细变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 快速调用示例
 
@@ -74,7 +77,7 @@ const verdict = await ctx.get('magi')?.decide(
 
 类型和校验从 `dsh-plugin-magi-core/decision` 导入。旧 `magiCore` SDK 仍可用。各席位的模型由 DSH 已认证路由提供，无须复制凭证。
 
-在可信 DSH profile 的 `magi-core` 配置项中将 `projectConfig` 指向项目 JSON 文件的绝对路径，可覆盖当前项目的模式与席位模型：
+在可信 DSH profile 的 `magi-core` 配置项中将 `projectConfig` 指向受信任的 JSON 文件。绝对路径由宿主文件系统解析，相对路径使用当前会话默认环境的主目录，无法关联工作区时拒绝相对路径。文件可覆盖当前项目的模式与席位模型：
 
 ```json
 {"mode":"peer-review","models":{"melchior":{"provider":"provider-id","model":"model-id"}}}
@@ -107,7 +110,7 @@ npm run test:core:web
 npm run test:components:web
 npm run test:stable:web
 npm run test:stable:agent
-node tools/test-maintenance-browser.mjs dist/magi-1.1.0
+node tools/test-maintenance-browser.mjs dist/magi-1.2.0-rc.1
 ```
 
 真实 Provider 验证另行显式运行 `npm run test:core:provider -- --allow-live`，会调用当前生产路由对应的模型，但只读取配置，在隔离 `DSH_HOME` 运行，不会修改生产设置。

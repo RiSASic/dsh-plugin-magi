@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {mkdir} from 'node:fs/promises'
 import {join} from 'node:path'
 export const name='magi-bridge-driver-fixture'
-export const inject=['llm','tools','agents','webServer','connection','permissionPresets','agentTeams']
+export const inject=['llm','tools','agents','webServer','connection','connection:authentication','permissionPresets','agentTeams']
 const candidate='候选方案：先审查当前接口，保留核心表决和历史数据，增加模型结束原因适配层，再用隔离宿主验证回滚；最后再按稳定边界拆分组件。每步都有验收，失败时保留原票并停止执行。'
 function* textStream(text){yield{type:'block-start',index:0,blockType:'text'};yield{type:'text-delta',index:0,text};yield{type:'block-end',index:0,block:{type:'text',text}}}
 export function apply(ctx){
@@ -30,7 +30,7 @@ export function apply(ctx){
  ctx.effect(()=>ctx.llm.registerAdapter(['magi-driver'],new Adapter()))
  ctx.effect(()=>()=>Promise.all(handles.map(h=>h.dispose())))
  ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/magi-bridge-fixture',handler:async(req,res)=>{
-  const rejected=ctx.connection.requestRejection(req);if(rejected!==undefined){res.writeHead(rejected);return res.end()}
+  const rejected=ctx.connection.admit(req).rejection;if(rejected!==undefined){res.writeHead(rejected);return res.end()}
   try{
    if(req.method==='GET'){res.setHeader('content-type','application/json');return res.end(JSON.stringify(state))}
    let raw='';for await(const chunk of req)raw+=chunk;const input=JSON.parse(raw)

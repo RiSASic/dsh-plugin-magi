@@ -29,7 +29,7 @@ export async function nativeCommand(ctx,exec,command,signal){
 export function createCodeCollector(ctx){
  const read=hostEvidenceCollectors(ctx).workspace
  return async(input,{exec,signal,settings})=>{
-  const who=actor(exec);if(!who.workspace)throw new Error('缺少宿主真实工作区')
+  const who=actor(exec, ctx);if(!who.workspace)throw new Error('缺少宿主真实工作区')
   const run=cmd=>nativeCommand(ctx,exec,'GIT_OPTIONAL_LOCKS=0 git --literal-pathspecs --no-pager -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null -c diff.external= '+cmd,signal)
   const root=(await run('rev-parse --show-toplevel')).stdout.trim()
   if(resolve(root)!==resolve(who.workspace))throw new Error('审查必须位于当前仓库根工作区，不能扩大到祖先目录')

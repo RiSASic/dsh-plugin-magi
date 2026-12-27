@@ -1,9 +1,5 @@
 [
   {
-    "id": "magi",
-    "disabled": true
-  },
-  {
     "insert": [
       {
         "id": "magi-core",

@@ -1,13 +1,14 @@
+import { nativeTools } from './native-tools.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { ToolRuntime, defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import { hostEvidenceCollectors } from '../lib/evidence-host.js'
 
 test('Host evidence: original Agent, native tool guards and real read location metadata are preserved', async t => {
   const ctx = new Context(); t.after(() => ctx.fiber.dispose())
   ctx.provide('systemPrompt', { tools() {}, section() {}, getSectionOrder: () => 1000 })
-  const tools = new ToolRuntime(ctx), agent = { ctx }, seen = []
+  const tools = nativeTools(ctx), agent = { ctx }, seen = []
   tools.register(defineTool({ name: 'read', parameters: { file_path: { type: 'string', required: true }, offset: { type: 'number' }, limit: { type: 'number' } },
     output: { schema: { type: 'json' }, render: () => [{ type: 'text', text: 'original material' }], presentationMeta: () => ({ path: '/synthetic/work/file.js', totalLines: 3, lines: [{ number: 2, text: 'original material' }] }) },
     execute: (_args, exec) => { seen.push(exec); return {} },

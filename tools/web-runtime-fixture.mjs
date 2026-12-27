@@ -5,7 +5,7 @@ import * as fileTools from '@deepseek-ai/dsh-tool-fs'
 import { execFileSync } from 'node:child_process'
 import * as bashTool from '@deepseek-ai/dsh-tool-bash'
 export const name = 'magi-web-compat-fixture'
-export const inject = ['agents', 'tools', 'connection', 'webServer', 'fs', 'workingDirectory', 'systemPrompt','magi32']
+export const inject = ['agents', 'tools', 'connection','connection:authentication', 'webServer', 'fs', 'workingDirectory', 'systemPrompt','magi32']
 export async function apply(ctx, { workspace }) {
   await mkdir(workspace, { recursive: true })
   const buggy='export function sum(xs){return xs.reduce((a,b)=>a+b)}',fixed='export function sum(xs){return xs.reduce((a,b)=>a+b,0)}'
@@ -16,7 +16,7 @@ export async function apply(ctx, { workspace }) {
   execFileSync('git',['-c','user.name=MAGI fixture','-c','user.email=fixture@example.invalid','commit','-m','synthetic baseline'],{cwd:workspace,stdio:'ignore'})
   let state = { status: 'idle' }, owned
   ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/magi-compat/code-review',handler:async(req,res)=>{
-    const denied=ctx.connection.requestRejection(req);if(denied!==undefined){res.writeHead(denied);return res.end()}
+    const denied=ctx.connection.admit(req).rejection;if(denied!==undefined){res.writeHead(denied);return res.end()}
     try{
       if(req.method!=='POST'||!owned)throw new Error('Synthetic Agent unavailable')
       const engine=ctx.magi32.codeReview,previous=engine.adapter
@@ -30,14 +30,14 @@ export async function apply(ctx, { workspace }) {
   }}))
   ctx.effect(() => () => owned?.dispose())
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-compat/evidence', handler: async (req, res) => {
-    const rejection = ctx.connection.requestRejection(req)
+    const rejection = ctx.connection.admit(req).rejection
     if (rejection !== undefined) { res.writeHead(rejection); return res.end() }
     if (req.method !== 'POST' || !owned) { res.writeHead(405); return res.end() }
-    const result = await ctx.tools.execute({ name: 'magi_evidence_create', arguments: { packet: { profileId: 'code', sourceRequests: [{ sourceType: 'workspace', filePath: join(workspace, 'approved.txt'), offset: 1, limit: 10 }] } }, agent: owned.agent, signal: new AbortController().signal, callId: 'magi-compat-host-evidence' })
+    const result = (await ctx.tools.execute({calls:[{type:'tool-call',id:'magi-compat-host-evidence',name:'magi_evidence_create',arguments:JSON.stringify({ packet: { profileId: 'code', sourceRequests: [{ sourceType: 'workspace', filePath: join(workspace, 'approved.txt'), offset: 1, limit: 10 }] } })}],agent: owned.agent, signal: new AbortController().signal})).results[0].result
     res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(result))
   } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/magi-compat/action', handler: async (req, res) => {
-    const rejection = ctx.connection.requestRejection(req)
+    const rejection = ctx.connection.admit(req).rejection
     if (rejection !== undefined) { res.writeHead(rejection); return res.end() }
     res.setHeader('content-type', 'application/json')
     if (req.method === 'POST' && state.status === 'idle') {
@@ -50,7 +50,7 @@ export async function apply(ctx, { workspace }) {
           } })
           const { agent } = owned
           agent.session.append('turn/start', {})
-          const result = await agent.ctx.tools.execute({ name: 'write', arguments: { file_path: join(workspace, 'approved.txt'), content: 'MAGI native approval compatibility' }, callId: 'magi-compat-write', agent, signal: new AbortController().signal })
+          const result = (await agent.ctx.tools.execute({calls:[{type:'tool-call',id:'magi-compat-write',name:'write',arguments:JSON.stringify({ file_path: join(workspace, 'approved.txt'), content: 'MAGI native approval compatibility' })}],agent, signal: new AbortController().signal})).results[0].result
           state = { status: result.isError ? 'blocked' : 'executed', result, file: await readFile(join(workspace, 'approved.txt'), 'utf8').catch(() => null), approvalEvents: Array.from({ length: agent.session.seq }, (_, i) => agent.session.eventAt(i)).filter(e => e?.type.startsWith('approval/')) }
         } catch (e) { state = { status: 'failed', error: e.stack } }
       })()

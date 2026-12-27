@@ -1,7 +1,9 @@
+import { executeSingleTool } from '../lib/runtime-compat.js'
+import { nativeTools } from './native-tools.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { ToolRuntime, defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import { toolJson, defineJsonTool } from '../lib/tool-json.js'
 import { ReviewService } from '../lib/review.js'
 import { AuditStore } from '../lib/audit.js'
@@ -13,9 +15,9 @@ const output = { schema: { type: 'json' }, render: (_args, value) => [{ type: 't
 async function native(t) {
   const ctx = new Context()
   ctx.provide('systemPrompt', { tools() {}, section() {}, getSectionOrder: () => 1000 })
-  const tools = new ToolRuntime(ctx, { mode: 'native' })
+  const tools = nativeTools(ctx)
   t.after(() => ctx.fiber.dispose())
-  const call = (name, args = {}) => tools.execute({ name, arguments: args, callId: 'json-regression', signal: new AbortController().signal })
+  const call = (name, args = {}) => executeSingleTool(tools, { name, arguments: args, callId: 'json-regression', signal: new AbortController().signal })
   return { tools, call }
 }
 

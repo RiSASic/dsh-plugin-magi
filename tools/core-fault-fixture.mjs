@@ -18,7 +18,7 @@ for(const [Class,method,mode] of [[EvidenceBroker,'createEvidencePacket','broker
 FindingStore.prototype.init=async()=>{throw new Error('Synthetic Finding init failure')}
 EvalRunner.prototype.init=async()=>{throw new Error('Synthetic evaluation init failure')}
 export const name='magi-core-fixture'
-export const inject=['llm','webServer','connection','tools','agents','approval']
+export const inject=['llm','webServer','connection','connection:authentication','tools','agents','approval']
 export function apply(ctx){
  const approval=ctx.get('approval'),request=approval.request.bind(approval)
  approval.request=function(...args){if(state.mode==='approval')return fail();return request(...args)}
@@ -48,7 +48,7 @@ export function apply(ctx){
  let owned
  ctx.effect(()=>()=>owned?.dispose())
  ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/magi-core-fixture',handler:async(req,res)=>{
-  const denied=ctx.connection.requestRejection(req);if(denied!==undefined){res.writeHead(denied);return res.end()}
+  const denied=ctx.connection.admit(req).rejection;if(denied!==undefined){res.writeHead(denied);return res.end()}
   try{
    if(req.method==='POST'){
     let body='';for await(const chunk of req)body+=chunk
@@ -58,7 +58,7 @@ export function apply(ctx){
      const workspace=join(process.env.HOME,'fault-workspace');await mkdir(workspace,{recursive:true})
      owned??=await ctx.agents.create({sessionId:'core-fixture-agent',meta:{cwd:workspace},setup:async scope=>{await scope.plugin(fileTools,{read:true,write:true,edit:true,readImage:false})}})
      if(input.tool==='write')input.args={file_path:join(workspace,'must-not-exist.txt'),content:'forbidden mutation'}
-     const result=await ctx.tools.execute({name:input.tool,arguments:input.args,agent:owned.agent,signal:new AbortController().signal,callId:'core-fixture-'+Date.now()})
+     const result=(await ctx.tools.execute({calls:[{type:'tool-call',id:'core-fixture-'+Date.now(),name:input.tool,arguments:JSON.stringify(input.args)}],agent:owned.agent,signal:new AbortController().signal})).results[0].result
      res.setHeader('content-type','application/json');return res.end(JSON.stringify({...result,fileExists:await access(join(workspace,'must-not-exist.txt')).then(()=>true,()=>false)}))
     }
    }

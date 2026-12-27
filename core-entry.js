@@ -1,6 +1,6 @@
 /**
  * Minimal host entry: usable without webServer, connection, UI or optional
- * component packages. Only required services belong in `inject`; Cordis 4.2
+ * component packages. Only required services belong in `inject`; Cordis 4.3
  * has no optional inject form, so optional services (webServer, connection,
  * agentDefaultModel) are read through hostService()/ctx.get() when needed.
  */

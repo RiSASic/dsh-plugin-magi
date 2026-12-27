@@ -39,10 +39,10 @@ import { createVoteRunner } from './lib/vote.js'
 import { exportPersonaFiles } from './lib/persona-files.js'
 
 export const name = 'magi'
-// Only required services are listed. Cordis 4.2 rejects undeclared property
+// Only required services are listed. Cordis 4.3 rejects undeclared property
 // reads, while optional services (agentDefaultModel, approval, agents, ...) are
 // read through ctx.get()/hostService() instead of being required here.
-export const inject = ['tools', 'llm', 'webServer', 'connection', 'settings']
+export const inject = ['tools', 'llm', 'webServer', 'connection', 'connection:authentication', 'settings']
 
 const VOTE_DESCRIPTION = [
   '把一件待决事项提交 MAGI（三贤人）表决，返回三台独立单元各自的判断、理由与最终判决。',
@@ -55,15 +55,8 @@ const VOTE_DESCRIPTION = [
 const HISTORY_DESCRIPTION =
   '查看 MAGI 的历史表决记录。传 key 取单次表决的完整记录（含三份原始意见）；不传 key 则返回最近的若干条。'
 
-/** 从工具执行上下文里尽力取出会话 id（字段名做兼容，取不到就不传）。 */
 function resolveSessionId(exec) {
-  const candidates = [
-    exec?.agent?.session?.id,
-    exec?.session?.id,
-    exec?.agent?.sessionId,
-    exec?.sessionId,
-  ]
-  return candidates.find((value) => typeof value === 'string' && value !== '')
+  return exec?.agent?.session?.id
 }
 
 export async function apply(ctx, rawConfig) {await applyRuntime(ctx,rawConfig,true)}
@@ -111,8 +104,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   }
   ctx.provide('magi32',{deliberation,codeReview,findings})
   ctx.effect(()=>()=>deliberation.dispose(),'magi: critique lifetime')
-  const lifetime=new AbortController()
-  ctx.effect(()=>()=>lifetime.abort(),'magi: stop active votes')
+  const lifetime = ctx.fiber
   const runner = createVoteRunner({ projectConfig:rawConfig?.projectConfig,shutdown:lifetime.signal,ctx, config, ledger, bus, logger, store, profiles: prepared.profiles, policy: prepared.policy, evidenceBroker, usage, deliberation, preferences32, preferences, synthesizer })
   const evaluations = await optionalService('evaluations', () => new EvalRunner({ dir: join(dataDir, 'evaluations'), profiles: prepared.profiles, ctx, config: () => store.config(), evidenceBroker,componentLookup:legacy?undefined:name=>components.evaluator(name),presentation:()=>preferences.snapshot().settings }).init(), logger)
   components.onEvaluatorRemoved=()=>evaluations.dispose()
@@ -223,7 +215,7 @@ async function applyRuntime(ctx,rawConfig,legacy){
   const v3 = await finishV3({ ctx, store, runner, authorize, modular:!legacy, bridgeSlot:components.slot('agentBridge'), ...prepared })
   const metadata = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'))
   const uiEnvironment=()=>({runner,ledger,bus,config,logger,store,v3,preferences,evidenceBroker,evaluations,metadata,usage,preferences32,deliberation,codeReview,findings,synthesizer,modelCompatibility})
-  const core={apiVersion:CORE_API_VERSION,version:'1.1.0',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
+  const core={apiVersion:CORE_API_VERSION,version:'1.2.0-rc.1',runVote:runner.runVote.bind(runner),lookupVote:runner.lookupVote?.bind(runner),components:()=>components.list(),
     registerComponent:(manifest,services,evaluators)=>components.register(core,manifest,services,evaluators),
     synthesisEnvironment:()=>({dir:join(dataDir,'v33'),ctx,settings:()=>preferences.snapshot().settings,usage,bus,mock:()=>store.config().llmMode==='stub'}),
     codeReviewEnvironment:()=>({dir:join(dataDir,'v32'),ctx,profiles:prepared.profiles,preferences:()=>preferences32.snapshot().settings,broker:evidenceBroker,deliberation,usage,bus,languagePreferences:()=>preferences.snapshot().settings.language}),
