@@ -187,12 +187,12 @@ test('all package.json manifests match native DSH policy', async () => {
   ]
   for (const rel of paths) {
     const pkg = JSON.parse(await readFile(join(ROOT, rel), 'utf8'))
-    assert.equal(pkg.version, '1.2.0-rc.2', `${rel} version`)
+    assert.equal(pkg.version, '1.2.0', `${rel} version`)
     assert.equal(pkg.engines?.dsh, expectedRange, `${rel} engines.dsh`)
     assert.equal(pkg.dsh?.client?.immediately, undefined, `${rel} must not set dsh.client.immediately`)
     if (rel === 'components/suite/package.json') {
       for (const [dep, version] of Object.entries(pkg.dependencies ?? {})) {
-        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.2.0-rc.2', `suite dependency ${dep}`)
+        if (dep.startsWith('dsh-plugin-magi-')) assert.equal(version, '1.2.0', `suite dependency ${dep}`)
       }
     }
     for (const [dep, range] of Object.entries(pkg.peerDependencies ?? {})) {

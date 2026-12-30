@@ -19,7 +19,7 @@ export async function installStable({profile,directory,cli,logDir,env=process.en
  const productionPath=resolve(process.env.HOME,'.dsh/profiles/web')
  if(profile===productionPath){assert.equal(production,true,'Explicit production deployment required');const proof=JSON.parse(await readFile(join(backup,'backup.json'),'utf8'));assert.equal(proof.restoreVerified,true);assert.ok(proof.entries.some(e=>e.source===profile));const listeners=execFileSync('ss',['-ltnp'],{encoding:'utf8'});assert.ok(!listeners.split('\n').some(l=>/127\.0\.0\.1:3080\b/.test(l)),'Stop production gracefully before installation')}
  const host=execFileSync(process.execPath,[cli,'--version'],{encoding:'utf8',env});assert.ok(/^0\.4\.(?:0-rc\.[1-9]\d*|\d+)$/.test(host.trim()))
- const build=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));assert.equal(build.packages.length,6);assert.ok(build.packages.every(e=>e.version===build.packages[0].version&&e.version==='1.2.0-rc.2'))
+ const build=JSON.parse(await readFile(join(directory,'BUILD.json'),'utf8'));assert.equal(build.packages.length,6);assert.ok(build.packages.every(e=>e.version===build.packages[0].version&&e.version==='1.2.0'))
  for(const e of build.packages)assert.equal(sha(await readFile(join(directory,e.file))),e.sha256)
  const before=await inventory(join(profile,'node_modules')),full=JSON.parse(await readFile(join(profile,'package.json'),'utf8')),patchBefore=await readFile(join(profile,'cordis.patch.yml'))
  if(full.dependencies?.['dsh-plugin-magi']||full.dsh?.profile?.bundles?.includes('dsh-plugin-magi'))throw Object.assign(new Error('旧单体与 Suite 冲突 安装中止 数据保留'),{code:'MAGI_CORE_CONFLICT'})
