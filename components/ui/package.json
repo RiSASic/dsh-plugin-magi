@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-magi-ui",
-  "version": "1.2.0-rc.1",
+  "version": "1.2.0-rc.2",
   "description": "提供 EVA 风格日语端末、详细审议、历史记录和统一设置页面。",
   "type": "module",
   "license": "MIT",
@@ -53,7 +53,7 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.3.0 <5",
     "@deepseek-ai/dsh": ">=0.4.0-rc.1",
-    "dsh-plugin-magi-core": "1.2.0-rc.1"
+    "dsh-plugin-magi-core": "1.2.0-rc.2"
   },
   "icon": "./icon.svg",
   "repository": {

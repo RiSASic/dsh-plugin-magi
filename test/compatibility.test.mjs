@@ -22,6 +22,7 @@ test('Compatibility: native DSH 0.4 only', () => {
   assert.equal(meta.engines.dsh, '>=0.4.0-rc.1')
   assert.ok(evaluatePluginCompatibility(meta, {}, '0.3.0'))
   assert.equal(evaluatePluginCompatibility(meta, {}, '0.4.0-rc.1'), undefined)
+  assert.equal(evaluatePluginCompatibility(meta, {}, '0.4.0-rc.2'), undefined)
 })
 test('Compatibility: missing essential host APIs fail before touching settings', () => {
   const ctx={tools:{register(){},get(){}},llm:{stream(){}},webServer:{register(){}},connection:{admit(){}},on(){},effect(){}}

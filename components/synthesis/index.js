@@ -1,7 +1,7 @@
 import {DeliberatorService} from './deliberator.js'
 export const name='magi-synthesis'
 export const inject=['magiCore']
-export const manifest={name:'dsh-plugin-magi-synthesis',version:'1.2.0-rc.1',coreApi:1,coreLine:'1.2'}
+export const manifest={name:'dsh-plugin-magi-synthesis',version:'1.2.0-rc.2',coreApi:1,coreLine:'1.2'}
 export async function apply(ctx){
  const core=ctx.magiCore
  const {assertComponentCompatibility}=await import('../../lib/component-sdk.js');assertComponentCompatibility(core,manifest)

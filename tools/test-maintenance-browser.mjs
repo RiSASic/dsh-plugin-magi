@@ -162,6 +162,6 @@ try {
    await click(`[...document.querySelectorAll('.magi-panel-actions button')].find(b=>b.getAttribute('aria-label')==='詳細')`);await until(()=>evaluate(`document.querySelector('.magi-panel')?.dataset.mode!=='terminal'&&!!document.querySelector('.magi-header')`),'localized details');const detail=await evaluate(`document.querySelector('.magi-panel').textContent`);assert.ok(detail.includes(language==='en'?'Vote complete':language==='ja'?'表決完了':'表决完成'));await shot(language+'-detail');reports.push({language,state:'detail',localized:true,dynamicDataPreserved:detail.includes('https://example.com/a?b=1')&&detail.includes('/tmp/a.json')});assert.equal(reports.at(-1).dynamicDataPreserved,true)
   }
   assert.deepEqual(browserErrors,[])
-  await writeFile(join(artifacts,'result.json'),JSON.stringify({version:meta.version,host:'0.4.0-rc.1',realBrowser:true,modelMode:'synthetic adapter in real DSH',reports,browserErrors},null,2));console.log(JSON.stringify({passed:true,states:reports.length,artifacts}))
+  await writeFile(join(artifacts,'result.json'),JSON.stringify({version:meta.version,host:'0.4.0-rc.2',realBrowser:true,modelMode:'synthetic adapter in real DSH',reports,browserErrors},null,2));console.log(JSON.stringify({passed:true,states:reports.length,artifacts}))
 } catch(error){console.error(hostLog.replace(/([?&]token=)[^\s]+/g,'$1[redacted]').slice(-6000));throw error}
 finally{ws?.close();await stop(browser);await stop(host);await rm(home,{recursive:true,force:true})}

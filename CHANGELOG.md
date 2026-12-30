@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0-rc.2 — 2026-12-30
+
+- 统一六组件版本，适配 DSH 0.4 原生子会话，开发和测试锁定 0.4.0-rc.2。归档测试接入宿主连接服务，校验未授权请求拒绝、投票和匿名互评。
+
 ## 1.1.0
 
 - 新增标准 Cordis `magi` v1 服务（`ctx.get('magi')?.decide()`）与 TypeScript 裁决契约及运行时校验（`dsh-plugin-magi-core/decision`），保留旧 `magiCore` SDK 兼容。

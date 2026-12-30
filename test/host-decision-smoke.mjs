@@ -19,6 +19,7 @@ const include =
 const list = rows('@deepseek-ai/dsh-base').filter((x) => include.includes(x.id))
 if (mode.includes('a')) list.push(...rows('dsh-plugin-magi-suite'))
 if (mode.includes('b')) list.push(...rows('dsh-yinkai-decision'))
+list.unshift({ id: 'connection', name: '@deepseek-ai/dsh-client-connection' })
 list.push({ id: 'fs', name: '@deepseek-ai/dsh-fs-local' })
 for (const r of list) if (r.config?.root === false) r.config.root = process.cwd() + '/home/' + r.id
 const path = process.cwd() + '/cordis.yml'
@@ -27,14 +28,10 @@ const routes = []
 const ctx = await boot('sandbox', path, [], (c) => {
   c.provide('settings', { documentPath: path, writable: true })
   c.provide('webServer', {
+    host: '127.0.0.1',
     register: (r) => {
       routes.push(r)
       return () => {}
-    },
-  })
-  c.provide('connection', {
-    admit() {
-      return {}
     },
   })
   c.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'fixture', model: 'test' }) })
@@ -97,7 +94,7 @@ try {
     const route = routes.find((x) => x.path === '/yinkai/api')
     async function api(path, body) {
       const req = Object.assign(Readable.from(body ? [JSON.stringify(body)] : []), {
-        headers: { 'content-type': 'application/json' },
+        headers: { host: '127.0.0.1', 'content-type': 'application/json' },
         method: body ? 'POST' : 'GET',
         url: '/yinkai/api/' + path,
       })
@@ -114,6 +111,11 @@ try {
       if (status >= 400) throw Error(path + ' ' + JSON.stringify(value))
       return value
     }
+    await assert.rejects(api('settings'), /未获宿主授权/)
+    console.log('UNAUTH denied')
+    ctx.get('connection:authentication').register({
+      authenticate: () => ({ signal: new AbortController().signal }),
+    })
     const settings = await api('settings')
     console.log('DETECTED', settings.magi)
     assert.equal(settings.magi.available, mode.includes('a'))

@@ -18,7 +18,7 @@ const env = Object.fromEntries((await readFile(`/proc/${pid}/environ`, 'utf8')).
 const sha = b => createHash('sha256').update(b).digest('hex'), sleep = ms => new Promise(r => setTimeout(r, ms))
 const meta = JSON.parse(execFileSync('tar', ['-xOzf', archive, 'package/package.json']))
 assert.match(meta.gitHead ?? '', /^[a-f0-9]{40}$/)
-assert.equal(JSON.parse(await readFile(resolve(cli, '../../package.json'), 'utf8')).version, '0.4.0-rc.1')
+assert.equal(JSON.parse(await readFile(resolve(cli, '../../package.json'), 'utf8')).version, '0.4.0-rc.2')
 const before = JSON.parse(await readFile(join(root, 'other-modules.json'), 'utf8'))
 async function inventory(path, skipMagi = false) {
   const found = {}
